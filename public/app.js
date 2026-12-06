@@ -309,11 +309,14 @@
       if (x1 <= x0 || y1 <= y0) return onReady(cv.toDataURL('image/png'));
       const sw = x1 - x0 + 1, sh = y1 - y0 + 1, out = document.createElement('canvas'); out.width = sw; out.height = sh;
       out.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, sw, sh);
-      // The sleeve colour: average of the opaque pixels in the cuff's last rows.
-      const row = out.getContext('2d').getImageData(0, Math.max(0, sh - 14), sw, 10).data; let r = 0, g = 0, b = 0, c = 0;
-      for (let p = 0; p < row.length; p += 4) if (row[p + 3] > 200) { r += row[p]; g += row[p + 1]; b += row[p + 2]; c++; }
-      const col = c ? [Math.round(r / c), Math.round(g / c), Math.round(b / c)] : [90, 30, 40];
-      onReady(out.toDataURL('image/png'), col);
+      // Arm extent at the cut-out's bottom edge, and its last rows: stretched downward they continue the sleeve seamlessly.
+      const oc = out.getContext('2d'), band = oc.getImageData(0, Math.max(0, sh - 8), sw, 4).data;
+      let xl = sw, xr = 0;
+      for (let x = 0; x < sw; x++) if (band[x * 4 + 3] > 140) { if (x < xl) xl = x; if (x > xr) xr = x; }
+      if (xr <= xl) { xl = 0; xr = sw - 1; }
+      const aw = xr - xl + 1, strip = document.createElement('canvas'); strip.width = aw; strip.height = 6;
+      strip.getContext('2d').drawImage(out, xl, Math.max(0, sh - 14), aw, 6, 0, 0, aw, 6);
+      onReady(out.toDataURL('image/png'), { url: strip.toDataURL('image/png'), left: xl / sw, width: aw / sw });
     };
     img.src = url;
   }
@@ -370,7 +373,7 @@
         el.style.width = w + 'px'; pawImg.style.width = w + 'px'; el.style.left = (target.x - w / 2) + 'px';
         pawImg.style.visibility = '';
       };
-      if (strip) sleeve.style.setProperty('--sleeve', `${strip[0]}, ${strip[1]}, ${strip[2]}`);
+      if (strip) { sleeve.style.backgroundImage = `url(${strip.url})`; sleeve.style.left = (strip.left * 100).toFixed(2) + '%'; sleeve.style.width = (strip.width * 100).toFixed(2) + '%'; }
       pawImg.src = src;
     });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
@@ -388,14 +391,14 @@
     // Timing copied from the footage: a wary creep with a twitch back, a fast greedy snap, then a slow sneak away.
     const CREEP = 'cubic-bezier(.3,.05,.6,.95)', SNAP = 'cubic-bezier(.7,0,1,.5)', SNEAK = 'cubic-bezier(.45,0,.55,1)', SETTLE = 'cubic-bezier(.2,.7,.3,1)';
     const F = (along, arc, wr, sx, sy, offset, easing, opacity = 1) =>
-      ({ transform: pose(along, arc, wr, sx, sy), opacity, offset, easing });
+      ({ transform: pose(along, arc * .3, wr * .35, sx, sy), opacity, offset, easing });
     let dur, slap;
     if (kind === 'play') {
       dur = mine ? 2400 : 2000; slap = 0.5;
       flip.style.transform = 'rotateY(180deg)';
       el.animate([
         F(1.05, 130, -24, .96, .96, 0, CREEP, 0), F(.5, 95, -14, 1.14, 1.14, .2, CREEP), F(.3, 60, -8, 1.16, 1.16, .34, SETTLE),
-        F(.34, 50, -6, 1.16, 1.16, .4, CREEP), F(.32, 30, -2, 1.14, 1.14, .46, SNAP), F(-.04, 10, 5, 1.06, .92, .5, SETTLE),
+        F(.32, 30, -2, 1.14, 1.14, .46, SNAP), F(-.04, 10, 5, 1.06, .92, .5, SETTLE),
         F(0, 0, 2, .98, 1.02, .56, SNEAK), F(0, 0, 2, .98, 1.02, .68, SNEAK), F(.5, -75, 16, 1.1, 1.1, .92, SNEAK), F(1.05, -120, 22, .94, .94, 1, SNEAK, 0),
       ], { duration: dur, fill: 'forwards' });
       card.animate([
@@ -409,7 +412,7 @@
       if (flipsUp) {
         el.animate([
           F(1.05, 140, -22, .96, .96, 0, CREEP, 0), F(.6, 100, -14, 1.12, 1.12, .12, CREEP), F(.42, 70, -8, 1.14, 1.14, .26, SETTLE),
-          F(.47, 60, -6, 1.14, 1.14, .33, CREEP), F(.4, 40, -4, 1.12, 1.12, .42, SNAP), F(-.04, 8, 4, 1.04, .93, .48, SETTLE),
+          F(.4, 40, -4, 1.12, 1.12, .42, SNAP), F(-.04, 8, 4, 1.04, .93, .48, SETTLE),
           F(0, 0, 2, .97, 1.01, .54, SNEAK), F(.28, -58, 12, 1.22, 1.22, .64, SNEAK), F(.3, -64, 14, 1.22, 1.22, .8, SNEAK), F(1.05, -110, 22, .95, .95, 1, SNEAK, 0),
         ], { duration: dur, fill: 'forwards' });
         card.animate([
@@ -425,7 +428,7 @@
       } else {
         el.animate([
           F(1.05, 115, -20, .95, .95, 0, CREEP, 0), F(.55, 90, -12, 1.12, 1.12, .14, CREEP), F(.38, 65, -8, 1.14, 1.14, .3, SETTLE),
-          F(.43, 55, -6, 1.14, 1.14, .38, CREEP), F(.36, 35, -3, 1.12, 1.12, .5, SNAP), F(-.04, 6, 4, 1.04, .93, .58, SETTLE),
+          F(.36, 35, -3, 1.12, 1.12, .5, SNAP), F(-.04, 6, 4, 1.04, .93, .58, SETTLE),
           F(0, 0, 2, .98, 1, .64, SNEAK), F(0, 0, 2, .98, 1, .72, SNEAK), F(.5, -68, 14, 1.1, 1.1, .92, SNEAK), F(1.05, -110, 20, .92, .92, 1, SNEAK, 0),
         ], { duration: dur, fill: 'forwards' });
         card.animate([
@@ -439,15 +442,10 @@
     const gAt = kind === 'play' ? .5 : (mine && cardName ? .48 : .58);
     const w0 = kind === 'play' ? .2 : (mine && cardName ? .12 : .14);
     front.style.transformOrigin = '50% 62%';
-    const fk = [{ transform: 'none', offset: 0 }];
-    const nW = 4;
-    for (let q = 0; q < nW; q++) {                      // slow, small finger flex while it hesitates
-      const s = q % 2 ? -1 : 1, f = w0 + (gAt - .05 - w0) * (q + 1) / nW;
-      fk.push({ transform: `rotate(${s * 2.2}deg) scale(${1 + s * .012},${1 - s * .02})`, offset: f, easing: 'ease-in-out' });
-    }
-    fk.push({ transform: 'scale(1.07,1.14) rotate(0deg)', offset: gAt - .015, easing: 'cubic-bezier(.7,0,1,.5)' });
-    fk.push({ transform: 'scale(1.12,.78) rotate(-3deg)', offset: gAt + .035, easing: 'cubic-bezier(.3,0,.4,1)' });
-    fk.push({ transform: 'scale(1.07,.84) rotate(-2deg)', offset: .9 }, { transform: 'none', offset: 1 });
+    const fk = [{ transform: 'none', offset: 0 },
+      { transform: 'scale(1.04,1.08)', offset: gAt - .02, easing: 'cubic-bezier(.7,0,1,.5)' },          // fingers spread as it lunges
+      { transform: 'scale(1.08,.84)', offset: gAt + .035, easing: 'cubic-bezier(.3,0,.4,1)' },          // claws close on the card
+      { transform: 'scale(1.05,.88)', offset: .9 }, { transform: 'none', offset: 1 }];
     front.animate(fk, { duration: dur, fill: 'forwards' });
     // Native (compositor) animations: no per-frame JS, so a busy page cannot make the paw stutter.
     const anims = el.getAnimations({ subtree: true });
