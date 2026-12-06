@@ -271,10 +271,10 @@ body {
 /* Flying Card Animations (Exploding Kittens style) */
 /* Player Avatars */
 .player-avatar {
-  width: 50px; height: 50px; border-radius: 50%; object-fit: cover;
-  border: 3px solid #000; box-shadow: 2px 2px 0 #000; background: #222; flex-shrink: 0;
+  width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+  border: 3.5px solid #000; box-shadow: 3px 3px 0 #000; background: #222; flex-shrink: 0;
 }
-.player-avatar.me-avatar { width: 44px; height: 44px; border-color: #ffd15c; }
+.player-avatar.me-avatar { width: 52px; height: 52px; border-color: #ffd15c; }
 .opp-card.active-turn .player-avatar { border-color: #ffd15c; box-shadow: 0 0 12px rgba(255, 209, 92, 0.8), 2px 2px 0 #000; }
 .opp-who { display: flex; align-items: center; gap: 10px; }
 

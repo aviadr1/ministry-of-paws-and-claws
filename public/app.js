@@ -64,14 +64,14 @@
   };
 
   const AVATARS = [
-    '/art/Gift.jpg',       // grinning cat
-    '/art/ShieldCo.jpg',   // bulldog CEO
-    '/art/MediaCo.jpg',    // poodle anchor
-    '/art/Dragnet.jpg',    // cat inspector
-    '/art/Hedge.jpg',      // nervous dog banker
-    '/art/Propaganda.jpg', // megaphone cat
-    '/art/Bribe.jpg',      // shifty dog
-    '/art/Curfew.jpg',     // cat warden
+    '/art/avatars/av1.jpg', // tin-foil conspiracy cat
+    '/art/avatars/av2.jpg', // judge-wig pug
+    '/art/avatars/av3.jpg', // disco-wizard sphynx
+    '/art/avatars/av4.jpg', // diving-helmet dachshund
+    '/art/avatars/av5.jpg', // rubber-chicken chef cat
+    '/art/avatars/av6.jpg', // propeller-beanie golden retriever
+    '/art/avatars/av7.jpg', // viking chihuahua
+    '/art/avatars/av8.jpg', // cardboard-robot persian cat
   ];
   function avatarFor(name, idx) {
     let h = idx || 0;
