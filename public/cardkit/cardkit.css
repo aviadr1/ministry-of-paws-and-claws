@@ -1,0 +1,49 @@
+/* CardKit shared styles: everything that is the same whichever skin draws the card. */
+
+/* ---- card root: behaviour + state (a skin adds its own size, colours and layout) ---- */
+.card { position: relative; cursor: pointer; user-select: none; transition: transform 0.12s, box-shadow 0.12s; }
+.card:hover { transform: translateY(-6px); }
+.card.selected { transform: translateY(-10px); outline: 5px solid #ffd15c; }
+.card.free-combo { outline: 4px solid #4cd97b; }
+.card.match-hint { outline: 4px solid #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.6), 7px 8px 0 #000; }
+.card.dimmed { opacity: 0.42; filter: grayscale(0.4); }
+.inspect-wrap .card { width: 100%; cursor: default; transform: none !important; }
+
+/* ---- tile (business / trap chip) ---- */
+.mini-biz {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; border: 3px solid #000; border-radius: 10px;
+  padding: 6px 12px 6px 6px; box-shadow: 4px 4px 0 #000;
+  max-width: 280px; cursor: pointer; transition: transform 0.1s;
+}
+.mini-biz:hover { transform: translateY(-2px); box-shadow: 5px 6px 0 #000; }
+.mini-biz.mega { background: #ffd15c; }
+.mini-biz.trap { background: #fde2e6; }
+.mini-biz.struck { opacity: 0.55; text-decoration: line-through; }
+.mini-biz-thumb { width: 58px; height: 58px; object-fit: cover; border-radius: 6px; border: 2.5px solid #000; flex-shrink: 0; }
+.mini-biz-info { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; gap: 2px; }
+.mini-biz-name { font-weight: 900; font-size: 0.96rem; color: #14171a; }
+.mini-biz-sub { font-size: 0.78rem; font-weight: 700; color: #333; }
+
+/* ---- thumbnails (cards played on the table, discard pile) ---- */
+.table-play-card {
+  width: 96px; height: 96px; object-fit: cover; border-radius: 8px;
+  border: 3px solid #000; box-shadow: 3px 3px 0 #000; background: #14171a;
+  margin-left: -24px; cursor: pointer; transition: transform 0.1s;
+}
+.table-play-card:hover { transform: translateY(-4px) scale(1.04) !important; z-index: 3; }
+.table-play-card:first-child { margin-left: 0; transform: rotate(-2deg); }
+.table-play-card:nth-child(2) { transform: rotate(2deg); }
+.table-play-card:nth-child(3) { transform: rotate(-1.5deg); }
+.table-play-card.trap-slot {
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+  background: linear-gradient(135deg, #b82442 0%, #6e1225 100%); color: #ffd15c;
+}
+.discard-thumb { width: 68px; height: 68px; object-fit: cover; border: 2.5px solid #000; border-radius: 6px; }
+
+/* ---- "Cards" panel inside Modes & Settings ---- */
+.ck-row { display: flex; gap: 8px; margin: 6px 0; }
+.ck-row .btn.active { outline: 3px solid #ffd966; background: #222; color: #ffd966; }
+.ck-feats { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; font-size: 0.88rem; }
+.ck-pack { font-size: 0.8rem; opacity: 0.7; }
+.ck-title { margin: 12px 0 2px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }

@@ -8,6 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/cardkit/cardkit.css" />
+  <link rel="stylesheet" href="/cardkit/skins/full.css" />
+  <link rel="stylesheet" href="/cardkit/skins/compact.css" />
 </head>
 <body>
   <header class="topbar">
@@ -161,6 +164,9 @@
     <div class="modal-box rules-box">
       <h3>MODES &amp; SETTINGS</h3>
       <div id="settingsNote" class="sub"></div>
+      <h4 class="ck-title">Card look</h4>
+      <div id="cardLook"></div>
+      <h4 class="ck-title">Rules</h4>
       <div id="modeRow" class="mode-row"></div>
       <div id="modeBlurb" class="sub"></div>
       <div id="settingsList" class="settings-list"></div>
@@ -182,6 +188,9 @@
   <div id="animLayer" class="anim-layer"></div>
 
   <script src="/cards.js"></script>
+  <script src="/cardkit/cardkit.js"></script>
+  <script src="/cardkit/skins/full.js"></script>
+  <script src="/cardkit/skins/compact.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

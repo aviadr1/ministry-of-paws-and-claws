@@ -1,0 +1,136 @@
+{
+ "_comment": "Artwork registry. Skins never hard-code images; they ask the kit for art(id). To replace one card's picture, edit its entry here, or put a partial manifest at /art/packs/<name>/manifest.json and open the game with ?artpack=<name>. Optional per-slot variants: \"variants\":{\"thumb\":\"/art/Gift_small.jpg\"}. 'focus' is the CSS object-position used when a skin crops the picture.",
+ "version": 1,
+ "fallback": "/art/Propaganda.jpg",
+ "default": "/art/{file}.jpg",
+ "cards": {
+  "Gift": {
+   "src": "/art/Gift.jpg",
+   "focus": "50% 50%"
+  },
+  "Redistribute": {
+   "src": "/art/Redistribute.jpg",
+   "focus": "50% 50%"
+  },
+  "Seize": {
+   "src": "/art/Seize.jpg",
+   "focus": "50% 50%"
+  },
+  "Jail": {
+   "src": "/art/Jail.jpg",
+   "focus": "50% 50%"
+  },
+  "Purge": {
+   "src": "/art/Purge.jpg",
+   "focus": "50% 50%"
+  },
+  "Nationalize": {
+   "src": "/art/Nationalize.jpg",
+   "focus": "50% 50%"
+  },
+  "Strike": {
+   "src": "/art/Strike.jpg",
+   "focus": "50% 50%"
+  },
+  "Propaganda": {
+   "src": "/art/Propaganda.jpg",
+   "focus": "50% 50%"
+  },
+  "Dragnet": {
+   "src": "/art/Dragnet.jpg",
+   "focus": "50% 50%"
+  },
+  "Antitrust": {
+   "src": "/art/Antitrust.jpg",
+   "focus": "50% 50%"
+  },
+  "WealthTax": {
+   "src": "/art/WealthTax.jpg",
+   "focus": "50% 50%"
+  },
+  "Curfew": {
+   "src": "/art/Curfew.jpg",
+   "focus": "50% 50%"
+  },
+  "Censorship": {
+   "src": "/art/Censorship.jpg",
+   "focus": "50% 50%"
+  },
+  "ShieldCo": {
+   "src": "/art/ShieldCo.jpg",
+   "focus": "50% 50%"
+  },
+  "MediaCo": {
+   "src": "/art/MediaCo.jpg",
+   "focus": "50% 50%"
+  },
+  "Franchise": {
+   "src": "/art/Franchise.jpg",
+   "focus": "50% 50%"
+  },
+  "Holding": {
+   "src": "/art/Holding.jpg",
+   "focus": "50% 50%"
+  },
+  "Hedge": {
+   "src": "/art/Hedge.jpg",
+   "focus": "50% 50%"
+  },
+  "Lobbyists": {
+   "src": "/art/Lobbyists.jpg",
+   "focus": "50% 50%"
+  },
+  "Vault": {
+   "src": "/art/Vault.jpg",
+   "focus": "50% 50%"
+  },
+  "Buyout": {
+   "src": "/art/Buyout.jpg",
+   "focus": "50% 50%"
+  },
+  "Layoff": {
+   "src": "/art/Layoff.jpg",
+   "focus": "50% 50%"
+  },
+  "Bail": {
+   "src": "/art/Bail.jpg",
+   "focus": "50% 50%"
+  },
+  "Bribe": {
+   "src": "/art/Bribe.jpg",
+   "focus": "50% 50%"
+  },
+  "Lobby": {
+   "src": "/art/Lobby.jpg",
+   "focus": "50% 50%"
+  },
+  "IPO": {
+   "src": "/art/IPO.jpg",
+   "focus": "50% 50%"
+  },
+  "Takeover": {
+   "src": "/art/Takeover.jpg",
+   "focus": "50% 50%"
+  },
+  "CRISIS:austerity": {
+   "src": "/art/CRISIS_austerity.jpg",
+   "focus": "50% 50%"
+  },
+  "CRISIS:revolution": {
+   "src": "/art/CRISIS_revolution.jpg",
+   "focus": "50% 50%"
+  },
+  "CRISIS:leveling": {
+   "src": "/art/CRISIS_leveling.jpg",
+   "focus": "50% 50%"
+  },
+  "CRISIS:bubble": {
+   "src": "/art/CRISIS_bubble.jpg",
+   "focus": "50% 50%"
+  },
+  "CRISIS:boom": {
+   "src": "/art/CRISIS_boom.jpg",
+   "focus": "50% 50%"
+  }
+ }
+}

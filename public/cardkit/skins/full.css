@@ -1,0 +1,34 @@
+/* Skin "full": full-bleed comic-poster card. Every rule is scoped to .skin-full. */
+.card.skin-full {
+  width: 100%; background: #141414; color: #fff;
+  border: 5px solid #000; border-radius: 14px; box-shadow: 7px 8px 0 #000;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.card.skin-full:hover { box-shadow: 9px 13px 0 #000; }
+.card.skin-full.selected { box-shadow: 0 14px 0 #000; }
+.card.skin-full.slot-mini { width: 235px; min-width: 235px; }
+.card.skin-full.slot-mini:hover { transform: translateY(-4px); box-shadow: 7px 10px 0 #000; }
+
+.skin-full .card-art-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #1d2023; border-bottom: 4px solid #000; overflow: hidden; }
+.skin-full.slot-mini .card-art-wrap { aspect-ratio: 16 / 11; }
+.skin-full .card-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.skin-full .card-top-overlay { position: absolute; top: 8px; left: 0; right: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; pointer-events: none; }
+.skin-full .card-ribbon {
+  padding: 4px 10px 4px 12px; color: #fff; font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 0.9rem; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
+  border: 2.5px solid #000; border-left: none; box-shadow: 2px 2px 0 #000; white-space: nowrap;
+}
+.skin-full .card-badge { background: #111; color: #ffd15c; border: 2.5px solid #000; border-radius: 99px; padding: 2px 8px; font-weight: 900; font-size: 0.74rem; box-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.skin-full .card-match-tag {
+  position: absolute; top: 44px; left: 8px; z-index: 4; background: #38bdf8; color: #000; font-size: 0.72rem; font-weight: 900;
+  padding: 2px 7px; border: 2px solid #000; border-radius: 4px; text-transform: uppercase;
+}
+.skin-full .card-title-bar {
+  position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 45%);
+  padding: 26px 12px 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
+}
+.skin-full .card-name { font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif; font-size: 1.95rem; font-weight: 900; line-height: 0.95; text-transform: uppercase; letter-spacing: 0.8px; color: #fff; text-shadow: 2px 2px 0 #000; }
+.skin-full.slot-mini .card-name { font-size: 1.45rem; }
+.skin-full .card-motto { font-size: 0.76rem; font-weight: 800; color: #ffd15c; text-align: right; line-height: 1.15; }
+.skin-full .card-body { background: #faf5e8; color: #141414; padding: 12px 13px; flex: 1; font-size: 0.96rem; line-height: 1.35; font-weight: 700; }
+.skin-full .card-ctr { padding: 7px 12px; color: #111; background: #ffd15c; font-weight: 900; font-size: 0.82rem; border-top: 3px solid #000; display: flex; justify-content: space-between; align-items: center; gap: 6px; }

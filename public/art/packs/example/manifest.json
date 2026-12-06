@@ -1,0 +1,4 @@
+{
+ "_comment": "Example artwork pack: swaps the picture of Gift (and nothing else). Try /?artpack=example",
+ "cards": { "Gift": { "src": "/art/Purge.jpg", "focus": "50% 30%" } }
+}

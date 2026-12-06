@@ -68,3 +68,7 @@ All 32 generated SVGs must pass `art/src/lint.mjs` with zero errors:
 4. Exact 6 named layer groups in z-order: `bg`, `rhythm`, `ground`, `props`, `figures`, `fg`.
 5. All `id` attributes unique within each SVG.
 6. All 32 cards (27 deck cards + 5 Crisis cards) present in `public/art/<Name>.svg`.
+
+
+## How the art is used in the game
+The game never hard-codes these files. `public/art/manifest.json` maps each card to a picture and `public/cardkit/` draws cards from it; see `public/cardkit/README.md` to replace one card's art or add a skin.

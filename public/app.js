@@ -105,14 +105,9 @@
       el.innerHTML = `<span>🐾</span>${whoLabel ? `<span class="fly-who">${whoLabel}</span>` : ''}`;
     } else {
       el.className = 'fly-card face' + (isCrisis ? ' crisis-face' : '');
-      let imgSrc = '', title = cardName || '';
-      if (cardName && cardName.startsWith('CRISIS:')) {
-        const cr = CRISES[cardName.split(':')[1]];
-        if (cr) { imgSrc = cr.art; title = cr.name; }
-      } else if (CARDS[cardName]) {
-        imgSrc = CARDS[cardName].art; title = CARDS[cardName].name;
-      }
-      el.innerHTML = `<img src="${imgSrc}" alt="${title}" /><div class="fly-cap">${whoLabel ? `${whoLabel}: ` : ''}${title}</div>`;
+      const vm = CardKit.describe(cardName);
+      const title = vm ? vm.name : (cardName || '');
+      el.innerHTML = `${vm ? CardKit.html(cardName, 'thumb', { cls: 'fly-img', plain: true }) : ''}<div class="fly-cap">${whoLabel ? `${whoLabel}: ` : ''}${title}</div>`;
     }
     const w = isBack || isTrap ? 112 : 156;
     const h = isBack || isTrap ? 150 : 196;
@@ -251,41 +246,8 @@
     return res.json();
   }
 
-  // ---- Card HTML Renderer (Option C: Full-Bleed Propaganda Poster / Comic Zine) ----
-  function renderCardEl(cardName, opts = {}) {
-    const c = CARDS[cardName];
-    const min = MINISTRIES[c.ministry];
-    const aff = AFFILS[c.affil];
-    const el = document.createElement('div');
-    el.className = 'card'
-      + (opts.selected ? ' selected' : '')
-      + (opts.freeCombo ? ' free-combo' : '')
-      + (opts.matchHint ? ' match-hint' : '')
-      + (opts.dimmed ? ' dimmed' : '')
-      + (opts.mini ? ' mini' : '');
-    const kindLabel = c.kind === 'biz' ? 'BIZ' : c.kind === 'reg' ? 'REG' : 'ACT';
-    const facLabel = c.fac === 'C' ? '🐱 CAT' : '🐶 DOG';
-    el.innerHTML = `
-      <div class="card-art-wrap" style="background:${min.bg}">
-        <img src="${c.art}" alt="${c.name}" loading="lazy" />
-        <div class="card-top-overlay">
-          <div class="card-ribbon" style="background:${min.color}">${min.short} • ${kindLabel}</div>
-          <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
-        </div>
-        ${opts.matchHint ? `<div class="card-match-tag">+ ${opts.matchHint}</div>` : ''}
-        <div class="card-title-bar">
-          <div class="card-name">${c.name}</div>
-          <div class="card-motto">${aff.icon} ${aff.name}</div>
-        </div>
-      </div>
-      <div class="card-body">${c.desc}</div>
-      <div class="card-ctr">
-        <span>🛡 ${CTR_DESC[c.ctr]}</span>
-        <span>${facLabel}</span>
-      </div>
-    `;
-    return el;
-  }
+  // ---- Cards are drawn by CardKit (rules + artwork + skin are separate layers; see cardkit/cardkit.js) ----
+  const renderCardEl = (cardName, opts) => CardKit.card(cardName, opts);
 
   function isMyTurn() {
     return state && state.phase === 'playing' && state.meIdx >= 0 && state.cur === state.meIdx && !state.pendingDefense && !state.waitingOnDefense;
@@ -305,25 +267,8 @@
   function openInspect(cardName, note = '') {
     const slot = $('inspectCardSlot');
     slot.innerHTML = '';
-    if (cardName && cardName.startsWith('CRISIS:')) {
-      const cr = CRISES[cardName.split(':')[1]];
-      if (!cr) return;
-      const el = document.createElement('div');
-      el.className = 'card';
-      el.innerHTML = `
-        <div class="card-art-wrap" style="background:#2a1715">
-          <img src="${cr.art}" alt="${cr.name}" />
-          <div class="card-top-overlay"><div class="card-ribbon" style="background:#d94a2b">CRISIS</div></div>
-          <div class="card-title-bar"><div class="card-name">${cr.name}</div></div>
-        </div>
-        <div class="card-body">${cr.desc}</div>
-        <div class="card-ctr"><span>💣 Internal Clock Event</span><span>CRISIS</span></div>`;
-      slot.appendChild(el);
-    } else if (CARDS[cardName]) {
-      slot.appendChild(renderCardEl(cardName));
-    } else {
-      return;
-    }
+    if (!CardKit.describe(cardName)) return;
+    slot.appendChild(CardKit.card(cardName, { slot: 'inspect' }));
     $('inspectNote').textContent = note;
     $('inspectOverlay').classList.remove('hidden');
   }
@@ -620,27 +565,14 @@
       $('eventBanner').classList.remove('hidden');
       $('eventTitle').textContent = state.lastEvent.title;
       $('eventDesc').textContent = state.lastEvent.desc;
-      const art = state.lastEvent.id && CRISES[state.lastEvent.id] ? CRISES[state.lastEvent.id].art : '/art/Propaganda.jpg';
-      $('eventArt').src = art;
+      $('eventArt').src = CardKit.art(state.lastEvent.id && CRISES[state.lastEvent.id] ? 'CRISIS:' + state.lastEvent.id : 'Propaganda', 'thumb').src;
     } else {
       $('eventBanner').classList.add('hidden');
     }
 
     // Helper for visual mini Business / Trap tiles (used on both opponents and my shelf)
-    function shortBizPower(name) {
-      const d = CARDS[name].desc.replace(/^BUSINESS \([^)]+\):\s*/, '');
-      return d.length > 44 ? d.slice(0, 42) + '…' : d;
-    }
     function renderMiniBizTile(name, struck, ownerLabel) {
-      const c = CARDS[name];
-      const min = MINISTRIES[c.ministry];
-      return `<div class="mini-biz${struck ? ' struck' : ''}" data-inspect="${name}" data-note="${ownerLabel || ''}${struck ? ' (STRUCK — powers disabled)' : ''}" style="border-left:6px solid ${min.color}" title="Click to inspect ${c.name}">
-        <img class="mini-biz-thumb" src="${c.art}" alt="${c.name}" />
-        <div class="mini-biz-info">
-          <span class="mini-biz-name">${c.name}</span>
-          <span class="mini-biz-sub">${shortBizPower(name)}</span>
-        </div>
-      </div>`;
+      return CardKit.html(name, 'tile', { struck, note: `${ownerLabel || ''}${struck ? ' (STRUCK — powers disabled)' : ''}` });
     }
 
     // Opponents
@@ -693,8 +625,7 @@
     $('deckBox').classList.toggle('tense', state.deckCount <= 18 || state.crises >= 3);
     $('discardCount').textContent = state.discardCount;
     if (state.discardTop && CARDS[state.discardTop]) {
-      const dc = CARDS[state.discardTop];
-      $('discardSlot').innerHTML = `<img class="discard-thumb" src="${dc.art}" alt="${dc.name}" /><span>${dc.name}</span>`;
+      $('discardSlot').innerHTML = `${CardKit.html(state.discardTop, 'thumb', { cls: 'discard-thumb', plain: true })}<span>${CARDS[state.discardTop].name}</span>`;
       $('discardBox').onclick = () => openInspect(state.discardTop, `Top of Discard Pile (${state.discardCount} total)`);
     } else {
       $('discardSlot').textContent = 'Empty';
@@ -713,12 +644,7 @@
         item.className = 'table-play-item' + (idx === 0 ? ' newest' : '');
         const thumbs = tp.cards.map(cn => {
           if (cn === '__TRAP__') return '<div class="table-play-card trap-slot" title="Face-down Trap">🪤</div>';
-          if (cn.startsWith('CRISIS:')) {
-            const cr = CRISES[cn.split(':')[1]];
-            return cr ? `<img class="table-play-card" data-inspect="${cn}" data-note="${tp.playerName}: ${tp.label}" src="${cr.art}" alt="${cr.name}" title="Click to inspect ${cr.name}" />` : '';
-          }
-          const c = CARDS[cn];
-          return c ? `<img class="table-play-card" data-inspect="${cn}" data-note="${tp.playerName} — ${tp.label}" src="${c.art}" alt="${c.name}" title="Click to inspect ${c.name}" />` : '';
+          return CardKit.html(cn, 'thumb', { note: `${tp.playerName}${cn.startsWith('CRISIS:') ? ': ' : ' — '}${tp.label}` });
         }).join('');
         item.innerHTML = `
           <div class="table-play-who">${tp.isBot ? '🤖' : '🧑'} ${tp.playerName}</div>
@@ -774,7 +700,7 @@
       const bizItems = [
         ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play • 2 biz</span></div></div>`),
         ...me.biz.map(b => renderMiniBizTile(b, me.struck, 'Your Business')),
-        ...(me.traps || []).map(t => `<div class="mini-biz trap" data-inspect="${t}" data-note="Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})" title="Click to inspect your Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
+        ...(me.traps || []).map(t => CardKit.html(t, 'tile', { variant: 'trap', note: `Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})` })),
       ];
       if (state.cfg.biz_cards && me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
       if (state.cfg.trap_max > 0 && (me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
@@ -956,7 +882,7 @@
   }
   const origRender = render;
   render = function () { origRender(); renderSettings(); };
-  $('settingsBtn').onclick = () => { settingsKey = ''; $('settingsOverlay').classList.remove('hidden'); renderSettings(); };
+  $('settingsBtn').onclick = () => { settingsKey = ''; CardKit.mountPicker($('cardLook')); $('settingsOverlay').classList.remove('hidden'); renderSettings(); };
   $('closeSettings').onclick = () => $('settingsOverlay').classList.add('hidden');
 
   function buildRules(c) {
@@ -1011,5 +937,6 @@
       setTimeout(connect, 1500);
     };
   }
-  connect();
+  CardKit.onChange(() => { if (state) render(); });
+  CardKit.ready.then(connect);
 })();

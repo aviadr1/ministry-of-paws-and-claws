@@ -1,0 +1,27 @@
+/* Skin "compact": small cards so a whole hand fits on screen. Every rule is scoped to .skin-compact. */
+.card.skin-compact {
+  width: 100%; background: #faf5e8; color: #141414;
+  border: 3px solid #000; border-radius: 10px; box-shadow: 4px 5px 0 #000;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.card.skin-compact:hover { box-shadow: 5px 9px 0 #000; }
+.card.skin-compact.selected { box-shadow: 0 10px 0 #000; }
+.card.skin-compact.slot-mini { width: 150px; min-width: 150px; }
+
+.skin-compact .c-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding: 3px 7px; color: #fff; border-bottom: 2px solid #000; }
+.skin-compact .c-name { font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif; font-weight: 900; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.05; }
+.skin-compact .c-shape { font-size: 0.95rem; }
+.skin-compact .c-art { position: relative; aspect-ratio: 16 / 10; border-bottom: 2px solid #000; overflow: hidden; }
+.skin-compact .c-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.skin-compact .c-match { position: absolute; top: 4px; left: 4px; background: #38bdf8; color: #000; font-size: 0.64rem; font-weight: 900; padding: 1px 5px; border: 2px solid #000; border-radius: 4px; text-transform: uppercase; }
+.skin-compact .c-meta { display: flex; gap: 4px; flex-wrap: wrap; padding: 3px 6px 0; }
+.skin-compact .c-chip { background: #111; color: #ffd15c; border-radius: 99px; padding: 0 6px; font-size: 0.62rem; font-weight: 900; }
+.skin-compact .c-body { padding: 3px 7px 5px; font-size: 0.74rem; line-height: 1.22; font-weight: 700; flex: 1; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.skin-compact .c-foot { background: #ffd15c; border-top: 2px solid #000; padding: 2px 7px; font-size: 0.66rem; font-weight: 900; }
+
+/* compact skin also shrinks the places cards appear */
+body[data-skin="compact"] .hand-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+body[data-skin="compact"] .table-play-card { width: 68px; height: 68px; margin-left: -18px; }
+.mini-biz.compact { padding: 3px 10px 3px 8px; gap: 6px; box-shadow: 3px 3px 0 #000; }
+.mini-biz.compact .mini-biz-name { font-size: 0.82rem; }
+.mini-biz .c-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #000; flex-shrink: 0; }
