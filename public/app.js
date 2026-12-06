@@ -787,24 +787,32 @@
       ].join('');
 
       div.innerHTML = `
-        <div class="opp-head">
-          <div class="opp-who">
-            <img class="player-avatar" src="${avatarFor(p.name, p.idx)}" alt="${p.name}" />
-            <span>${p.name}${p.isBot ? ' 🤖' : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${!p.alive ? ' 💀' : ''}</span>
+        <div class="opp-card-layout">
+          <div class="avatar-3d">
+            <div class="avatar-3d-inner">
+              <img class="player-avatar" src="${avatarFor(p.name, p.idx)}" alt="${p.name}" />
+            </div>
           </div>
-          <div class="opp-badges">
-            ${canPickRival ? '<span class="point-hand">👇</span><span class="target-pill">🎯 CLICK TO ATTACK</span>' : ''}
-            ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
-            ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
+          <div class="opp-card-main">
+            <div class="opp-head">
+              <div class="opp-who">
+                <span>${p.name}${p.isBot ? ' 🤖' : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${!p.alive ? ' 💀' : ''}</span>
+              </div>
+              <div class="opp-badges">
+                ${canPickRival ? '<span class="point-hand">👇</span><span class="target-pill">🎯 CLICK TO ATTACK</span>' : ''}
+                ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
+                ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
+              </div>
+            </div>
+            <div class="opp-visual-row">
+              <div class="opp-hand-fan" title="${p.handCount} cards in hand">
+                <div class="card-backs">${handBacksHtml || '<span style="font-size:.75rem;color:#666">0</span>'}</div>
+                <span class="hand-count-pill${p.alive && p.handCount === 1 ? ' danger' : ''}">${p.handCount} card${p.handCount === 1 ? '' : 's'}</span>
+              </div>
+              ${trapBacksHtml}
+              ${state.cfg.biz_cards ? `<div class="opp-biz-row">${bizHtml || '<span style="font-size:.82rem;color:#666;font-style:italic">No businesses yet</span>'}</div>` : ''}
+            </div>
           </div>
-        </div>
-        <div class="opp-visual-row">
-          <div class="opp-hand-fan" title="${p.handCount} cards in hand">
-            <div class="card-backs">${handBacksHtml || '<span style="font-size:.75rem;color:#666">0</span>'}</div>
-            <span class="hand-count-pill${p.alive && p.handCount === 1 ? ' danger' : ''}">${p.handCount} card${p.handCount === 1 ? '' : 's'}</span>
-          </div>
-          ${trapBacksHtml}
-          ${state.cfg.biz_cards ? `<div class="opp-biz-row">${bizHtml || '<span style="font-size:.82rem;color:#666;font-style:italic">No businesses yet</span>'}</div>` : ''}
         </div>
       `;
       oppRow.appendChild(div);
@@ -882,8 +890,12 @@
         : '<span class="pip"></span>';
 
       $('myStatus').innerHTML = `
-        <img class="player-avatar me-avatar" src="${avatarFor(me.name, me.idx)}" alt="${me.name}" />
-        <span style="font-size:1.1rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
+        <div class="avatar-3d me-3d">
+          <div class="avatar-3d-inner">
+            <img class="player-avatar" src="${avatarFor(me.name, me.idx)}" alt="${me.name}" />
+          </div>
+        </div>
+        <span style="font-size:1.2rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
         <span class="hud-meter" title="Plays remaining this turn">▶ ${playPips}</span>
         ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
         ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${me.gulagCount}</span>` : ''}

@@ -269,13 +269,74 @@ body {
 }
 
 /* Flying Card Animations (Exploding Kittens style) */
-/* Player Avatars */
-.player-avatar {
-  width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
-  border: 3.5px solid #000; box-shadow: 3px 3px 0 #000; background: #222; flex-shrink: 0;
+/* Large 3D Boardgame Medallion Avatars */
+.avatar-3d {
+  position: relative;
+  width: 118px; height: 118px;
+  flex-shrink: 0;
+  perspective: 500px;
+  display: flex; align-items: center; justify-content: center;
 }
-.player-avatar.me-avatar { width: 52px; height: 52px; border-color: #ffd15c; }
-.opp-card.active-turn .player-avatar { border-color: #ffd15c; box-shadow: 0 0 12px rgba(255, 209, 92, 0.8), 2px 2px 0 #000; }
+.avatar-3d::after {
+  /* 3D tabletop cast shadow pedestal */
+  content: '';
+  position: absolute; bottom: -8px; left: 10%; right: 10%; height: 18px;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0) 72%);
+  pointer-events: none;
+}
+.avatar-3d-inner {
+  width: 114px; height: 114px;
+  border-radius: 50%;
+  border: 5px solid #14171a;
+  box-shadow:
+    0 7px 0 #14171a,
+    0 11px 18px rgba(0, 0, 0, 0.55),
+    inset 0 4px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  position: relative;
+  transform: rotateX(9deg) rotateY(-4deg);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  background: #222;
+}
+.avatar-3d-inner::before {
+  /* glossy 3D dome highlight */
+  content: '';
+  position: absolute; inset: 0; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.06) 38%, rgba(0,0,0,0.22) 100%);
+}
+.player-avatar {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.opp-card.active-turn .avatar-3d-inner {
+  border-color: #ffd15c;
+  box-shadow:
+    0 7px 0 #9c7200,
+    0 0 26px rgba(255, 209, 92, 0.85),
+    0 12px 22px rgba(0, 0, 0, 0.65);
+  animation: avatar3dBob 1.8s ease-in-out infinite;
+}
+.opp-card.pickable .avatar-3d-inner {
+  border-color: #ff5733;
+  box-shadow: 0 7px 0 #7a180a, 0 0 28px rgba(255, 87, 51, 0.9);
+}
+@keyframes avatar3dBob {
+  0%, 100% { transform: rotateX(9deg) rotateY(-4deg) translateY(0px); }
+  50% { transform: rotateX(4deg) rotateY(4deg) translateY(-6px) scale(1.03); }
+}
+
+.avatar-3d.me-3d { width: 92px; height: 92px; }
+.avatar-3d.me-3d .avatar-3d-inner {
+  width: 88px; height: 88px; border-color: #ffd15c;
+  box-shadow: 0 6px 0 #8a6400, 0 10px 16px rgba(0, 0, 0, 0.65);
+}
+
+.opp-card-layout {
+  display: flex; align-items: center; gap: 16px;
+}
+.opp-card-main {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+}
 .opp-who { display: flex; align-items: center; gap: 10px; }
 
 /* Animated Pointing Hand & Curved Attack Arrow */
