@@ -21,6 +21,7 @@
     <div class="top-meta">
       <span id="lanBadge" class="lan-badge" title="Share this URL on your local Wi-Fi">LAN: ...</span>
       <span id="modePill" class="mode-pill">BEGINNER</span>
+      <button id="logToggleBtn" class="btn btn-sm" title="Toggle action log">📜 Log</button>
       <button id="sfxBtn" class="btn btn-sm" title="Toggle card sound effects">🔊 SFX</button>
       <button id="settingsBtn" class="btn btn-sm">Modes &amp; Settings</button>
       <button id="rulesBtn" class="btn btn-sm">Rules</button>
@@ -44,109 +45,73 @@
     </section>
   </main>
 
-  <!-- GAME TABLE VIEW -->
-  <main id="gameView" class="game-wrap hidden">
-    <!-- Crisis / Win Banner -->
-    <div id="eventBanner" class="event-banner hidden">
-      <img id="eventArt" src="" alt="" />
-      <div>
-        <div id="eventTitle" class="event-title"></div>
-        <div id="eventDesc" class="event-desc"></div>
-      </div>
-      <button id="dismissBanner" class="btn btn-sm">OK</button>
-    </div>
+  <!-- FULL-SCREEN IMMERSIVE 3D GAME VIEW -->
+  <main id="gameView" class="game-wrap immersive hidden">
+    <!-- Full-Viewport Three.js 3D Tabletop Stage -->
+    <section id="stage3d" class="stage3d-full"></section>
 
-    <!-- Inline Incoming Attack Banner (no modal — pick Counter directly from your hand or traps!) -->
-    <div id="defendBanner" class="defend-banner hidden">
-      <img id="defendAttackThumb" class="defend-thumb" src="" alt="" />
-      <div class="defend-banner-info">
-        <div id="defendHeader" class="defend-banner-title">⚔️ INCOMING ATTACK!</div>
-        <div id="defendDesc" class="defend-banner-sub"></div>
-      </div>
-      <div id="defendPassRow" class="defend-banner-actions"></div>
-    </div>
-
-    <!-- Direct-Pick Prompt Banner (when choosing a rival or card directly on board/hand) -->
-    <div id="pickBanner" class="pick-banner hidden">
-      <span id="pickBannerText"></span>
-      <button id="cancelPickBtn" class="btn btn-sm btn-danger">Cancel</button>
-    </div>
-
-    <!-- REAL 3D WEBGL TABLETOP STAGE (Three.js animated 3D table, deck, pile, and 3D kooky avatars!) -->
-    <section id="stage3d" class="stage3d-wrap"></section>
-
-    <!-- Opponents Row -->
-    <section id="opponentsRow" class="opponents-row"></section>
-
-    <!-- Center Felt Table: 3 Grouped Zones + Slim Log -->
-    <section class="felt-table">
-      <!-- Zone 1: Deck & Discard -->
-      <div class="table-zone zone-deck">
-        <div class="table-section-head"><span>DECK &amp; PILE</span></div>
-        <div id="loomCard" class="loom-card hidden"></div>
-        <div class="deck-stack-row">
-          <div id="deckBox" class="deck-box" title="Draw Deck">
-            <div class="deck-3d">
-              <div class="deck-layer l3"></div>
-              <div class="deck-layer l2"></div>
-              <div class="deck-layer l1">
-                <span class="deck-emblem">🐾</span>
-                <span id="deckCount" class="deck-num">0</span>
-              </div>
-            </div>
-            <div id="crisisMeter" class="crisis-meter">💣 0 Crises</div>
-          </div>
-          <div id="discardBox" class="discard-box" title="Top of Discard Pile">
-            <div class="deck-label">DISCARD (<span id="discardCount">0</span>)</div>
-            <div id="discardSlot" class="discard-slot">Empty</div>
-          </div>
+    <!-- Floating Top Overlays (Event / Defend / Pick banners) -->
+    <div class="floating-top-stack">
+      <div id="eventBanner" class="event-banner hidden">
+        <img id="eventArt" src="" alt="" />
+        <div>
+          <div id="eventTitle" class="event-title"></div>
+          <div id="eventDesc" class="event-desc"></div>
         </div>
+        <button id="dismissBanner" class="btn btn-sm">OK</button>
       </div>
 
-      <!-- Zone 2: Last Plays on the Table -->
-      <div class="table-zone zone-plays">
-        <div class="table-section-head"><span>PLAYED ON TABLE</span><span class="hint">Latest first</span></div>
-        <div id="tableCards" class="table-cards"></div>
+      <div id="defendBanner" class="defend-banner hidden">
+        <img id="defendAttackThumb" class="defend-thumb" src="" alt="" />
+        <div class="defend-banner-info">
+          <div id="defendHeader" class="defend-banner-title">⚔️ INCOMING ATTACK!</div>
+          <div id="defendDesc" class="defend-banner-sub"></div>
+        </div>
+        <div id="defendPassRow" class="defend-banner-actions"></div>
       </div>
 
-      <!-- Zone 3: Active Regulations -->
-      <div class="table-zone zone-regs">
-        <div class="table-section-head"><span>ACTIVE REGULATIONS</span><span class="hint">Max 2</span></div>
-        <div id="regsRow" class="regs-row"></div>
+      <div id="pickBanner" class="pick-banner hidden">
+        <span id="pickBannerText"></span>
+        <button id="cancelPickBtn" class="btn btn-sm btn-danger">Cancel</button>
       </div>
+    </div>
 
-      <!-- Slim Log -->
-      <div class="log-panel">
-        <div class="board-title">LOG</div>
-        <div id="logList" class="log-list"></div>
+    <!-- Floating Left Pill: Deck Count + Crises + Active Regulations -->
+    <aside class="floating-left-hud">
+      <div id="loomCard" class="loom-card hidden"></div>
+      <div id="deckBox" class="mini-deck-pill" title="Draw Deck">
+        <span>🐾 Deck: <b id="deckCount">0</b></span>
+        <span id="crisisMeter" class="crisis-meter">💣 0</span>
+        <span id="discardBox" class="mini-discard-pill" title="Click to inspect last played card">Discard (<span id="discardCount">0</span>): <b id="discardSlot">Empty</b></span>
       </div>
-    </section>
+      <div id="regsRow" class="floating-regs"></div>
+    </aside>
 
-    <!-- My Visual Tabletop HUD + Hand -->
-    <section class="my-zone">
+    <!-- Collapsible Floating Log Drawer (hidden by default so table stays clean!) -->
+    <aside id="logDrawer" class="floating-log hidden">
+      <div class="board-title">PNEUMATIC LOG</div>
+      <div id="logList" class="log-list"></div>
+    </aside>
+
+    <!-- Hidden compat containers so no JS breaks -->
+    <div id="opponentsRow" class="hidden"></div>
+    <div id="tableCards" class="hidden"></div>
+
+    <!-- Bottom Foreground Dock: Compact Player HUD + Fanned Interactive Hand -->
+    <section class="my-zone immersive-dock">
       <div id="coach" class="coach hidden"></div>
-      <div class="my-hud">
-        <!-- Left: Visual Stage & Progress Pips -->
+      <div class="dock-bar">
         <div id="myStatus" class="hud-stage"></div>
-
-        <!-- Middle: Visual Business & Trap Slots -->
         <div id="myBoard" class="hud-slots"></div>
-
-        <!-- Right: Plays + Rules + End Turn -->
+        <div id="selectionInfo" class="selection-info"></div>
         <div class="hud-right">
+          <div id="quickSetsBar" class="quick-sets-inline"></div>
           <div id="actionButtons" class="action-buttons"></div>
           <button id="inlineRulesBtn" class="btn btn-sm" title="Full Rules">?</button>
         </div>
       </div>
-
-      <!-- Compact contextual bar: Quick Sets + Selection hint -->
-      <div class="hud-subbar">
-        <div id="quickSetsBar" class="quick-sets-inline"></div>
-        <div id="selectionInfo" class="selection-info"></div>
-      </div>
       <div id="actionError" class="err-msg"></div>
-
-      <div id="myHand" class="hand-row"></div>
+      <div id="myHand" class="hand-fan-row"></div>
     </section>
   </main>
 

@@ -1077,6 +1077,7 @@
           }
           render();
         };
+        el.style.transform = `rotate(${((idx - (hand.length - 1) / 2) * 2.2).toFixed(1)}deg)`;
         handEl.appendChild(el);
       });
     }
@@ -1149,6 +1150,9 @@
     localStorage.setItem('mopc_sfx', sfxEnabled ? '1' : '0');
     updateSfxBtn();
   };
+  if ($('logToggleBtn')) {
+    $('logToggleBtn').onclick = () => $('logDrawer').classList.toggle('hidden');
+  }
 
   setInterval(() => { if (state && state.nextGameAt) render(); }, 1000);
 

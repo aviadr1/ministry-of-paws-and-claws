@@ -18,11 +18,12 @@ class Stage3D {
     this.scene.background = new THREE.Color(0x141010);
     this.scene.fog = new THREE.FogExp2(0x141010, 0.032);
 
-    const w = container.clientWidth || 960;
-    const h = container.clientHeight || 420;
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-    this.camera.position.set(0, 8.6, 10.6);
-    this.camera.lookAt(0, 0.4, -0.4);
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 100);
+    // Low, close Exploding Kittens tabletop perspective: avatars tower over the far rim, table fills center!
+    this.camera.position.set(0, 6.8, 10.2);
+    this.camera.lookAt(0, 0.15, -1.1);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(w, h);
@@ -327,9 +328,20 @@ class Stage3D {
     hit.userData.playerIdx = player.idx;
     group.add(hit);
 
-    // Floating HTML nameplate
+    // Scale up 3D avatars so they tower proudly around the table!
+    group.scale.setScalar(1.28);
+
+    // Floating HTML nameplate (clickable to target in 3D!)
     const labelEl = document.createElement('div');
     labelEl.className = 'stage3d-tag';
+    labelEl.onclick = () => {
+      if (this.pickAllowed.has(player.idx) && this.pickCallback) {
+        const cb = this.pickCallback;
+        this.pickAllowed = new Set();
+        this.pickCallback = null;
+        cb(player.idx);
+      }
+    };
     this.labelLayer.appendChild(labelEl);
 
     this.scene.add(group);
@@ -400,7 +412,7 @@ class Stage3D {
       const av = this.avatars.get(p.idx);
       if (!av) continue;
       av.group.visible = true;
-      av.group.scale.setScalar(p.alive ? 1 : 0.65);
+      av.group.scale.setScalar(p.alive ? 1.28 : 0.72);
       this.updateFan(av, p.alive ? p.handCount : 0);
 
       const isCur = state.cur === p.idx && state.phase === 'playing';
@@ -490,6 +502,22 @@ class Stage3D {
     this.flyers.push({ mesh, from: fromPos.clone(), to: toPos.clone(), t: 0, dur: duration, spin: (Math.random() - 0.5) * 3 });
   }
 
+  showSpeech(pIdx, text) {
+    const av = this.avatars.get(pIdx);
+    if (!av || !text) return;
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    const proj = new THREE.Vector3(av.group.position.x, 4.2, av.group.position.z);
+    proj.project(this.camera);
+    const el = document.createElement('div');
+    el.className = 'stage3d-speech';
+    el.textContent = text;
+    el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+    el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+    this.labelLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1650);
+  }
+
   triggerEvent(ev) {
     const deckPos = new THREE.Vector3(-1.05, 0.65, 0.25);
     const pilePos = new THREE.Vector3(1.05, 0.5, 0.25);
@@ -498,6 +526,7 @@ class Stage3D {
     } else if (ev.type === 'crisis') {
       const cn = ev.cards && ev.cards[0];
       this.spawnFly3D(deckPos, pilePos, cn, 0.65);
+      this.showSpeech(ev.playerIdx, ev.reinsert ? 'DEFUSED!' : 'BOOM!!');
       if (ev.reinsert) {
         setTimeout(() => this.spawnFly3D(pilePos, deckPos, cn, 0.6), 650);
       }
@@ -505,6 +534,7 @@ class Stage3D {
       const from = this.seatPos3D(ev.playerIdx);
       const cn = ev.cards && ev.cards[0];
       this.spawnFly3D(from, pilePos, cn, 0.64);
+      this.showSpeech(ev.playerIdx, ev.label || cn || 'PLAY!');
       const atkAv = this.avatars.get(ev.playerIdx);
       if (atkAv) atkAv.pointTimer = 0.9;
       if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
