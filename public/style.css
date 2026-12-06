@@ -303,32 +303,37 @@ body {
 }
 .fly-card {
   position: fixed;
-  width: 96px; height: 128px;
-  border-radius: 10px;
-  border: 3.5px solid #000;
-  box-shadow: 6px 10px 0 rgba(0, 0, 0, 0.75);
+  width: 112px; height: 150px;
+  border-radius: 12px;
+  border: 4px solid #000;
+  box-shadow: 8px 12px 0 rgba(0, 0, 0, 0.8);
   overflow: hidden;
   will-change: transform, opacity;
   z-index: 251;
 }
 .fly-card.back {
-  background: radial-gradient(circle at 30% 25%, #37414b 0%, #181d22 85%);
-  box-shadow: inset 0 0 0 4px #181d22, inset 0 0 0 6px #ffd15c, 6px 10px 0 rgba(0, 0, 0, 0.7);
-  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+  background: radial-gradient(circle at 30% 25%, #3f4b57 0%, #181d22 85%);
+  box-shadow: inset 0 0 0 4px #181d22, inset 0 0 0 7px #ffd15c, 8px 12px 0 rgba(0, 0, 0, 0.78);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 2.2rem;
+}
+.fly-card.back .fly-who {
+  font-size: 0.72rem; font-weight: 900; background: #ffd15c; color: #111;
+  padding: 2px 7px; border-radius: 99px; border: 2px solid #000; max-width: 96px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .fly-card.trap-back {
   background: linear-gradient(135deg, #b82442 0%, #6e1225 100%);
-  display: flex; align-items: center; justify-content: center; font-size: 2.2rem; color: #ffd15c;
+  display: flex; align-items: center; justify-content: center; font-size: 2.5rem; color: #ffd15c;
 }
 .fly-card.face {
-  width: 124px; height: 152px; background: #141414;
+  width: 156px; height: 196px; background: #141414;
   display: flex; flex-direction: column;
 }
-.fly-card.face img { width: 100%; height: 112px; object-fit: cover; display: block; border-bottom: 3px solid #000; }
+.fly-card.face img { width: 100%; height: 146px; object-fit: cover; display: block; border-bottom: 3px solid #000; }
 .fly-card.face .fly-cap {
   flex: 1; background: #ffd15c; color: #111; font-family: 'Barlow Condensed', sans-serif;
-  font-weight: 900; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px;
-  display: flex; align-items: center; justify-content: center; padding: 0 4px; text-align: center;
+  font-weight: 900; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.6px;
+  display: flex; align-items: center; justify-content: center; padding: 0 6px; text-align: center;
 }
 .fly-card.crisis-face {
   border-color: #ff6b4a;

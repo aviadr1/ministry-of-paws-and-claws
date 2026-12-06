@@ -33,11 +33,12 @@ function authed(req, url) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 const clients = new Map(); // res -> pid
+const BUILD_ID = String(Date.now());
 
 function broadcast() {
   for (const [res, pid] of clients.entries()) {
     try {
-      const payload = JSON.stringify(game.getViewFor(pid, LAN_URL));
+      const payload = JSON.stringify({ ...game.getViewFor(pid, LAN_URL), buildId: BUILD_ID });
       res.write(`data: ${payload}\n\n`);
     } catch {
       clients.delete(res);

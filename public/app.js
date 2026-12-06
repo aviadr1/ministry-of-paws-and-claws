@@ -12,6 +12,7 @@
   let selectedIndices = []; // indices in my hand
   let lastDismissedEvent = null;
   let lastAnimSeq = null;
+  let seenBuildId = null;
   let sfxEnabled = localStorage.getItem('mopc_sfx') !== '0';
 
   // ---- Synthesized Web Audio SFX (zero audio files needed) ----
@@ -85,7 +86,7 @@
     setTimeout(() => ring.remove(), 500);
   }
 
-  function flyCard({ fromEl, toEl, cardName, isBack, isTrap, isCrisis, duration = 480, onLand }) {
+  function flyCard({ fromEl, toEl, cardName, whoLabel, isBack, isTrap, isCrisis, duration = 700, onLand }) {
     const layer = $('animLayer'); if (!layer) return;
     const from = centerOf(fromEl);
     const to = centerOf(toEl);
@@ -95,7 +96,7 @@
       el.textContent = '🪤';
     } else if (isBack) {
       el.className = 'fly-card back';
-      el.textContent = '🐾';
+      el.innerHTML = `<span>🐾</span>${whoLabel ? `<span class="fly-who">${whoLabel}</span>` : ''}`;
     } else {
       el.className = 'fly-card face' + (isCrisis ? ' crisis-face' : '');
       let imgSrc = '', title = cardName || '';
@@ -105,10 +106,10 @@
       } else if (CARDS[cardName]) {
         imgSrc = CARDS[cardName].art; title = CARDS[cardName].name;
       }
-      el.innerHTML = `<img src="${imgSrc}" alt="${title}" /><div class="fly-cap">${title}</div>`;
+      el.innerHTML = `<img src="${imgSrc}" alt="${title}" /><div class="fly-cap">${whoLabel ? `${whoLabel}: ` : ''}${title}</div>`;
     }
-    const w = isBack || isTrap ? 96 : 124;
-    const h = isBack || isTrap ? 128 : 152;
+    const w = isBack || isTrap ? 112 : 156;
+    const h = isBack || isTrap ? 150 : 196;
     el.style.left = (from.x - w / 2) + 'px';
     el.style.top = (from.y - h / 2) + 'px';
     layer.appendChild(el);
@@ -117,12 +118,13 @@
     const dy = to.y - from.y;
     const rotStart = (Math.random() - 0.5) * 16;
     const rotEnd = (Math.random() - 0.5) * 10;
-    const arcY = Math.min(-45, -Math.abs(dx) * 0.12);
+    const arcY = Math.min(-60, -Math.abs(dx) * 0.14);
 
     const anim = el.animate([
-      { transform: `translate(0px, 0px) scale(0.75) rotate(${rotStart}deg)`, opacity: 0.95 },
-      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 + arcY}px) scale(${isBack ? 1.05 : 1.22}) rotate(${(rotStart + rotEnd) / 2}deg)`, opacity: 1, offset: 0.52 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${isBack ? 0.65 : 0.95}) rotate(${rotEnd}deg)`, opacity: 0.95 },
+      { transform: `translate(0px, 0px) scale(0.75) rotate(${rotStart}deg)`, opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 + arcY}px) scale(${isBack ? 1.12 : 1.28}) rotate(${(rotStart + rotEnd) / 2}deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx * 0.6}px, ${dy * 0.6 + arcY * 0.7}px) scale(${isBack ? 1.08 : 1.22}) rotate(${(rotStart + rotEnd) / 2}deg)`, opacity: 1, offset: 0.65 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${isBack ? 0.72 : 0.98}) rotate(${rotEnd}deg)`, opacity: 0.96 },
     ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
 
     anim.onfinish = () => {
@@ -150,18 +152,20 @@
     lastAnimSeq = fresh[fresh.length - 1].seq;
 
     fresh.forEach((ev, idx) => {
-      const delay = idx * 160;
+      const delay = idx * 240;
       setTimeout(() => {
         const deckEl = $('deckBox');
         const seatEl = playerSeatEl(ev.playerIdx);
+        const pName = (state.players[ev.playerIdx] && state.players[ev.playerIdx].name) || '';
         if (ev.type === 'draw') {
           shakeDeck();
           sfx.whoosh();
           flyCard({
             fromEl: deckEl,
             toEl: seatEl,
+            whoLabel: pName,
             isBack: true,
-            duration: 440,
+            duration: 660,
             onLand: () => {
               if (seatEl) {
                 seatEl.classList.remove('hand-pop');
@@ -179,8 +183,9 @@
             fromEl: deckEl,
             toEl: tableEl,
             cardName: cName,
+            whoLabel: pName,
             isCrisis: true,
-            duration: 560,
+            duration: 780,
             onLand: pos => {
               spawnImpact(pos.x, pos.y, 'crisis');
               if (ev.reinsert) {
@@ -191,10 +196,10 @@
                     toEl: deckEl,
                     cardName: cName,
                     isCrisis: true,
-                    duration: 520,
+                    duration: 680,
                     onLand: () => shakeDeck(),
                   });
-                }, 620);
+                }, 700);
               }
             },
           });
@@ -208,8 +213,9 @@
                 fromEl: seatEl,
                 toEl: destEl,
                 cardName: cn,
+                whoLabel: pName,
                 isTrap: cn === '__TRAP__',
-                duration: 480,
+                duration: 740,
                 onLand: pos => {
                   if (ci === 0) {
                     sfx.slap();
@@ -217,7 +223,7 @@
                   }
                 },
               });
-            }, ci * 85);
+            }, ci * 110);
           });
         }
       }, delay);
@@ -981,7 +987,12 @@
     const es = new EventSource(`/api/events?pid=${encodeURIComponent(pid)}`);
     es.onmessage = ev => {
       try {
-        state = JSON.parse(ev.data);
+        const next = JSON.parse(ev.data);
+        if (next.buildId) {
+          if (seenBuildId && seenBuildId !== next.buildId) { location.reload(); return; }
+          seenBuildId = next.buildId;
+        }
+        state = next;
         render();
         processAnimEvents();
       } catch (e) { console.error(e); }
