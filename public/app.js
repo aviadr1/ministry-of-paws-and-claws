@@ -173,7 +173,7 @@
     // Selected cards logic
     const selCards = selectedIndices.map(idx => me.hand[idx]).filter(Boolean);
     if (selCards.length === 0) {
-      info.textContent = `Your turn! Plays left: ${state.playsLeft}. Click 1 card to play, or 2–4 matching cards for a Set.`;
+      info.textContent = '';
     } else if (selCards.length === 1) {
       const idx = selectedIndices[0];
       const cardName = selCards[0];
@@ -455,36 +455,34 @@
       logEl.appendChild(d);
     }
 
-    // My Status & Hand
+    // My Visual HUD & Hand
     if (state.meIdx >= 0) {
       const me = state.players[state.meIdx];
-      $('myStatus').innerHTML = `
-        <span>${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀 ELIMINATED' : ''}</span>
-        <span class="stage-pill ${me.cleanout ? 'stage-clean' : 'stage-hoard'}">${me.cleanout ? 'STAGE 2: CLEANOUT' : `STAGE 1: HOARDING (${me.biz.length + 2 * me.mega}/${state.cfg.cleanout_biz} biz)`}</span>
-        <span class="stat-chip" style="color:#000">Plays: ${isMyTurn() ? state.playsLeft : 0}</span>
-        ${me.hasSetHold ? '<span class="stat-chip" style="color:#000;background:#d5f2e1">🛡 3-of-a-Kind Shield</span>' : ''}
-        <span class="stat-chip" style="color:#000">Gulag: ${me.gulagCount}</span>
-      `;
-      // Live Stage Rules Banner
-      const guide = $('stageGuide');
-      if (me.cleanout) {
-        guide.className = 'stage-guide cleanout';
-        guide.innerHTML = `<b>STAGE 2: CLEANOUT</b> — Shed your hand down to <b>1 card</b> and survive 1 full lap to win! (Max shed <b>${state.cfg.shed_cap}</b>/turn; passive shields turn OFF at 1 card.) &nbsp;|&nbsp; <b>Sets:</b> 2-of-a-kind = Shed 2 • 3-of-a-kind = Shed 3 + rival draws 1 • 4-of-a-kind = Shed 4 + all draw 1.`;
-      } else {
-        const bizCount = me.biz.length + 2 * me.mega;
-        guide.className = 'stage-guide';
-        guide.innerHTML = `<b>STAGE 1: HOARDING</b> — Build <b>${state.cfg.cleanout_biz} Businesses</b> (${bizCount}/${state.cfg.cleanout_biz}) or wait for <b>${state.cfg.cleanout_crises} Crises</b> (${state.crises}/${state.cfg.cleanout_crises}) to enter Cleanout! &nbsp;|&nbsp; <b>Sets (same Ministry color OR Affiliation shape):</b> 2-Set = Draw 1 + Steal 1 • 3-Set = Shed 3 + rival draws 1 • 4-Set = Instant Cleanout!`;
-      }
+      const bizScore = me.biz.length + 2 * me.mega;
+      const bizGoal = state.cfg.cleanout_biz;
+      const bizPips = Array.from({ length: bizGoal }, (_, k) => `<span class="pip${k < bizScore ? ' on-biz' : ''}"></span>`).join('');
+      const playPips = isMyTurn()
+        ? Array.from({ length: Math.max(1, state.playsLeft) }, (_, k) => `<span class="pip${k < state.playsLeft ? ' on-play' : ''}"></span>`).join('')
+        : '<span class="pip"></span>';
 
-      // Dedicated Businesses & Traps Shelf (visual mini-cards with art!)
+      $('myStatus').innerHTML = `
+        <span style="font-size:1.05rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑' : ''}${!me.alive ? ' 💀' : ''}</span>
+        <span class="stage-pill ${me.cleanout ? 'stage-clean' : 'stage-hoard'}" title="${me.cleanout ? 'Shed down to 1 card & survive 1 lap!' : 'Build 3 Businesses or hit 5 Crises to enter Cleanout'}">${me.cleanout ? 'CLEANOUT → 1 CARD' : 'HOARDING'}</span>
+        ${!me.cleanout ? `<span class="hud-meter" title="Businesses toward Cleanout (${bizScore}/${bizGoal})">🏢 ${bizPips}</span>` : ''}
+        <span class="hud-meter" title="Plays remaining this turn">▶ ${playPips}</span>
+        ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set</span>' : ''}
+        ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ ${me.gulagCount}</span>` : ''}
+      `;
+
+      // Visual Business & Trap Slots (filled with illustrated mini-cards, or clean dotted slots!)
       const bizItems = [
-        ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play/turn • counts as 2 biz</span></div></div>`),
+        ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play • 2 biz</span></div></div>`),
         ...me.biz.map(b => renderMiniBizTile(b, me.struck)),
-        ...(me.traps || []).map(t => `<div class="mini-biz trap" title="Face-down Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 Trap: ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
+        ...(me.traps || []).map(t => `<div class="mini-biz trap" title="Face-down Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
       ];
-      $('myBoard').innerHTML = bizItems.length
-        ? bizItems.join('')
-        : '<span style="color:#8c96a0;font-size:.82rem;font-style:italic">None yet — click a BUSINESS card (e.g. Franchise, Hedge, ShieldCo) in your hand to found one, or set any card as a Face-Down Trap!</span>';
+      if (me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
+      if ((me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
+      $('myBoard').innerHTML = bizItems.join('');
 
       // Clamp selectedIndices if hand shrank
       selectedIndices = selectedIndices.filter(idx => idx < (me.hand ? me.hand.length : 0));
@@ -501,30 +499,24 @@
       const quickSets = [];
       for (const [m, idxs] of Object.entries(byMin)) {
         if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
-          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${MINISTRIES[m].short} (Ministry)`, idxs: idxs.slice(0, 4), color: MINISTRIES[m].color });
+          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${MINISTRIES[m].short}`, idxs: idxs.slice(0, 4), color: MINISTRIES[m].color });
         }
       }
       for (const [a, idxs] of Object.entries(byAff)) {
         if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
-          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${AFFILS[a].icon} ${AFFILS[a].name}`, idxs: idxs.slice(0, 4), color: '#3b4958' });
+          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${AFFILS[a].icon} ${AFFILS[a].name}`, idxs: idxs.slice(0, 4), color: '#475569' });
         }
       }
       if (quickSets.length && isMyTurn()) {
-        qsBar.classList.remove('hidden');
-        const lbl = document.createElement('span');
-        lbl.className = 'quick-sets-label';
-        lbl.textContent = 'Sets in hand (click to select):';
-        qsBar.appendChild(lbl);
         for (const qs of quickSets) {
           const btn = document.createElement('button');
           btn.className = 'set-chip-btn';
           btn.style.borderLeft = `6px solid ${qs.color}`;
           btn.textContent = qs.label;
+          btn.title = 'Click to select this Set';
           btn.onclick = () => { selectedIndices = [...qs.idxs]; render(); };
           qsBar.appendChild(btn);
         }
-      } else {
-        qsBar.classList.add('hidden');
       }
 
       // Determine which unselected cards can combine into a Set with current selection

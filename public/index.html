@@ -86,28 +86,26 @@
       </div>
     </section>
 
-    <!-- My Board + Stage Rules + Quick Sets + Action Bar + Hand -->
+    <!-- My Visual Tabletop HUD + Hand -->
     <section class="my-zone">
-      <div class="my-status-bar">
-        <div id="myStatus" class="my-status"></div>
-        <button id="inlineRulesBtn" class="btn btn-sm">? Full Rules</button>
+      <div class="my-hud">
+        <!-- Left: Visual Stage & Progress Pips -->
+        <div id="myStatus" class="hud-stage"></div>
+
+        <!-- Middle: Visual Business & Trap Slots -->
+        <div id="myBoard" class="hud-slots"></div>
+
+        <!-- Right: Plays + Rules + End Turn -->
+        <div class="hud-right">
+          <div id="actionButtons" class="action-buttons"></div>
+          <button id="inlineRulesBtn" class="btn btn-sm" title="Full Rules">?</button>
+        </div>
       </div>
 
-      <!-- Live Stage Rules Banner -->
-      <div id="stageGuide" class="stage-guide"></div>
-
-      <!-- Dedicated My Businesses & Traps Shelf -->
-      <div class="my-board-shelf">
-        <div class="shelf-label">MY BUSINESSES &amp; TRAPS</div>
-        <div id="myBoard" class="my-board"></div>
-      </div>
-
-      <!-- Quick Valid Sets Detected in Hand -->
-      <div id="quickSetsBar" class="quick-sets-bar hidden"></div>
-
-      <div class="action-bar">
-        <div id="selectionInfo" class="selection-info">Select 1 card to play, or 2–4 matching Ministry/Affiliation cards for a Set.</div>
-        <div id="actionButtons" class="action-buttons"></div>
+      <!-- Compact contextual bar: Quick Sets + Selection hint -->
+      <div class="hud-subbar">
+        <div id="quickSetsBar" class="quick-sets-inline"></div>
+        <div id="selectionInfo" class="selection-info"></div>
       </div>
       <div id="actionError" class="err-msg"></div>
 
