@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Design Alternatives — Ministry of Paws &amp; Claws</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Special+Elite&family=Barlow+Condensed:wght@700;900&family=Comic+Neue:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 28px 60px;
+      background: #181a1e;
+      color: #f3ede0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      border-bottom: 3px solid #000; padding-bottom: 16px; margin-bottom: 28px;
+    }
+    h1 { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 2rem; letter-spacing: 1px; }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    .btn {
+      background: #ffd15c; color: #111; border: 3px solid #000; border-radius: 6px;
+      padding: 8px 14px; font-weight: 900; cursor: pointer; box-shadow: 3px 3px 0 #000;
+    }
+    .btn.alt { background: #e8e2d5; }
+    section { margin-bottom: 48px; }
+    .sec-head {
+      display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .sec-head h2 { margin: 0; font-size: 1.5rem; color: #ffd15c; }
+    .sec-head p { margin: 0; color: #b7c0c8; font-size: 0.95rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 24px;
+    }
+
+    /* ============================================================
+       OPTION A: EXPLODING KITTENS CLASSIC (Bold Comic Playing Card)
+       ============================================================ */
+    .card-a {
+      border: 5px solid #111;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 7px 8px 0 #000;
+      display: flex; flex-direction: column;
+      position: relative;
+      transition: transform 0.14s;
+    }
+    .card-a:hover { transform: translateY(-6px) rotate(-0.8deg); }
+    .card-a .a-inner {
+      background: rgba(255,255,255,0.14);
+      border: 3px solid #111;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex; flex-direction: column; gap: 8px; flex: 1;
+    }
+    .card-a .a-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    }
+    .card-a .a-corner {
+      background: #fff; color: #111; border: 3px solid #111; border-radius: 10px;
+      padding: 3px 8px; text-align: center; line-height: 1.05;
+      box-shadow: 2px 2px 0 #111;
+    }
+    .card-a .a-corner .icon { font-size: 1.35rem; display: block; }
+    .card-a .a-corner .tag { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; }
+    .card-a .a-title-block { flex: 1; text-align: right; }
+    .card-a .a-title {
+      font-family: 'Bangers', 'Barlow Condensed', sans-serif;
+      font-size: 1.9rem; letter-spacing: 1.2px; color: #fff;
+      text-shadow: 3px 3px 0 #111, -1.5px -1.5px 0 #111, 1.5px -1.5px 0 #111, -1.5px 1.5px 0 #111;
+      line-height: 1;
+    }
+    .card-a .a-sub {
+      display: inline-block; margin-top: 3px;
+      background: #111; color: #ffd15c; font-size: 0.72rem; font-weight: 900;
+      padding: 2px 7px; border-radius: 99px; text-transform: uppercase;
+    }
+    .card-a .a-art {
+      width: 100%; aspect-ratio: 1 / 1;
+      border: 4px solid #111; border-radius: 10px; overflow: hidden;
+      background: #fff; box-shadow: 3px 3px 0 #111;
+    }
+    .card-a .a-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-a .a-bubble {
+      background: #fffdf5; color: #111;
+      border: 3px solid #111; border-radius: 12px;
+      padding: 10px 12px; flex: 1;
+      font-family: 'Comic Neue', 'Trebuchet MS', sans-serif;
+      font-size: 0.98rem; line-height: 1.3; font-weight: 700;
+      box-shadow: 3px 3px 0 #111;
+    }
+    .card-a .a-motto {
+      font-size: 0.76rem; color: #555; font-style: italic; margin-bottom: 4px; font-weight: 700;
+    }
+    .card-a .a-ctr {
+      background: #111; color: #ffd15c; border-radius: 8px;
+      padding: 6px 10px; font-size: 0.82rem; font-weight: 900;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* ============================================================
+       OPTION B: BRAZIL (1985) MINISTRY DOSSIER (Form 27B/6)
+       ============================================================ */
+    .card-b {
+      background: #ece0c2;
+      color: #1b1815;
+      border: 4px solid #1b1815;
+      border-radius: 6px;
+      box-shadow: 7px 8px 0 #000;
+      display: flex; flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.14s;
+    }
+    .card-b:hover { transform: translateY(-6px); }
+    .card-b .b-holes {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #232629; color: #d6cbb2; padding: 6px 12px;
+      border-bottom: 3px solid #1b1815;
+      font-family: 'Special Elite', monospace; font-size: 0.76rem; letter-spacing: 0.8px;
+    }
+    .card-b .b-hole {
+      width: 11px; height: 11px; border-radius: 50%; background: #181a1e; border: 2px solid #777;
+      display: inline-block;
+    }
+    .card-b .b-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; position: relative; }
+    .card-b .b-stamp {
+      position: absolute; top: 10px; right: 10px; z-index: 3;
+      border: 3px solid currentColor; border-radius: 4px;
+      padding: 2px 7px; font-family: 'Special Elite', monospace;
+      font-size: 0.72rem; font-weight: 900; text-transform: uppercase;
+      transform: rotate(7deg); background: rgba(236, 224, 194, 0.92);
+    }
+    .card-b .b-title {
+      font-family: 'Special Elite', monospace;
+      font-size: 1.45rem; font-weight: 900; margin: 0; line-height: 1.05;
+      border-bottom: 2px dashed #1b1815; padding-bottom: 6px; padding-right: 78px;
+    }
+    .card-b .b-art-frame {
+      position: relative; background: #fff; padding: 5px;
+      border: 3px solid #1b1815; box-shadow: 3px 3px 0 rgba(0,0,0,0.35);
+      transform: rotate(-1deg);
+    }
+    .card-b .b-tape {
+      position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(2deg);
+      width: 68px; height: 16px; background: rgba(235, 212, 130, 0.82);
+      border: 1.5px solid rgba(0,0,0,0.3); z-index: 2;
+    }
+    .card-b .b-art-frame img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; border: 1.5px solid #1b1815; }
+    .card-b .b-affil {
+      font-family: 'Special Elite', monospace; font-size: 0.82rem; font-weight: 700;
+      padding: 4px 8px; background: #dfd0ac; border-left: 5px solid #1b1815;
+    }
+    .card-b .b-desc {
+      font-family: 'Trebuchet MS', sans-serif; font-size: 0.94rem; line-height: 1.35; font-weight: 700; flex: 1;
+    }
+    .card-b .b-ctr {
+      background: #1b1815; color: #f4d06f; padding: 7px 12px;
+      font-family: 'Special Elite', monospace; font-size: 0.8rem;
+      border-top: 3px solid #000;
+    }
+
+    /* ============================================================
+       OPTION C: FULL-BLEED PROPAGANDA POSTER / OATMEAL ZINE
+       ============================================================ */
+    .card-c {
+      background: #141414;
+      color: #fff;
+      border: 5px solid #000;
+      border-radius: 14px;
+      box-shadow: 7px 8px 0 #000;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      position: relative;
+      transition: transform 0.14s;
+    }
+    .card-c:hover { transform: translateY(-6px); }
+    .card-c .c-art-wrap {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; overflow: hidden;
+      border-bottom: 4px solid #000;
+    }
+    .card-c .c-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-c .c-ribbon {
+      position: absolute; top: 10px; left: -6px;
+      padding: 5px 14px 5px 16px; color: #fff; font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.95rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+      border: 3px solid #000; box-shadow: 3px 3px 0 #000;
+    }
+    .card-c .c-badge {
+      position: absolute; top: 10px; right: 10px;
+      background: #111; color: #ffd15c; border: 3px solid #000; border-radius: 99px;
+      padding: 3px 9px; font-weight: 900; font-size: 0.78rem;
+      box-shadow: 2px 2px 0 #000;
+    }
+    .card-c .c-title-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.92) 45%);
+      padding: 24px 12px 8px;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 8px;
+    }
+    .card-c .c-name {
+      font-family: 'Barlow Condensed', sans-serif; font-size: 1.95rem; font-weight: 900;
+      line-height: 0.95; text-transform: uppercase; letter-spacing: 0.8px; color: #fff;
+      text-shadow: 2px 2px 0 #000;
+    }
+    .card-c .c-motto {
+      font-size: 0.76rem; font-weight: 800; color: #ffd15c; text-align: right;
+    }
+    .card-c .c-body {
+      background: #faf5e8; color: #141414; padding: 12px 13px; flex: 1;
+      font-size: 0.96rem; line-height: 1.35; font-weight: 700;
+    }
+    .card-c .c-ctr {
+      padding: 7px 12px; color: #111; background: #ffd15c;
+      font-weight: 900; font-size: 0.82rem; border-top: 3px solid #000;
+      display: flex; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CARD DESIGN ALTERNATIVES</h1>
+      <div style="color:#b7c0c8;font-size:.92rem">All 3 options use the Oatmeal / Exploding Kittens / <i>Brazil</i> illustrated art — toggle below to compare against Drip SVGs.</div>
+    </div>
+    <div class="controls">
+      <button id="toggleArt" class="btn">Showing: Oatmeal/Brazil Illustrated (.jpg) — Click to Toggle SVG</button>
+      <a href="/" class="btn alt" style="text-decoration:none">← Back to Game</a>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head">
+      <h2>Option A — Exploding Kittens Classic</h2>
+      <p>Saturated Ministry color card body, bold corner index, Bangers comic title, speech-bubble rules box.</p>
+    </div>
+    <div id="gridA" class="grid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Option B — Brazil (1985) Ministry Dossier (Form 27B/6)</h2>
+      <p>Aged government paperwork, typewriter headings, rubber-stamped Ministry seals, masking-taped Oatmeal cartoons.</p>
+    </div>
+    <div id="gridB" class="grid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>Option C — Full-Bleed Propaganda Poster / Comic Zine</h2>
+      <p>Maximum artwork size, loud diagonal Ministry ribbon, poster typography, high-contrast hazard Counter footer.</p>
+    </div>
+    <div id="gridC" class="grid"></div>
+  </section>
+
+  <script src="/cards.js"></script>
+  <script>
+    const { MINISTRIES, AFFILS, CTR_DESC, CARDS } = window.CARD_DATA;
+    const SAMPLES = ['Purge', 'Buyout', 'Curfew', 'Propaganda'];
+    let useJpg = true;
+
+    function artSrc(c) {
+      return `/art/${c.name}.${useJpg ? 'jpg' : 'svg'}`;
+    }
+
+    function renderAll() {
+      const gA = document.getElementById('gridA');
+      const gB = document.getElementById('gridB');
+      const gC = document.getElementById('gridC');
+      gA.innerHTML = gB.innerHTML = gC.innerHTML = '';
+
+      for (const name of SAMPLES) {
+        const c = CARDS[name];
+        const min = MINISTRIES[c.ministry];
+        const aff = AFFILS[c.affil];
+        const fac = c.fac === 'C' ? '🐱 CAT' : '🐶 DOG';
+        const kind = c.kind === 'biz' ? 'BUSINESS' : c.kind === 'reg' ? 'REGULATION' : 'ACTION';
+
+        // Option A
+        const a = document.createElement('div');
+        a.className = 'card-a';
+        a.style.background = min.color;
+        a.innerHTML = `
+          <div class="a-inner">
+            <div class="a-head">
+              <div class="a-corner">
+                <span class="icon">${aff.icon}</span>
+                <span class="tag">${c.tag}</span>
+              </div>
+              <div class="a-title-block">
+                <div class="a-title">${c.name}</div>
+                <span class="a-sub">${min.short} • ${kind}${c.combo ? ' ⚡' : ''}</span>
+              </div>
+            </div>
+            <div class="a-art"><img src="${artSrc(c)}" alt="${c.name}" /></div>
+            <div class="a-bubble">
+              <div class="a-motto">${aff.icon} ${aff.name} — "${aff.motto}"</div>
+              <div>${c.desc}</div>
+            </div>
+            <div class="a-ctr">
+              <span>🛡 ${CTR_DESC[c.ctr]}</span>
+              <span>${fac}</span>
+            </div>
+          </div>`;
+        gA.appendChild(a);
+
+        // Option B
+        const b = document.createElement('div');
+        b.className = 'card-b';
+        b.innerHTML = `
+          <div class="b-holes">
+            <span class="b-hole"></span>
+            <span>FORM 27B/6 • ${min.name.toUpperCase()}</span>
+            <span class="b-hole"></span>
+          </div>
+          <div class="b-body">
+            <div class="b-stamp" style="color:${min.color}">${kind}${c.combo ? ' ⚡' : ''}</div>
+            <h3 class="b-title">${c.name}</h3>
+            <div class="b-art-frame">
+              <div class="b-tape"></div>
+              <img src="${artSrc(c)}" alt="${c.name}" />
+            </div>
+            <div class="b-affil" style="border-left-color:${min.color}">${aff.icon} <b>${aff.name}</b>: "${aff.motto}"</div>
+            <div class="b-desc">${c.desc}</div>
+          </div>
+          <div class="b-ctr">COUNTER: ${CTR_DESC[c.ctr].toUpperCase()} &nbsp;|&nbsp; ${fac}</div>`;
+        gB.appendChild(b);
+
+        // Option C
+        const elC = document.createElement('div');
+        elC.className = 'card-c';
+        elC.innerHTML = `
+          <div class="c-art-wrap">
+            <img src="${artSrc(c)}" alt="${c.name}" />
+            <div class="c-ribbon" style="background:${min.color}">${min.short} • ${kind}</div>
+            <div class="c-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
+            <div class="c-title-bar">
+              <div class="c-name">${c.name}</div>
+              <div class="c-motto">"${aff.motto}"</div>
+            </div>
+          </div>
+          <div class="c-body">${c.desc}</div>
+          <div class="c-ctr">
+            <span>🛡 ${CTR_DESC[c.ctr]}</span>
+            <span>${fac}</span>
+          </div>`;
+        gC.appendChild(elC);
+      }
+    }
+
+    document.getElementById('toggleArt').onclick = () => {
+      useJpg = !useJpg;
+      document.getElementById('toggleArt').textContent = useJpg
+        ? 'Showing: Oatmeal/Brazil Illustrated (.jpg) — Click to Toggle SVG'
+        : 'Showing: Drip Procedural Vector (.svg) — Click to Toggle Illustrated';
+      renderAll();
+    };
+    renderAll();
+  </script>
+</body>
+</html>
