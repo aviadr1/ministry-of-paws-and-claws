@@ -182,8 +182,9 @@
     const px = -uy, py = ux; // perpendicular vector for sweeping curved swoop!
     const swingSide = mine ? 1 : (seat.x < window.innerWidth / 2 ? -1 : 1);
     const rot = Math.atan2(ux, -uy) * 180 / Math.PI;
-    const L = Math.max(len, 340) + 460;
-    const SC = mine ? 1.55 : 1.08;
+    const Lold = Math.max(len, 340) + 460;
+    const L = Math.hypot(window.innerWidth, window.innerHeight) * .8 + 700;   // starts fully off stage
+    const SC = mine ? 1.9 : 1.4;
     const el = document.createElement('div');
     el.className = 'grab-hand illustrated-paw';
     const pawUrl = pawUrlForSeat(seatIdx == null ? 0 : seatIdx);
@@ -197,70 +198,79 @@
     layer.appendChild(el);
     // Curved 2D swoop + dynamic wrist twist + 3D height scale (never rigid/linear!)
     const pose = (along, arc, wristDeg, sx = 1, sy = sx) => {
-      const tx = -ux * L * along + px * arc * swingSide;
-      const ty = -uy * L * along + py * arc * swingSide;
+      const D = along >= 1 ? L : along * Lold;
+      const tx = -ux * D + px * arc * swingSide;
+      const ty = -uy * D + py * arc * swingSide;
       return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) rotate(${(rot + wristDeg * swingSide).toFixed(1)}deg) scale(${(sx * SC).toFixed(3)}, ${(sy * SC).toFixed(3)})`;
     };
     const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${(-rot + deg).toFixed(1)}deg) scale(${s})`;
+    // Timing copied from the footage: a wary creep with a twitch back, a fast greedy snap, then a slow sneak away.
+    const CREEP = 'cubic-bezier(.3,.05,.6,.95)', SNAP = 'cubic-bezier(.7,0,1,.5)', SNEAK = 'cubic-bezier(.45,0,.55,1)', SETTLE = 'cubic-bezier(.2,.7,.3,1)';
+    const F = (along, arc, wr, sx, sy, offset, easing, opacity = 1) => {
+      const h = Math.max(along, 0), a2 = Math.min(h, .5);
+      return { transform: pose(along, arc, wr, sx, sy), opacity, offset,
+        easing, filter: `drop-shadow(0 ${Math.round(8 + h * 70)}px ${Math.round(10 + h * 50)}px rgba(0,0,0,${(.65 - a2 * .4).toFixed(2)}))` };
+    };
     let dur, slap;
     if (kind === 'play') {
-      dur = mine ? 1240 : 980; slap = 0.44;
+      dur = mine ? 2400 : 2000; slap = 0.5;
       flip.style.transform = 'rotateY(180deg)';
       el.animate([
-        { transform: pose(1.05, 130, -24, 0.96), opacity: 0, filter: 'drop-shadow(0 34px 28px rgba(0,0,0,0.45))' },
-        { transform: pose(0.36, 95, -14, 1.18), opacity: 1, filter: 'drop-shadow(0 42px 32px rgba(0,0,0,0.42))', offset: .24 },
-        { transform: pose(-0.04, 10, 5, 1.06, 0.92), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .44 },
-        { transform: pose(0.0, 0, 2, 0.98, 1.02), opacity: 1, filter: 'drop-shadow(0 10px 12px rgba(0,0,0,0.6))', offset: .54 },
-        { transform: pose(0.32, -75, 16, 1.12), opacity: 1, filter: 'drop-shadow(0 34px 26px rgba(0,0,0,0.45))', offset: .78 },
-        { transform: pose(1.05, -120, 22, 0.94), opacity: 0, filter: 'drop-shadow(0 28px 24px rgba(0,0,0,0.35))' },
-      ], { duration: dur, easing: 'cubic-bezier(.22,.88,.3,1)', fill: 'forwards' });
+        F(1.05, 130, -24, .96, .96, 0, CREEP, 0), F(.5, 95, -14, 1.14, 1.14, .2, CREEP), F(.3, 60, -8, 1.16, 1.16, .34, SETTLE),
+        F(.34, 50, -6, 1.16, 1.16, .4, CREEP), F(.32, 30, -2, 1.14, 1.14, .46, SNAP), F(-.04, 10, 5, 1.06, .92, .5, SETTLE),
+        F(0, 0, 2, .98, 1.02, .56, SNEAK), F(0, 0, 2, .98, 1.02, .68, SNEAK), F(.5, -75, 16, 1.1, 1.1, .92, SNEAK), F(1.05, -120, 22, .94, .94, 1, SNEAK, 0),
+      ], { duration: dur, fill: 'forwards' });
       card.animate([
-        { transform: up(-10, 12, 1.55), opacity: 1 },
-        { transform: up(0, -4, 1.02), opacity: 1, offset: .44 },
-        { transform: up(0, -3, 1.0), opacity: 1, offset: .55 },
-        { transform: up(0, -3, 1.0), opacity: 0, offset: .61 },
+        { transform: up(-10, 12, 1.55), opacity: 1 }, { transform: up(0, -4, 1.02), opacity: 1, offset: .5 },
+        { transform: up(0, -3, 1.0), opacity: 1, offset: .58 }, { transform: up(0, -3, 1.0), opacity: 0, offset: .64 },
         { transform: up(0, -3, 1.0), opacity: 0 },
       ], { duration: dur, fill: 'forwards' });
     } else {
       const flipsUp = mine && !!cardName;
-      dur = flipsUp ? 2050 : 1320; slap = flipsUp ? 0.28 : 0.36;
-      el.animate(flipsUp ? [
-        { transform: pose(1.05, 140, -22, 0.96), opacity: 0, filter: 'drop-shadow(0 36px 28px rgba(0,0,0,0.45))' },
-        { transform: pose(0.34, 92, -12, 1.16), opacity: 1, filter: 'drop-shadow(0 44px 32px rgba(0,0,0,0.4))', offset: .15 },
-        { transform: pose(-0.04, 8, 4, 1.04, 0.93), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .27 },
-        { transform: pose(0.0, 0, 2, 0.97, 1.01), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.62))', offset: .35 },
-        { transform: pose(0.28, -58, 12, 1.22), opacity: 1, filter: 'drop-shadow(0 46px 36px rgba(0,0,0,0.45))', offset: .58 },
-        { transform: pose(0.3, -64, 14, 1.22), opacity: 1, filter: 'drop-shadow(0 46px 36px rgba(0,0,0,0.45))', offset: .84 },
-        { transform: pose(1.05, -110, 22, 0.95), opacity: 0, filter: 'drop-shadow(0 28px 24px rgba(0,0,0,0.35))' },
-      ] : [
-        { transform: pose(1.05, 115, -20, 0.95), opacity: 0, filter: 'drop-shadow(0 30px 24px rgba(0,0,0,0.45))' },
-        { transform: pose(0.34, 75, -10, 1.14), opacity: 1, filter: 'drop-shadow(0 36px 26px rgba(0,0,0,0.42))', offset: .2 },
-        { transform: pose(-0.04, 6, 4, 1.04, 0.93), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .36 },
-        { transform: pose(0.0, 0, 2, 0.98), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.62))', offset: .46 },
-        { transform: pose(0.36, -68, 14, 1.12), opacity: 1, filter: 'drop-shadow(0 32px 24px rgba(0,0,0,0.45))', offset: .74 },
-        { transform: pose(1.05, -110, 20, 0.92), opacity: 0, filter: 'drop-shadow(0 24px 20px rgba(0,0,0,0.35))' },
-      ], { duration: dur, easing: 'cubic-bezier(.22,.88,.3,1)', fill: 'forwards' });
-      card.animate(flipsUp ? [
-        { transform: up(0, 0, 1), opacity: 0 },
-        { transform: up(0, 0, 1), opacity: 1, offset: .26 },
-        { transform: up(0, 0, 1), opacity: 1, offset: .35 },
-        { transform: up(42, -9, 1.95), opacity: 1, offset: .6 },
-        { transform: up(42, -9, 1.95), opacity: 1, offset: .85 },
-        { transform: up(190, 6, 1.15), opacity: 0.85, offset: .97 },
-        { transform: up(190, 6, 1.15), opacity: 0 },
-      ] : [
-        { transform: up(0, 0, 1), opacity: 0 },
-        { transform: up(0, 0, 1), opacity: 1, offset: .36 },
-        { transform: up(0, 10, .88), opacity: 1, offset: .76 },
-        { transform: up(0, 12, .6), opacity: 0 },
-      ], { duration: dur, fill: 'forwards' });
+      dur = flipsUp ? 3600 : 2500; slap = flipsUp ? 0.5 : 0.58;
       if (flipsUp) {
+        el.animate([
+          F(1.05, 140, -22, .96, .96, 0, CREEP, 0), F(.6, 100, -14, 1.12, 1.12, .12, CREEP), F(.42, 70, -8, 1.14, 1.14, .26, SETTLE),
+          F(.47, 60, -6, 1.14, 1.14, .33, CREEP), F(.4, 40, -4, 1.12, 1.12, .42, SNAP), F(-.04, 8, 4, 1.04, .93, .48, SETTLE),
+          F(0, 0, 2, .97, 1.01, .54, SNEAK), F(.28, -58, 12, 1.22, 1.22, .64, SNEAK), F(.3, -64, 14, 1.22, 1.22, .8, SNEAK), F(1.05, -110, 22, .95, .95, 1, SNEAK, 0),
+        ], { duration: dur, fill: 'forwards' });
+        card.animate([
+          { transform: up(0, 0, 1), opacity: 0 }, { transform: up(0, 0, 1), opacity: 1, offset: .5 },
+          { transform: up(0, 0, 1), opacity: 1, offset: .56, easing: SETTLE }, { transform: up(42, -9, 1.95), opacity: 1, offset: .7 },
+          { transform: up(42, -9, 1.95), opacity: 1, offset: .86 }, { transform: up(190, 6, 1.15), opacity: .85, offset: .97 },
+          { transform: up(190, 6, 1.15), opacity: 0 },
+        ], { duration: dur, fill: 'forwards' });
         flip.animate([
-          { transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)', offset: .58 },
-          { transform: 'rotateY(90deg)', offset: .65 }, { transform: 'rotateY(180deg)', offset: .72 }, { transform: 'rotateY(180deg)' },
+          { transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)', offset: .66 },
+          { transform: 'rotateY(90deg)', offset: .7 }, { transform: 'rotateY(180deg)', offset: .75 }, { transform: 'rotateY(180deg)' },
+        ], { duration: dur, fill: 'forwards' });
+      } else {
+        el.animate([
+          F(1.05, 115, -20, .95, .95, 0, CREEP, 0), F(.55, 90, -12, 1.12, 1.12, .14, CREEP), F(.38, 65, -8, 1.14, 1.14, .3, SETTLE),
+          F(.43, 55, -6, 1.14, 1.14, .38, CREEP), F(.36, 35, -3, 1.12, 1.12, .5, SNAP), F(-.04, 6, 4, 1.04, .93, .58, SETTLE),
+          F(0, 0, 2, .98, 1, .64, SNEAK), F(0, 0, 2, .98, 1, .72, SNEAK), F(.5, -68, 14, 1.1, 1.1, .92, SNEAK), F(1.05, -110, 20, .92, .92, 1, SNEAK, 0),
+        ], { duration: dur, fill: 'forwards' });
+        card.animate([
+          { transform: up(0, 0, 1), opacity: 0 }, { transform: up(0, 0, 1), opacity: 1, offset: .58 },
+          { transform: up(0, 10, .88), opacity: 1, offset: .9 }, { transform: up(0, 12, .6), opacity: 0 },
         ], { duration: dur, fill: 'forwards' });
       }
     }
+    // Finger business on the paw image: twiddle while it hesitates, spread as it lunges, claw shut on the grab.
+    const front = el.querySelector('.gh-paw-img');
+    const gAt = kind === 'play' ? .5 : (mine && cardName ? .48 : .58);
+    const w0 = kind === 'play' ? .2 : (mine && cardName ? .12 : .14);
+    front.style.transformOrigin = '50% 62%';
+    const fk = [{ transform: 'none', offset: 0 }];
+    const nW = 7;
+    for (let q = 0; q < nW; q++) {
+      const s = q % 2 ? -1 : 1, f = w0 + (gAt - .05 - w0) * (q + 1) / nW;
+      fk.push({ transform: `rotate(${s * 5}deg) skewX(${s * 4}deg) scale(${1 + s * .02},${1 - s * .035})`, offset: f, easing: 'ease-in-out' });
+    }
+    fk.push({ transform: 'scale(1.07,1.14) rotate(0deg)', offset: gAt - .015, easing: 'cubic-bezier(.7,0,1,.5)' });
+    fk.push({ transform: 'scale(1.12,.78) rotate(-3deg)', offset: gAt + .035, easing: 'cubic-bezier(.3,0,.4,1)' });
+    fk.push({ transform: 'scale(1.07,.84) rotate(-2deg)', offset: .9 }, { transform: 'none', offset: 1 });
+    front.animate(fk, { duration: dur, fill: 'forwards' });
     // Smooth 60 fps motion; only the outline wobbles (re-rolled ~10x a second), like the hand-drawn look.
     const anims = el.getAnimations({ subtree: true });
     anims.forEach(an => an.pause());
