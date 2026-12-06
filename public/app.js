@@ -24,35 +24,30 @@
     return res.json();
   }
 
-  // ---- Card HTML Renderer (every card shows its art, Ministry, Affiliation motto, rules text, and Counter!) ----
+  // ---- Card HTML Renderer (Option C: Full-Bleed Propaganda Poster / Comic Zine) ----
   function renderCardEl(cardName, opts = {}) {
     const c = CARDS[cardName];
     const min = MINISTRIES[c.ministry];
     const aff = AFFILS[c.affil];
     const el = document.createElement('div');
     el.className = 'card' + (opts.selected ? ' selected' : '') + (opts.freeCombo ? ' free-combo' : '') + (opts.mini ? ' mini' : '');
-    const kindLabel = c.kind === 'biz' ? 'BIZ' : c.kind === 'reg' ? 'REG' : 'ACT';
-    const facIcon = c.fac === 'C' ? '🐱' : '🐶';
+    const kindLabel = c.kind === 'biz' ? 'BUSINESS' : c.kind === 'reg' ? 'REGULATION' : 'ACTION';
+    const facLabel = c.fac === 'C' ? '🐱 CAT' : '🐶 DOG';
     el.innerHTML = `
-      <div class="card-top" style="background:${min.color}">
-        <span>${min.short}</span>
-        <span>${facIcon} ${kindLabel}${c.combo ? ' ⚡' : ''}</span>
-      </div>
       <div class="card-art-wrap" style="background:${min.bg}">
         <img src="${c.art}" alt="${c.name}" loading="lazy" />
-        <div class="card-affil">
-          <span>${aff.icon} ${aff.name}</span>
-          <span>"${aff.motto}"</span>
+        <div class="card-ribbon" style="background:${min.color}">${min.short} • ${kindLabel}</div>
+        <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
+        <div class="card-title-bar">
+          <div class="card-name">${c.name}</div>
+          <div class="card-motto">"${aff.motto}"</div>
         </div>
       </div>
-      <div class="card-body">
-        <div class="card-title-row">
-          <span class="card-name">${c.name}</span>
-          <span class="card-tag">${c.tag}</span>
-        </div>
-        <div class="card-desc">${c.desc}</div>
+      <div class="card-body">${c.desc}</div>
+      <div class="card-ctr">
+        <span>🛡 ${CTR_DESC[c.ctr]}</span>
+        <span>${facLabel}</span>
       </div>
-      <div class="card-ctr">🛡 Counter: ${CTR_DESC[c.ctr]}</div>
     `;
     return el;
   }
@@ -354,7 +349,7 @@
       $('eventBanner').classList.remove('hidden');
       $('eventTitle').textContent = state.lastEvent.title;
       $('eventDesc').textContent = state.lastEvent.desc;
-      const art = state.lastEvent.id && CRISES[state.lastEvent.id] ? CRISES[state.lastEvent.id].art : '/art/Propaganda.svg';
+      const art = state.lastEvent.id && CRISES[state.lastEvent.id] ? CRISES[state.lastEvent.id].art : '/art/Propaganda.jpg';
       $('eventArt').src = art;
     } else {
       $('eventBanner').classList.add('hidden');

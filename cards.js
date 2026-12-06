@@ -26,166 +26,166 @@
     // ---- CATS: Actions ----
     Gift: {
       name: 'Gift', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'gift', ctr: 'gift', power: null, copies: 3,
-      ministry: 'love', affil: 'theocracy', art: '/art/Gift.svg',
+      ministry: 'love', affil: 'theocracy', art: '/art/Gift.jpg',
       desc: 'Give 1 other card from your hand to any rival.',
     },
     Redistribute: {
       name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis', ctr: 'redirect', power: null, copies: 3,
-      ministry: 'education', affil: 'kleptocracy', art: '/art/Redistribute.svg',
+      ministry: 'education', affil: 'kleptocracy', art: '/art/Redistribute.jpg',
       desc: 'Take 1 random card from Rival A (2+ cards) and give it to Rival B.',
     },
     Seize: {
       name: 'Seize', fac: 'C', kind: 'act', tag: 'Police', combo: false, act: 'seize', ctr: 'take', power: null, copies: 2,
-      ministry: 'peace', affil: 'kleptocracy', art: '/art/Seize.svg',
+      ministry: 'peace', affil: 'kleptocracy', art: '/art/Seize.jpg',
       desc: 'Steal 1 random card from a rival with 2+ cards.',
     },
     Jail: {
       name: 'Jail', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'jail', ctr: 'take', power: null, copies: 3,
-      ministry: 'peace', affil: 'theocracy', art: '/art/Jail.svg',
+      ministry: 'peace', affil: 'theocracy', art: '/art/Jail.jpg',
       desc: 'Send 1 random card from a rival (2+ cards) into their Gulag.',
     },
     Purge: {
       name: 'Purge', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'purge', ctr: 'take', power: null, copies: 3,
-      ministry: 'love', affil: 'theocracy', art: '/art/Purge.svg',
+      ministry: 'love', affil: 'theocracy', art: '/art/Purge.jpg',
       desc: 'Execute a rival holding exactly 1 card! (Traps cannot block Purge.)',
     },
     Nationalize: {
       name: 'Nationalize', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'biz', power: null, copies: 2,
-      ministry: 'education', affil: 'oligarchy', art: '/art/Nationalize.svg',
+      ministry: 'education', affil: 'oligarchy', art: '/art/Nationalize.jpg',
       desc: 'Exile 1 rival Business (or Trap) — OR Repeal the oldest active Regulation.',
     },
     Strike: {
       name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'biz', power: null, copies: 2,
-      ministry: 'peace', affil: 'idiocracy', art: '/art/Strike.svg',
+      ministry: 'peace', affil: 'idiocracy', art: '/art/Strike.jpg',
       desc: 'Shut down all of a rival\'s Business powers until your next turn.',
     },
     Propaganda: {
       name: 'Propaganda', fac: 'C', kind: 'act', tag: 'Party', combo: false, act: 'draw2', ctr: 'gift', power: null, copies: 2,
-      ministry: 'education', affil: 'idiocracy', art: '/art/Propaganda.svg',
+      ministry: 'education', affil: 'idiocracy', art: '/art/Propaganda.jpg',
       desc: 'Draw 2 cards from the deck. Great for Hoarding sets!',
     },
     Dragnet: {
       name: 'Dragnet', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'dragnet', ctr: 'biz', power: null, copies: 1,
-      ministry: 'peace', affil: 'theocracy', art: '/art/Dragnet.svg',
+      ministry: 'peace', affil: 'theocracy', art: '/art/Dragnet.jpg',
       desc: 'Exile all face-down Traps belonging to one rival.',
     },
 
     // ---- CATS: Conditional Regulations ----
     Antitrust: {
       name: 'Antitrust', fac: 'C', kind: 'reg', tag: 'State', combo: true, act: 'enact', ctr: 'biz', power: 'reg_antitrust', copies: 1,
-      ministry: 'education', affil: 'oligarchy', art: '/art/Antitrust.svg',
+      ministry: 'education', affil: 'oligarchy', art: '/art/Antitrust.jpg',
       desc: 'REGULATION: Lowers everyone\'s Business cap by 1. Anyone over cap immediately exiles 1 Business.',
     },
     WealthTax: {
       name: 'WealthTax', fac: 'C', kind: 'reg', tag: 'Party', combo: true, act: 'enact', ctr: 'gift', power: 'reg_wealthtax', copies: 1,
-      ministry: 'love', affil: 'kleptocracy', art: '/art/WealthTax.svg',
+      ministry: 'love', affil: 'kleptocracy', art: '/art/WealthTax.jpg',
       desc: 'REGULATION: IF a player has 2+ Businesses (or a Conglomerate) at turn start, they draw +1 extra card.',
     },
     Curfew: {
       name: 'Curfew', fac: 'C', kind: 'reg', tag: 'Police', combo: false, act: 'enact', ctr: 'take', power: 'reg_curfew', copies: 1,
-      ministry: 'peace', affil: 'theocracy', art: '/art/Curfew.svg',
+      ministry: 'peace', affil: 'theocracy', art: '/art/Curfew.jpg',
       desc: 'REGULATION: IF anyone is in Cleanout or at 1 card, all passive Take & Gift shields are disabled.',
     },
     Censorship: {
       name: 'Censorship', fac: 'C', kind: 'reg', tag: 'State', combo: true, act: 'enact', ctr: 'redirect', power: 'reg_censor', copies: 1,
-      ministry: 'wealth', affil: 'idiocracy', art: '/art/Censorship.svg',
+      ministry: 'wealth', affil: 'idiocracy', art: '/art/Censorship.jpg',
       desc: 'REGULATION: IF anyone founds a Business, they must draw +1 extra card.',
     },
 
     // ---- DOGS: Businesses ----
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'take', power: 'shield_take', copies: 2,
-      ministry: 'peace', affil: 'oligarchy', art: '/art/ShieldCo.svg',
+      ministry: 'peace', affil: 'oligarchy', art: '/art/ShieldCo.jpg',
       desc: 'BUSINESS (discard 1 to found): Once per turn, automatically block 1 Take/Attack.',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'gift', power: 'shield_gift', copies: 2,
-      ministry: 'education', affil: 'idiocracy', art: '/art/MediaCo.svg',
+      ministry: 'education', affil: 'idiocracy', art: '/art/MediaCo.jpg',
       desc: 'BUSINESS (discard 1 to found): Once per turn, automatically block 1 Gift.',
     },
     Franchise: {
       name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'redirect', power: 'extra_play', copies: 2,
-      ministry: 'wealth', affil: 'idiocracy', art: '/art/Franchise.svg',
+      ministry: 'wealth', affil: 'idiocracy', art: '/art/Franchise.jpg',
       desc: 'BUSINESS (discard 1 to found): +1 Play per turn.',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
-      ministry: 'wealth', affil: 'oligarchy', art: '/art/Holding.svg',
+      ministry: 'wealth', affil: 'oligarchy', art: '/art/Holding.jpg',
       desc: 'BUSINESS (discard 1 to found): Your Combo cards chain off ANY tag.',
     },
     Hedge: {
       name: 'Hedge', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'take', power: 'hedge', copies: 1,
-      ministry: 'peace', affil: 'oligarchy', art: '/art/Hedge.svg',
+      ministry: 'peace', affil: 'oligarchy', art: '/art/Hedge.jpg',
       desc: 'BUSINESS (discard 1 to found): Defuse 1 Austerity Bomb (once per game) & reinsert it.',
     },
     Lobbyists: {
       name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'biz', power: 'shield_biz', copies: 1,
-      ministry: 'education', affil: 'oligarchy', art: '/art/Lobbyists.svg',
+      ministry: 'education', affil: 'oligarchy', art: '/art/Lobbyists.jpg',
       desc: 'BUSINESS (discard 1 to found): Once per turn, block 1 attack on your Businesses.',
     },
     Vault: {
       name: 'Vault', fac: 'D', kind: 'biz', tag: 'Money', combo: true, act: 'found', ctr: 'gift', power: 'trap_slot', copies: 1,
-      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Vault.svg',
+      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Vault.jpg',
       desc: 'BUSINESS (discard 1 to found): +1 face-down Trap slot.',
     },
 
     // ---- DOGS: Actions ----
     Buyout: {
       name: 'Buyout', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'buyout', ctr: 'biz', power: null, copies: 2,
-      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Buyout.svg',
+      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Buyout.jpg',
       desc: 'Discard 1 other card to steal 1 random Business from a rival.',
     },
     Layoff: {
       name: 'Layoff', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'gift', power: null, copies: 1,
-      ministry: 'wealth', affil: 'oligarchy', art: '/art/Layoff.svg',
+      ministry: 'wealth', affil: 'oligarchy', art: '/art/Layoff.jpg',
       desc: 'Discard 1 other card from your hand (must keep at least 1).',
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bail', ctr: 'take', power: null, copies: 2,
-      ministry: 'love', affil: 'idiocracy', art: '/art/Bail.svg',
+      ministry: 'love', affil: 'idiocracy', art: '/art/Bail.jpg',
       desc: 'Retrieve 1 random card from your Gulag back into your hand.',
     },
     Bribe: {
       name: 'Bribe', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bribe', ctr: 'redirect', power: null, copies: 2,
-      ministry: 'love', affil: 'kleptocracy', art: '/art/Bribe.svg',
+      ministry: 'love', affil: 'kleptocracy', art: '/art/Bribe.jpg',
       desc: 'Give 1 chosen card to a rival, then steal 1 random card back.',
     },
     Lobby: {
       name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'draw2', ctr: 'gift', power: null, copies: 1,
-      ministry: 'education', affil: 'idiocracy', art: '/art/Lobby.svg',
+      ministry: 'education', affil: 'idiocracy', art: '/art/Lobby.jpg',
       desc: 'Draw 2 cards from the deck. Great for Hoarding sets!',
     },
     IPO: {
       name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'biz', power: null, copies: 2,
-      ministry: 'wealth', affil: 'oligarchy', art: '/art/IPO.svg',
+      ministry: 'wealth', affil: 'oligarchy', art: '/art/IPO.jpg',
       desc: 'Play 1 Business card from your hand directly into play (no extra discard!).',
     },
     Takeover: {
       name: 'Takeover', fac: 'D', kind: 'act', tag: 'Money', combo: false, act: 'swap', ctr: 'take', power: null, copies: 1,
-      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Takeover.svg',
+      ministry: 'wealth', affil: 'kleptocracy', art: '/art/Takeover.jpg',
       desc: 'Swap your ENTIRE remaining hand with a rival!',
     },
   };
 
   const CRISES = {
     austerity: {
-      id: 'austerity', name: 'AUSTERITY BOMB', art: '/art/CRISIS_austerity.svg',
+      id: 'austerity', name: 'AUSTERITY BOMB', art: '/art/CRISIS_austerity.jpg',
       desc: 'BOOM! Eliminated unless defused by Hedge, a face-down Trap, or a Take-counter (then reinserted into top 20 cards!).',
     },
     revolution: {
-      id: 'revolution', name: 'REVOLUTION', art: '/art/CRISIS_revolution.svg',
+      id: 'revolution', name: 'REVOLUTION', art: '/art/CRISIS_revolution.jpg',
       desc: 'Everyone passes 1 random card from their hand to the player on their left.',
     },
     leveling: {
-      id: 'leveling', name: 'GREAT LEVELING', art: '/art/CRISIS_leveling.svg',
+      id: 'leveling', name: 'GREAT LEVELING', art: '/art/CRISIS_leveling.jpg',
       desc: 'The player with the most cards gives 1 random card to the player with the fewest.',
     },
     bubble: {
-      id: 'bubble', name: 'MARKET BUBBLE', art: '/art/CRISIS_bubble.svg',
+      id: 'bubble', name: 'MARKET BUBBLE', art: '/art/CRISIS_bubble.jpg',
       desc: 'Every Business owner immediately exiles 1 random Business!',
     },
     boom: {
-      id: 'boom', name: 'ECONOMIC BOOM', art: '/art/CRISIS_boom.svg',
+      id: 'boom', name: 'ECONOMIC BOOM', art: '/art/CRISIS_boom.jpg',
       desc: 'Every surviving player draws 1 card from the deck.',
     },
   };
