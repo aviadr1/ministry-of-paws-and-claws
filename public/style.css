@@ -225,6 +225,47 @@ body {
   z-index: 25 !important;
 }
 
+.ek-nameplate {
+  position: absolute;
+  transform: translate(-50%, -20%) rotate(-2.5deg);
+  background: #141210;
+  color: #fff;
+  border: 3px solid #000;
+  border-radius: 6px;
+  padding: 4px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.75);
+  pointer-events: auto; cursor: pointer; white-space: nowrap;
+}
+.ek-nameplate .ek-name {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 1.08rem; font-weight: 900; letter-spacing: 0.8px; color: #fff;
+}
+.ek-nameplate .ek-meta { font-size: 0.76rem; font-weight: 800; color: #ffd15c; }
+.ek-nameplate.me { border-color: #ffd15c; transform: translate(-50%, -20%) rotate(-3deg); }
+.ek-nameplate.active { border-color: #ffd15c; box-shadow: 0 0 18px rgba(255, 209, 92, 0.9), 4px 4px 0 #000; }
+.ek-nameplate.targetable { border-color: #ff5733; background: #5a160c; box-shadow: 0 0 22px rgba(255, 87, 51, 0.95), 4px 4px 0 #000; }
+.ek-nameplate.dead { opacity: 0.4; }
+
+/* Exploding Kittens 2 Card Inspector — tilted giant card + bold comic speech bubble */
+.inspect-wrap {
+  width: min(820px, 94vw);
+  display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap;
+}
+.inspect-wrap #inspectCardSlot { width: 310px; transform: rotate(-5deg); flex-shrink: 0; }
+.inspect-wrap .card { width: 100%; cursor: default; transform: none !important; border: 6px solid #fff; box-shadow: 0 14px 32px rgba(0,0,0,0.85); }
+.inspect-bubble {
+  flex: 1; min-width: 260px; max-width: 440px;
+  background: rgba(12, 10, 9, 0.94); color: #fff;
+  border: 4px solid #000; border-radius: 26px; padding: 22px 26px;
+  box-shadow: 8px 10px 0 rgba(0, 0, 0, 0.7);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.inspect-note {
+  font-family: 'Barlow Condensed', sans-serif; font-size: 1.55rem; font-weight: 900;
+  letter-spacing: 0.6px; text-transform: uppercase; line-height: 1.25; color: #fff;
+  text-align: left; text-shadow: none; margin: 0;
+}
+
 .stage3d-tag { pointer-events: auto; cursor: pointer; }
 .stage3d-speech {
   position: absolute; transform: translate(-50%, -120%);
