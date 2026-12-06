@@ -78,14 +78,14 @@ const MODE_OVERLAYS = {
               // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
               copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
                         Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
-  // Adds businesses, combos, sets, traps, events and one bomb. No regulations or shield-fail rules.
-  normal:   { reg: false, set_hold: false, biz_combine: false, crown_vuln: false, kill_bounty: 0, austerity_n: 1 },
+  // Adds businesses, combos, sets, traps, events, regulations and three Austerity Bombs!
+  normal:   { reg: true, set_hold: false, biz_combine: false, crown_vuln: false, kill_bounty: 1, austerity_n: 3 },
   expert:   {},
 };
 const MODE_BLURB = {
   beginner: 'Draw 1, play 1 card, first to get down to 1 card wins. Dump cards on rivals, swap hands, counter what is thrown at you.',
-  normal: 'Adds businesses, combos, sets, traps, events and one bomb. No regulations.',
-  expert: 'The full ruleset: Regulations, merging businesses, fragile one-card players and three bombs.',
+  normal: 'Full satirical mayhem: 3 Austerity Bombs, Peek/Audit/Strike deck sabotage, Businesses, Sets, Combos, Traps & Regulations!',
+  expert: 'Hardcore ruleset: Merging Conglomerates, fragile one-card leaders, 3-set shields and full Kill Bounty.',
 };
 
 function modeCfg(name) { const c = { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; if (c.copies) c.copies = { ...c.copies }; return c; }
@@ -132,7 +132,7 @@ function removeOne(arr, val) {
 class CardGame {
   constructor(onChange) {
     this.onChange = onChange;
-    this.cfg = modeCfg('beginner');                 // BEGINNER is the default mode
+    this.cfg = modeCfg('normal');                   // NORMAL (full bombs, peek, audit, sets, traps, biz) is the default mode!
     this.phase = 'lobby'; // 'lobby' | 'playing' | 'ended'
     this.humans = new Map(); // pid -> { name, seen }
     this.connected = null;   // set by the server: pid -> is a live connection open
@@ -156,6 +156,10 @@ class CardGame {
     this.exile = [];
     this.regs = [];
     this.struck = {};
+    this.extraDraw = {}; // seatIdx -> bonus forced draws next turn (from Strike!)
+    this.trapUsedThisTurn = false;
+    this.pendingReinsert = null; // { playerIdx, card } — human chooses where to plant a defused Austerity Bomb!
+    this.peekState = null;       // { playerIdx, cards } — private top-3 deck peek (Propaganda!)
     this.crises = 0;
     this.turn = 0;
     this.cur = 0;
@@ -534,10 +538,18 @@ class CardGame {
       const willReinsert = Boolean(reins && this.crises < this.cfg.max_crises);
       this.pushAnim('crisis', i, [c], { kind, reinsert: willReinsert });
       if (willReinsert) {
-        const topk = this.cfg.reinsert_top_k;
-        const pos = Math.max(0, this.deck.length - Math.floor(Math.random() * (Math.min(topk, this.deck.length) + 1)));
-        this.deck.splice(pos, 0, c);
-        this.addLog(`Austerity Bomb reinserted into top ${topk} cards of the deck!`, 'crisis');
+        if (!this.isAuto(p)) {
+          // Let the human defuser WEAPONIZE where the Austerity Bomb goes!
+          this.pendingReinsert = { playerIdx: i, card: c };
+          this.addLog(`${p.name} defused the Austerity Bomb — choosing where to plant it in the deck!`, 'crisis');
+        } else {
+          const nextP = this.pl[this.leftOf(i)];
+          const trapTop = nextP && nextP.hand.length <= 3;
+          const offset = trapTop ? 0 : Math.floor(Math.random() * (Math.min(this.cfg.reinsert_top_k, this.deck.length) + 1));
+          const pos = Math.max(0, this.deck.length - offset);
+          this.deck.splice(pos, 0, c);
+          this.addLog(`Austerity Bomb secretly planted back into the deck by ${p.name}!`, 'crisis');
+        }
       }
       for (let k = 0; k < this.pl.length; k++) this.checkCleanout(k);
     } else {
@@ -637,6 +649,8 @@ class CardGame {
     }
     p.sh_take = false; p.sh_gift = false; p.sh_biz = false;
     this.freeUsed = 0;
+    this.trapUsedThisTurn = false;
+    this.peekState = null;
     this.lastTag = null;
     this.lastCard = null;
 
@@ -664,7 +678,13 @@ class CardGame {
       return;
     }
 
-    for (let d = 0; d < this.cfg.draw_n; d++) {
+    const bonusDraws = this.extraDraw[i] || 0;
+    if (bonusDraws > 0) {
+      delete this.extraDraw[i];
+      this.addLog(`General Strike hits ${p.name}: forced to draw +${bonusDraws} extra card(s)!`, 'danger');
+    }
+    const totalDraws = this.cfg.draw_n + bonusDraws;
+    for (let d = 0; d < totalDraws; d++) {
       if (!p.alive || this.phase !== 'playing') break;
       this.drawCard(i);
     }
@@ -731,7 +751,7 @@ class CardGame {
   victims(eff, par) {
     if (eff === 'gift') return [[par.target, 'gift']];
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
-    if (['seize', 'jail', 'purge', 'bribe', 'swap'].includes(eff)) return [[par.target, 'take']];
+    if (['seize', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
     if (['nation', 'strike', 'buyout', 'dragnet'].includes(eff)) return [[par.target, 'biz']];
     if (eff === 'meld' && par.target !== null && par.target !== undefined) return [[par.target, 'take']];
     return [];
@@ -896,12 +916,13 @@ class CardGame {
     // Validate move-specific requirements
     if (eff === 'trap') {
       const cap = this.cfg.trap_max + (this.powers(i).includes('trap_slot') ? 1 : 0);
+      if (this.trapUsedThisTurn) return { ok: false, error: 'Already set a Trap this turn' };
       if (p.traps.length >= cap) return { ok: false, error: 'Trap slots full' };
       removeOne(p.hand, card);
       p.traps.push(card);
-      this.playsLeft -= 1;
-      this.recordPlay(p, ['__TRAP__'], 'Set Face-Down Trap', 'trap');
-      this.addLog(`${p.name} set a face-down Trap.`, 'info');
+      this.trapUsedThisTurn = true; // Free bonus action — encourages bluffing & trap mind-games!
+      this.recordPlay(p, ['__TRAP__'], 'Set Face-Down Trap (FREE)', 'trap');
+      this.addLog(`${p.name} secretly set a face-down Trap!`, 'info');
       this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
       return { ok: true };
     }
@@ -1131,7 +1152,31 @@ class CardGame {
       }
     } else if (eff === 'strike') {
       this.struck[par.target] = i;
-      this.addLog(`${me.name} called a STRIKE on ${this.pl[par.target].name}'s businesses!`, 'info');
+      this.extraDraw[par.target] = (this.extraDraw[par.target] || 0) + 1;
+      this.addLog(`${me.name} called a GENERAL STRIKE on ${this.pl[par.target].name} (Businesses shut down + forced +1 draw next turn)!`, 'info');
+    } else if (eff === 'peek') {
+      const top3 = this.deck.slice(-3).reverse();
+      if (!this.isAuto(me)) {
+        this.peekState = { playerIdx: i, cards: top3 };
+        this.addLog(`${me.name} ran State Surveillance — peeking at the top ${top3.length} cards of the deck!`, 'good');
+      } else {
+        // Bot peeks: if a bomb is in top 2, leave it for next player!
+        const hasBombTop = top3.slice(0, 2).some(x => x === 'CRISIS:austerity');
+        if (!hasBombTop && Math.random() < 0.35) {
+          shuffle(this.deck);
+          this.addLog(`${me.name} peeked at the deck and SHUFFLED it!`, 'info');
+        } else {
+          this.addLog(`${me.name} peeked at the top 3 cards and smiled menacingly...`, 'info');
+        }
+      }
+    } else if (eff === 'audit') {
+      const t = this.pl[par.target];
+      if (t && t.alive) {
+        this.addLog(`${me.name} hit ${t.name} with an EMERGENCY AUDIT — forced to draw 2 from the Bomb deck!`, 'danger');
+        for (let k = 0; k < 2; k++) {
+          if (t.alive && this.phase === 'playing') this.drawCard(par.target);
+        }
+      }
     } else if (eff === 'draw2') {
       for (let k = 0; k < 2; k++) if (me.alive && this.phase === 'playing') this.drawCard(i);
     } else if (eff === 'bail') {
@@ -1324,8 +1369,15 @@ class CardGame {
           if (bt !== undefined && this.handleAction(p.id, { eff: 'nation', card: c, par: { target: bt } }).ok) return;
         }
         if (act === 'strike') {
-          const bt = rv.find(r => this.pl[r].biz.length > 0);
+          const bt = rv.find(r => this.pl[r].biz.length > 0) ?? rv[0];
           if (bt !== undefined && this.handleAction(p.id, { eff: 'strike', card: c, par: { target: bt } }).ok) return;
+        }
+        if (act === 'audit') {
+          const bt = [...rv].sort((x, y) => this.pl[x].hand.length - this.pl[y].hand.length)[0];
+          if (bt !== undefined && this.handleAction(p.id, { eff: 'audit', card: c, par: { target: bt } }).ok) return;
+        }
+        if (act === 'peek') {
+          if (this.handleAction(p.id, { eff: 'peek', card: c, par: {} }).ok) return;
         }
         if (act === 'redis' && rv.length >= 2) {            // take from the biggest hand, give to the closest-to-1 rival
           const bySize = [...rv].sort((x, y) => this.pl[y].hand.length - this.pl[x].hand.length);
@@ -1362,6 +1414,38 @@ class CardGame {
   }
 
   // ---- Personalized Client View (hides private hands/traps) ----
+  handleReinsert(pid, spot) {
+    if (!this.pendingReinsert) return { ok: false, error: 'No bomb waiting to be planted' };
+    const { playerIdx, card } = this.pendingReinsert;
+    if (!this.pl[playerIdx] || this.pl[playerIdx].id !== pid) return { ok: false, error: 'Not your bomb to plant' };
+    let offset = 0;
+    if (spot === 'top') offset = 0;
+    else if (spot === 'second') offset = 1;
+    else if (spot === 'fourth') offset = 3;
+    else offset = Math.floor(Math.random() * (Math.min(15, this.deck.length) + 1));
+    const pos = Math.max(0, this.deck.length - offset);
+    this.deck.splice(pos, 0, card);
+    this.pendingReinsert = null;
+    this.addLog(`${this.pl[playerIdx].name} secretly planted the Austerity Bomb back into the deck!`, 'crisis');
+    this.emit();
+    return { ok: true };
+  }
+
+  handlePeekAction(pid, doShuffle) {
+    if (!this.peekState) return { ok: false };
+    const { playerIdx } = this.peekState;
+    if (!this.pl[playerIdx] || this.pl[playerIdx].id !== pid) return { ok: false };
+    this.peekState = null;
+    if (doShuffle) {
+      shuffle(this.deck);
+      this.addLog(`${this.pl[playerIdx].name} SHUFFLED the deck after peeking!`, 'info');
+    } else {
+      this.addLog(`${this.pl[playerIdx].name} left the top of the deck untouched...`, 'info');
+    }
+    this.emit();
+    return { ok: true };
+  }
+
   getViewFor(pid, lanUrl) {
     const meIdx = this.pl.findIndex(p => p.id === pid);
     return {
@@ -1405,6 +1489,10 @@ class CardGame {
         opts: this.pending.current.opts,
       } : null,
       waitingOnDefense: (this.pending && this.pending.current) ? this.pl[this.pending.current.vIdx].name : null,
+      pendingReinsert: (this.pendingReinsert && this.pl[this.pendingReinsert.playerIdx] && this.pl[this.pendingReinsert.playerIdx].id === pid) ? {
+        card: this.pendingReinsert.card,
+      } : null,
+      peekCards: (this.peekState && this.pl[this.peekState.playerIdx] && this.pl[this.peekState.playerIdx].id === pid) ? this.peekState.cards : null,
       players: this.pl.map((p, idx) => ({
         idx,
         id: p.id,

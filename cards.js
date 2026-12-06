@@ -57,12 +57,12 @@
     Strike: {
       name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'biz', power: null, copies: 2,
       ministry: 'peace', affil: 'idiocracy',
-      desc: 'Shut down all of a rival\'s Business powers until your next turn.',
+      desc: 'Shut down a rival\'s Businesses AND force them to draw +1 extra card on their next turn!',
     },
     Propaganda: {
-      name: 'Propaganda', fac: 'C', kind: 'act', tag: 'Party', combo: false, act: 'draw2', ctr: 'gift', power: null, copies: 2,
+      name: 'Propaganda', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'peek', ctr: 'gift', power: null, copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'Draw 2 cards from the deck. Great for Hoarding sets!',
+      desc: 'SECRETLY PEEK at the top 3 cards of the deck! Spot Bombs, then Shuffle or leave them on top!',
     },
     Dragnet: {
       name: 'Dragnet', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'dragnet', ctr: 'biz', power: null, copies: 1,
@@ -151,9 +151,9 @@
       desc: 'Give 1 chosen card to a rival, then steal 1 random card back.',
     },
     Lobby: {
-      name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'draw2', ctr: 'gift', power: null, copies: 1,
+      name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'audit', ctr: 'take', power: null, copies: 2,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'Draw 2 cards from the deck. Great for Hoarding sets!',
+      desc: 'EMERGENCY AUDIT: Force any rival to immediately draw 2 cards from the Bomb deck!',
     },
     IPO: {
       name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'biz', power: null, copies: 2,

@@ -77,6 +77,27 @@
         <span id="pickBannerText"></span>
         <button id="cancelPickBtn" class="btn btn-sm btn-danger">Cancel</button>
       </div>
+
+      <!-- Secret Top-3 Deck Peek Banner (Propaganda!) -->
+      <div id="peekBanner" class="peek-banner hidden">
+        <div class="peek-head">🕵️ STATE SURVEILLANCE — TOP 3 CARDS IN DECK (NEXT TO BE DRAWN FIRST)</div>
+        <div id="peekSlots" class="peek-slots"></div>
+        <div class="peek-actions">
+          <button id="peekLeaveBtn" class="btn btn-sm btn-primary">😈 Leave On Top</button>
+          <button id="peekShuffleBtn" class="btn btn-sm btn-warn">🔀 Shuffle Deck</button>
+        </div>
+      </div>
+
+      <!-- Weaponized Bomb Reinsertion Banner (after Defusing an Austerity Bomb!) -->
+      <div id="reinsertBanner" class="reinsert-banner hidden">
+        <div class="reinsert-head">💣 AUSTERITY BOMB DEFUSED! SECRETLY PLANT IT BACK IN THE DECK:</div>
+        <div class="reinsert-actions">
+          <button class="btn btn-sm btn-danger" data-spot="top">💣 Right On Top (Next Player!)</button>
+          <button class="btn btn-sm btn-warn" data-spot="second">🎯 2nd From Top</button>
+          <button class="btn btn-sm" data-spot="fourth">🎲 4th From Top</button>
+          <button class="btn btn-sm btn-primary" data-spot="deep">🔀 Bury Deep</button>
+        </div>
+      </div>
     </div>
 
     <!-- Floating Left Pill: Exploding Kittens 2 Bomb Odds Gauge + Deck Count + Active Regulations -->

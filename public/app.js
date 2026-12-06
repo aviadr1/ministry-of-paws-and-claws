@@ -1090,6 +1090,14 @@
           addBtn(`Enact Regulation: ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
         } else if (c.act === 'draw2' || c.act === 'bail') {
           addBtn(`Play ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
+        } else if (c.act === 'peek') {
+          addBtn(`🕵️ Peek Top 3 Deck${et1}`, 'btn-primary', () => sendAction({ eff: 'peek', card: cardName }));
+        } else if (c.act === 'audit') {
+          addBtn(`💣 Audit (Rival Draws 2)${et1}`, 'btn-primary', () => {
+            pickRival('Emergency Audit', 'Force which rival to draw 2 cards from the Bomb deck?', null, target => {
+              sendAction({ eff: 'audit', card: cardName, par: { target } });
+            });
+          });
         } else if (c.act === 'gift') {
           addBtn(`Play Gift${et2}`, 'btn-primary', () => {
             pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
@@ -1136,8 +1144,8 @@
             addBtn(`Repeal Oldest Regulation${et1}`, 'btn-warn', () => sendAction({ eff: 'repeal', card: cardName }));
           }
         } else if (c.act === 'strike') {
-          addBtn(`Call Strike${et1}`, 'btn-primary', () => {
-            pickRival('Strike', 'Shut down which rival\'s Businesses?', r => r.biz.length > 0, target => {
+          addBtn(`Call Strike (+1 Rival Draw)${et1}`, 'btn-primary', () => {
+            pickRival('General Strike', 'Shut down Businesses & force +1 extra draw on which rival?', null, target => {
               sendAction({ eff: 'strike', card: cardName, par: { target } });
             });
           });
@@ -1734,6 +1742,30 @@
     renderActions();
     renderCoach();
 
+    // Secret Top-3 Deck Peek Banner (Propaganda!)
+    if ($('peekBanner') && $('peekSlots')) {
+      if (state.peekCards && state.peekCards.length) {
+        $('peekBanner').classList.remove('hidden');
+        $('peekSlots').innerHTML = state.peekCards.map((cn, idx) => {
+          const isBomb = cn === 'CRISIS:austerity';
+          const isCrisis = cn.startsWith('CRISIS:');
+          const label = isCrisis ? (CRISES[cn.split(':')[1]]?.name || cn) : (CARDS[cn]?.name || cn);
+          return `<div class="peek-card${isBomb ? ' bomb' : isCrisis ? ' crisis' : ''}">
+            <span class="peek-pos">#${idx + 1}</span>
+            ${CardKit.html(cn, 'thumb', { cls: 'peek-thumb', plain: true })}
+            <span class="peek-name">${isBomb ? '💣 ' : ''}${label}</span>
+          </div>`;
+        }).join('');
+      } else {
+        $('peekBanner').classList.add('hidden');
+      }
+    }
+
+    // Weaponized Bomb Reinsertion Banner (after defusing an Austerity Bomb!)
+    if ($('reinsertBanner')) {
+      $('reinsertBanner').classList.toggle('hidden', !state.pendingReinsert);
+    }
+
     // Inline Incoming Attack Banner (select Counter directly from your hand or traps — no modal!)
     if (state.pendingDefense) {
       const pd = state.pendingDefense;
@@ -1900,6 +1932,16 @@
   if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
 
   if ($('radioBtn')) $('radioBtn').onclick = () => { sfx.pipClick(); toggleRadio(); };
+  if ($('peekLeaveBtn')) $('peekLeaveBtn').onclick = () => { sfx.pipClick(); api('/api/peek-action', { shuffle: false }).catch(() => {}); };
+  if ($('peekShuffleBtn')) $('peekShuffleBtn').onclick = () => { sfx.whoosh(); api('/api/peek-action', { shuffle: true }).catch(() => {}); };
+  if ($('reinsertBanner')) {
+    $('reinsertBanner').addEventListener('click', e => {
+      const btn = e.target.closest('[data-spot]');
+      if (!btn) return;
+      sfx.pipClick();
+      api('/api/reinsert', { spot: btn.getAttribute('data-spot') }).catch(() => {});
+    });
+  }
   // Emote bubble & picker (Exploding Kittens 2 reaction stickers!)
   if ($('emoteBtn') && $('emotePicker')) {
     $('emoteBtn').onclick = e => {
