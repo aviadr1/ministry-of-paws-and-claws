@@ -262,6 +262,52 @@
     db.classList.add('shaking');
   }
 
+  // ---- Skipped-turn swoosh, who-goes-first intro, empty-pile outline and the end-of-game podium ----
+  function showSwoosh(text) {
+    const el = document.createElement('div');
+    el.className = 'swoosh';
+    el.innerHTML = '<div class="swoosh-band"><span class="swoosh-text"></span></div><div class="swoosh-cat">🐈</div>';
+    el.querySelector('.swoosh-text').textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+  function showIntro(name, mine) {
+    const el = document.createElement('div');
+    el.className = 'intro-banner';
+    el.innerHTML = '<div class="ib-top">THE ONE WITH THE MOST KNOBBLY ELBOWS GOES FIRST.</div><div class="ib-bot"></div>';
+    el.querySelector('.ib-bot').textContent = mine ? `THAT MEANS YOU, ${name.toUpperCase()}` : `THAT MEANS ${name.toUpperCase()}`;
+    const colors = ['#ff5a5f', '#ffd15c', '#4cd97b', '#4aa8ff', '#c77dff'];
+    for (let i = 0; i < 46; i++) {
+      const c = document.createElement('i');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDelay = (Math.random() * 0.8) + 's';
+      c.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+      el.appendChild(c);
+    }
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  function showPodium(st) {
+    let el = $('podium');
+    if (!el) { el = document.createElement('div'); el.id = 'podium'; document.body.appendChild(el); el.onclick = () => el.classList.add('hidden'); }
+    const r = st.ranking || [];
+    const order = [r[1], r[0], r[2]].filter(Boolean);              // 2nd | 1st | 3rd
+    const rest = r.slice(3);
+    const ordinal = n => ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'][n] || (n + 1) + 'TH';
+    const col = p => {
+      const place = r.indexOf(p);
+      const win = place === 0;
+      return `<div class="pod-col place-${place + 1}"><div class="pod-fig">${win ? '🏆' : (p.out ? '💀' : '😿')}</div><div class="pod-name"></div><div class="pod-rank">${ordinal(place)}</div></div>`;
+    };
+    el.className = 'podium';
+    el.innerHTML = `<div class="pod-title">WINNER</div><div class="pod-row">${order.map(col).join('')}</div>${rest.length ? `<div class="pod-rest">${rest.map(p => `${ordinal(r.indexOf(p))} ${'<b></b>'}`).join(' · ')}</div>` : ''}<div class="pod-sub"></div><div class="pod-fire"></div>`;
+    el.querySelectorAll('.pod-name').forEach((n, i) => { n.textContent = order[i].name; });
+    el.querySelectorAll('.pod-rest b').forEach((n, i) => { n.textContent = rest[i].name; });
+    el.querySelector('.pod-sub').textContent = `${st.lastEvent && st.lastEvent.desc ? st.lastEvent.desc + ' ' : ''}Click to close. A new game starts soon.`;
+  }
+
   // ---- Big comic slams: NOPE! on a counter, skull + flames when a player is out ----
   function showSlam(kind, text, sub) {
     let el = $('slam');
@@ -423,6 +469,10 @@
             kind: 'draw', seatIdx: ev.playerIdx, seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
             onSlap: () => { shakeDeck(); if (seatEl) { seatEl.classList.remove('hand-pop'); void seatEl.offsetWidth; seatEl.classList.add('hand-pop'); } },
           });
+        } else if (ev.type === 'skip') {
+          showSwoosh(`${pName} SKIPPED A TURN`);
+        } else if (ev.type === 'start') {
+          showIntro(pName, ev.playerIdx === state.meIdx);
         } else if (ev.type === 'out') {
           sfx.crisis();
           showSlam('out', `${pName} IS OUT!!`, 'No cards left');
@@ -1534,9 +1584,12 @@
           seenBuildId = next.buildId;
         }
         const prevHand = state && state.meIdx >= 0 && state.players[state.meIdx] ? (state.players[state.meIdx].hand || []).slice() : null;
+        const prevPhase = state ? state.phase : null;
         state = next;
         render();
         processAnimEvents(prevHand);
+        if (state.phase === 'ended' && prevPhase === 'playing' && state.ranking && state.ranking.length >= 2) setTimeout(() => showPodium(state), 1800);
+        if (state.phase !== 'ended' && $('podium')) $('podium').classList.add('hidden');
       } catch (e) { console.error(e); }
     };
     es.onerror = () => {

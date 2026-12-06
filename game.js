@@ -165,6 +165,7 @@ class CardGame {
     this.lastCard = null;
     this.startHand = 0;
     this.winner = null;
+    this.outOrder = [];   // seat indexes in the order players were eliminated
     this.how = null;
     this.acted = false;   // has anyone played a card yet? (rules can only change before that)
     this.pending = null; // { actorIdx, card, eff, par, free, victimsQueue, currentVictim, options }
@@ -349,9 +350,10 @@ class CardGame {
 
     const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
-    this.cur = 0;
+    this.cur = Math.floor(Math.random() * this.pl.length);   // anyone can go first
     this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. ${this.cfg.biz_cards ? 'Build an engine or race to 1 card' : 'Race to 1 card'}${this.cfg.lap ? ' & survive 1 lap' : ' and win on the spot'}${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
-    this.beginTurn(0);
+    this.beginTurn(this.cur);
+    this.pushAnim('start', this.cur);
     this.emit();
     this.scheduleBotIfNeeded();
   }
@@ -492,6 +494,7 @@ class CardGame {
     const p = this.pl[i];
     if (p.alive && p.hand.length === 0) {
       p.alive = false;
+      this.outOrder.push(i);
       if (killer !== null && killer !== i && this.pl[killer].alive && this.cfg.kill_bounty) {
         const kp = this.pl[killer];
         if (this.cfg.kill_bounty >= 2 && p.biz.length > 0) {
@@ -1201,6 +1204,7 @@ class CardGame {
   endTurn(pid) {
     if (this.phase !== 'playing' || this.pending) return { ok: false, error: 'Cannot end turn now' };
     if (this.pl[this.cur].id !== pid) return { ok: false, error: 'Not your turn' };
+    if (this.playsLeft === this.playsAllowed(this.cur)) this.pushAnim('skip', this.cur);   // ended the turn without playing
     this.advanceTurn();
     this.emit();
     this.scheduleBotIfNeeded();
@@ -1348,6 +1352,15 @@ class CardGame {
     this.endTurn(p.id);
   }
 
+  // Finishing order for the podium: the winner, then survivors (fewest cards first), then the eliminated, latest out first.
+  ranking() {
+    if (this.phase !== 'ended' || this.winner === null) return [];
+    const rest = this.pl.map((p, i) => i).filter(i => i !== this.winner && !this.outOrder.includes(i))
+      .sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length);
+    return [this.winner, ...rest, ...[...this.outOrder].reverse().filter(i => i !== this.winner)]
+      .map(i => ({ idx: i, name: this.pl[i].name, cards: this.pl[i].hand.length, out: this.outOrder.includes(i) && i !== this.winner }));
+  }
+
   // ---- Personalized Client View (hides private hands/traps) ----
   getViewFor(pid, lanUrl) {
     const meIdx = this.pl.findIndex(p => p.id === pid);
@@ -1378,6 +1391,7 @@ class CardGame {
       lastCard: this.lastCard,
       startHand: this.startHand,
       winner: this.winner,
+      ranking: this.ranking(),
       how: this.how,
       lastEvent: this.lastEvent,
       tablePlays: this.tablePlays,

@@ -1358,3 +1358,37 @@ body {
   z-index: -1;
   pointer-events: none;
 }
+
+/* ---- Skipped-turn swoosh ---- */
+.swoosh { position: fixed; z-index: 85; left: 0; right: 0; top: 36%; height: 190px; pointer-events: none; animation: swooshIn 2.2s ease-out forwards; }
+.swoosh-band { position: absolute; left: -2%; right: 8%; top: 34px; height: 130px; background: linear-gradient(180deg, #2f8ee0, #1d6fc0); display: flex; align-items: center; padding-left: 5%;
+  clip-path: polygon(0 12%, 6% 0, 14% 10%, 24% 2%, 36% 9%, 48% 1%, 62% 9%, 76% 2%, 90% 8%, 100% 0, 100% 100%, 90% 92%, 76% 100%, 62% 91%, 48% 99%, 36% 92%, 24% 100%, 12% 91%, 5% 100%, 0 88%); }
+.swoosh-text { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 3.4rem; color: #fff; text-transform: uppercase; text-shadow: 0 4px 0 rgba(0,0,0,.35); max-width: 60%; line-height: 1; }
+.swoosh-cat { position: absolute; right: 8%; top: 0; font-size: 9rem; line-height: 1; filter: grayscale(.85) drop-shadow(0 10px 8px rgba(0,0,0,.4)); transform: scaleX(-1); }
+@keyframes swooshIn { 0% { transform: translateX(-100%); opacity: 0; } 18%, 78% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(60%); opacity: 0; } }
+
+/* ---- Who goes first ---- */
+.intro-banner { position: fixed; z-index: 88; inset: 0; pointer-events: none; text-align: center; background: radial-gradient(ellipse at 50% 55%, rgba(255,240,190,.55), rgba(0,0,0,.45) 70%); animation: introFade 3.2s ease-out forwards; overflow: hidden; }
+.ib-top, .ib-bot { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; text-transform: uppercase; color: #ffc928; -webkit-text-stroke: 4px #1a1208; paint-order: stroke fill; text-shadow: 0 6px 0 #1a1208; }
+.ib-top { font-size: 3rem; margin-top: 13vh; padding: 0 4vw; }
+.ib-bot { font-size: 4rem; margin-top: 46vh; }
+.confetti { position: absolute; top: -20px; width: 10px; height: 16px; animation: confettiFall 2.4s linear infinite; }
+@keyframes confettiFall { to { transform: translateY(110vh) rotate(720deg); } }
+@keyframes introFade { 0% { opacity: 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---- Podium ---- */
+.podium { position: fixed; z-index: 95; inset: 0; background: radial-gradient(ellipse at 50% 30%, #b3202a, #6e0f17 75%); color: #fff; text-align: center; overflow: hidden; cursor: pointer; animation: podIn .6s ease-out; }
+.podium.hidden { display: none; }
+.pod-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 6.5rem; margin-top: 4vh; color: #fff; text-shadow: 0 8px 0 rgba(0,0,0,.4); letter-spacing: 3px; }
+.pod-row { display: flex; justify-content: center; align-items: flex-end; gap: 4vw; margin-top: 2vh; }
+.pod-col { width: 20vw; max-width: 230px; display: flex; flex-direction: column; align-items: center; }
+.pod-fig { font-size: 6rem; line-height: 1; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+.place-1 .pod-fig { font-size: 8.5rem; }
+.pod-name { background: #fff; color: #1a1208; font-weight: 900; padding: 3px 14px; border-radius: 4px; transform: rotate(-3deg); margin: 8px 0; font-family: 'Barlow Condensed', sans-serif; font-size: 1.6rem; text-transform: uppercase; }
+.pod-rank { width: 100%; font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 3rem; color: #3a2a20; background: linear-gradient(180deg, #d8d8d8, #9a9a9a); clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%); padding: 10px 0 34px; }
+.place-1 .pod-rank { background: linear-gradient(180deg, #ffd15c, #e8a418); font-size: 4.4rem; padding-top: 14px; padding-bottom: 46px; }
+.pod-rest { margin-top: 2vh; font-weight: 800; font-size: 1.1rem; opacity: .9; }
+.pod-sub { margin-top: 2vh; font-weight: 800; opacity: .85; }
+.pod-fire { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; background: radial-gradient(ellipse at 15% 100%, #ffb21e 0 20%, transparent 60%), radial-gradient(ellipse at 45% 100%, #ff7a18 0 24%, transparent 62%), radial-gradient(ellipse at 75% 100%, #ffb21e 0 22%, transparent 60%), radial-gradient(ellipse at 100% 100%, #ff7a18 0 20%, transparent 58%); animation: fireFlick .35s infinite alternate; pointer-events: none; z-index: -1; }
+@keyframes podIn { from { opacity: 0; transform: scale(1.06); } }
+@media (max-width: 800px) { .pod-title { font-size: 3.4rem; } .pod-fig { font-size: 3.6rem; } .place-1 .pod-fig { font-size: 5rem; } .swoosh-text { font-size: 2rem; } .swoosh-cat { font-size: 5rem; } .ib-top { font-size: 1.7rem; } .ib-bot { font-size: 2.4rem; } }
