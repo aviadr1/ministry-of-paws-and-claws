@@ -452,7 +452,7 @@
             <span class="hand-count-pill${p.alive && p.handCount === 1 ? ' danger' : ''}">${p.handCount} card${p.handCount === 1 ? '' : 's'}</span>
           </div>
           ${trapBacksHtml}
-          <div class="opp-biz-row">${bizHtml || '<span style="font-size:.82rem;color:#666;font-style:italic">No businesses yet</span>'}</div>
+          ${state.cfg.biz_cards ? `<div class="opp-biz-row">${bizHtml || '<span style="font-size:.82rem;color:#666;font-style:italic">No businesses yet</span>'}</div>` : ''}
         </div>
       `;
       oppRow.appendChild(div);
@@ -461,6 +461,7 @@
     // Center table
     $('deckCount').textContent = state.deckCount;
     $('crisisMeter').textContent = `💣 ${state.crises} Crises`;
+    $('crisisMeter').classList.toggle('hidden', !state.cfg.austerity_n && !state.cfg.other_crises);
     $('discardCount').textContent = state.discardCount;
     if (state.discardTop && CARDS[state.discardTop]) {
       const dc = CARDS[state.discardTop];
@@ -476,7 +477,7 @@
     tcEl.innerHTML = '';
     const tPlays = state.tablePlays || [];
     if (!tPlays.length) {
-      tcEl.innerHTML = '<div class="reg-empty">Table is clear — play a card or Set to toss it onto the felt!</div>';
+      tcEl.innerHTML = `<div class="reg-empty">Table is clear — play a card${state.cfg.set_play ? ' or Set' : ''} to toss it onto the felt!</div>`;
     } else {
       tPlays.forEach((tp, idx) => {
         const item = document.createElement('div');
@@ -546,8 +547,8 @@
         ...me.biz.map(b => renderMiniBizTile(b, me.struck, 'Your Business')),
         ...(me.traps || []).map(t => `<div class="mini-biz trap" data-inspect="${t}" data-note="Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})" title="Click to inspect your Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
       ];
-      if (me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
-      if ((me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
+      if (state.cfg.biz_cards && me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
+      if (state.cfg.trap_max > 0 && (me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
       $('myBoard').innerHTML = bizItems.join('');
 
       // Clamp selectedIndices if hand shrank
@@ -573,7 +574,7 @@
           quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${AFFILS[a].icon} ${AFFILS[a].name}`, idxs: idxs.slice(0, 4), color: '#475569' });
         }
       }
-      if (quickSets.length && isMyTurn()) {
+      if (state.cfg.set_play && quickSets.length && isMyTurn()) {
         for (const qs of quickSets) {
           const btn = document.createElement('button');
           btn.className = 'set-chip-btn';
@@ -726,11 +727,11 @@
     const L = [];
     L.push(c.two_stage
       ? `<b>Stage 1 - HOARDING:</b> draw ${c.draw_n} cards a turn. Found <b>Businesses</b> (costs ${c.found_cost ? '1 extra discard' : 'nothing extra'})${c.biz_combine ? ', merge two into a <b>Conglomerate</b> (+1 play, counts as 2)' : ''}${c.reg ? ', enact table-wide <b>Regulations</b>' : ''}${c.set_play ? ' and collect matching sets' : ''}.`
-      : `<b>The race:</b> draw ${c.draw_n} cards a turn, play up to ${c.max_plays}, and shed your hand down to <b>1 card</b>. You may shed at most ${c.shed_cap} cards a turn.`);
+      : `<b>The race:</b> draw ${c.draw_n} card${c.draw_n > 1 ? 's' : ''} a turn, play ${c.biz_cards ? 'up to ' + c.max_plays + ' cards' : '1 card'}, and get your hand down to <b>1 card</b>.${c.biz_cards || c.combo_max ? ` You may shed at most ${c.shed_cap} cards a turn.` : ''}`);
     if (c.two_stage) L.push(`<b>Stage 2 - CLEANOUT:</b> you enter it with ${c.cleanout_biz}+ businesses, or everyone enters after ${c.cleanout_crises} Crises. In Cleanout you may shed at most ${c.shed_cap} cards a turn.`);
     L.push(c.lap ? `<b>Winning:</b> be on exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} and still on 1 card when your next turn begins. Or be the last player standing. At 0 cards you are out.`
       : `<b>Winning:</b> the moment you reach exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} on your turn you win, and so do you if your turn <i>starts</i> with 1 card. Or be the last player standing. At 0 cards you are out.`);
-    L.push(`<b>Counters:</b> when a card targets you, answer with a matching counter from your hand${c.trap_max ? ' or flip a face-down Trap (up to ' + c.trap_max + ')' : ''}. Purge cannot be stopped by traps.${c.crown_vuln ? ' A one-card player loses business shields.' : ''}`);
+    L.push(`<b>Counters:</b> when a card targets you, answer with a matching counter card from your hand${c.trap_max ? ' or flip a face-down Trap (up to ' + c.trap_max + ')' : ''}.${c.trap_max ? ' Purge cannot be stopped by traps.' : ''}${c.crown_vuln ? ' A one-card player loses business shields.' : ''}`);
     if (c.combo_max) L.push(`<b>Combos:</b> ${c.combo_max} free extra play${c.combo_max > 1 ? 's' : ''} a turn if the card shares the previous card's tag.`);
     if (c.set_play) L.push(`<b>Sets:</b> play 2-4 cards that share a <b>Ministry</b> colour or an <b>Affiliation</b> shape together. 2: shed both. 3: shed 3 and a rival draws 1. 4: shed 4 and all rivals draw 1.${c.set_hold ? ' Holding 3 matching cards also shields you from Takes.' : ''}`);
     L.push(c.austerity_n ? `<b>Austerity Bombs (${c.austerity_n} in the deck):</b> drawing one eliminates you unless you defuse it with a Hedge, a face-down Trap or a Take-counter. A defused bomb goes back into the deck.` : `<b>No bombs:</b> nobody is eliminated by drawing a card.`);

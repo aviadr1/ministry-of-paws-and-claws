@@ -24,6 +24,7 @@ const DEFAULT_CFG = {
   set_hold: true,
   biz_combine: true,
   reg: true,
+  biz_cards: true,
   max_regs: 2,
   austerity_n: 3,
   other_crises: true,
@@ -39,8 +40,7 @@ const DEFAULT_CFG = {
 
 // ---- Settings that can be set one by one or picked as a play mode ----------------------------------------
 // EXPERT is the full ruleset (DEFAULT_CFG). NORMAL drops the hardest-to-track parts. BEGINNER is the plain race:
-// shed down to one card and win. Bot-only simulation (4 players, 250 games each): Expert ~6.3 rounds,
-// Normal ~6.5, Beginner ~6.0 (see the simulation notes in the commit).
+// shed down to one card and win. Bot-only simulation: Beginner ~3 rounds, Normal ~4-5, Expert ~4-5 (3-5 players).
 const SETTINGS = [
   { key: 'two_stage', group: 'Shape of the game', label: 'Two stages', type: 'bool',
     desc: 'Stage 1 Hoarding (build businesses, collect cards), then Stage 2 Cleanout (shed down to 1 card). Off: everyone races to 1 card from the start.' },
@@ -53,6 +53,7 @@ const SETTINGS = [
   { key: 'combo_max', group: 'Cards and combos', label: 'Free combos per turn', type: 'int', min: 0, max: 2, desc: 'A second card that shares the previous card\'s tag plays for free. 0 turns combos off.' },
   { key: 'set_play', group: 'Cards and combos', label: 'Play sets (2-4 matching cards)', type: 'bool', desc: 'Cards sharing a Ministry colour or an Affiliation shape can be played together as a set.' },
   { key: 'set_hold', group: 'Cards and combos', label: 'Holding 3 matching cards shields you', type: 'bool', desc: 'Three matching cards in hand give a passive shield against Takes.' },
+  { key: 'biz_cards', group: 'Cards and combos', label: 'Businesses in the deck', type: 'bool', desc: 'Business cards (permanent shields and powers) and the cards that attack them. Off removes the whole business layer.' },
   { key: 'biz_combine', group: 'Cards and combos', label: 'Merge businesses (Conglomerates)', type: 'bool', desc: 'Two businesses merge into a Conglomerate: +1 play, counts as 2.' },
   { key: 'reg', group: 'Cards and combos', label: 'Regulations (table-wide rules)', type: 'bool', desc: 'Adds the four Regulation cards that change the rules for everyone.' },
   { key: 'trap_max', group: 'Defence and risk', label: 'Face-down traps allowed', type: 'int', min: 0, max: 2, desc: 'Hidden counters. 0 removes traps and the bluffing around them.' },
@@ -65,15 +66,17 @@ const SETTING_KEYS = SETTINGS.map(x => x.key);
 
 const MODE_NAMES = ['beginner', 'normal', 'expert'];
 const MODE_OVERLAYS = {
-  beginner: { two_stage: false, reg: false, set_play: false, set_hold: false, biz_combine: false, crown_vuln: false,
-              kill_bounty: 0, trap_max: 0, austerity_n: 0, shed_cap: 3 },
-  normal:   { reg: false, crown_vuln: false, austerity_n: 2 },
+  // Simplest game: draw 1, play 1 card, first to reach 1 card wins. No businesses, combos, traps, sets, bombs or events.
+  beginner: { two_stage: false, biz_cards: false, reg: false, set_play: false, set_hold: false, biz_combine: false,
+              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false, draw_n: 1 },
+  // Adds businesses, combos, sets, traps, events and one bomb. No regulations or shield-fail rules.
+  normal:   { reg: false, set_hold: false, biz_combine: false, crown_vuln: false, kill_bounty: 0, austerity_n: 1 },
   expert:   {},
 };
 const MODE_BLURB = {
-  beginner: 'Race to 1 card: the first to reach it wins. No bombs, traps, sets or regulations.',
-  normal: 'Adds sets, traps, merging businesses and two bombs. No regulations.',
-  expert: 'The full ruleset: Regulations, fragile one-card players and three bombs.',
+  beginner: 'Draw 1, play 1 card, first to get down to 1 card wins. Just attack cards and counters.',
+  normal: 'Adds businesses, combos, sets, traps, events and one bomb. No regulations.',
+  expert: 'The full ruleset: Regulations, merging businesses, fragile one-card players and three bombs.',
 };
 
 function modeCfg(name) { return { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; }
@@ -89,6 +92,10 @@ function detectMode(cfg) {
   }
   return 'custom';
 }
+
+// Businesses and every card that only exists to build, steal, shut down or exile them.
+const BIZ_ACTS = new Set(['buyout', 'ipo', 'nation', 'strike', 'dragnet']);
+function BIZ_RELATED(spec) { return spec.kind === 'biz' || BIZ_ACTS.has(spec.act); }
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -296,6 +303,7 @@ class CardGame {
     const real = [];
     for (const [name, spec] of Object.entries(CARDS)) {
       if (spec.kind === 'reg' && !this.cfg.reg) continue;
+      if (!this.cfg.biz_cards && BIZ_RELATED(spec)) continue;
       const count = spec.copies * this.cfg.deck_mult;
       for (let i = 0; i < count; i++) real.push(name);
     }
@@ -310,7 +318,7 @@ class CardGame {
     const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = 0;
-    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. Build an engine or race to 1 card${this.cfg.lap ? ' & survive 1 lap' : ' and win on the spot'}${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
+    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. ${this.cfg.biz_cards ? 'Build an engine or race to 1 card' : 'Race to 1 card'}${this.cfg.lap ? ' & survive 1 lap' : ' and win on the spot'}${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
     this.beginTurn(0);
     this.emit();
     this.scheduleBotIfNeeded();
