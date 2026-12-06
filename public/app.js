@@ -75,10 +75,13 @@
     '/art/avatars/av7.jpg', // viking chihuahua
     '/art/avatars/av8.jpg', // cardboard-robot persian cat
   ];
-  function avatarFor(name, idx) {
+  function avatarIdxFor(name, idx) {
     let h = idx || 0;
     for (const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return AVATARS[h % AVATARS.length];
+    return h % AVATARS.length;
+  }
+  function avatarFor(name, idx) {
+    return AVATARS[avatarIdxFor(name, idx)];
   }
 
   // ---- Curved Targeting Arrow & Animated Pointing Hand ----
@@ -132,27 +135,43 @@
     anim.onfinish = () => hand.remove();
   }
 
-  // ---- First-person arm and glove, modelled on the Exploding Kittens 2 footage ----
-  // One continuous shape: a long striped sleeve in the player's colour entering from the screen edge, ending in a
-  // white outlined glove. Draw = reach, press on the deck, drag the top card toward the player, (own draw) flip it
-  // face-up, withdraw. Play = arrive with the card pinched, lay it on the pile, withdraw straight back.
-  const HAND_COLORS = ['#ff8a1f', '#d92b2b', '#3b82f6', '#2f9e5b', '#b83280', '#7c3aed'];
-  const HAND_SVG = (() => {
-    const lx = y => 70 - (y - 210) * 0.0727, rx = y => 130 + (y - 210) * 0.0727;
-    const stripe = (y1, y2) => `<path d="M${lx(y1)} ${y1} Q100 ${y1 + 12} ${rx(y1)} ${y1} L${rx(y2)} ${y2} Q100 ${y2 + 12} ${lx(y2)} ${y2} Z" fill="rgba(0,0,0,.22)"/>`;
-    const back = `<svg class="gh-back" viewBox="0 0 200 760" width="200" height="760">
-      <path class="cuff" d="M30 760 L70 210 Q100 196 130 210 L170 760 Z" fill="#ff8a1f" stroke="#1a1208" stroke-width="6" stroke-linejoin="round"/>
-      ${stripe(300, 345)}${stripe(430, 480)}${stripe(570, 625)}
-      <rect x="56" y="188" width="88" height="40" rx="18" fill="#fff" stroke="#1a1208" stroke-width="6"/>
-      <path d="M52 120 Q48 62 72 56 L128 56 Q154 62 148 120 Q146 184 100 194 Q56 184 52 120 Z" fill="#fff" stroke="#1a1208" stroke-width="6" stroke-linejoin="round"/></svg>`;
-    const front = `<svg class="gh-front" viewBox="0 0 200 760" width="200" height="760">
-      <g fill="#fff" stroke="#1a1208" stroke-width="6" stroke-linejoin="round">
-        <rect x="52" y="22" width="25" height="86" rx="12.5"/><rect x="76" y="4" width="26" height="104" rx="13"/>
-        <rect x="101" y="8" width="26" height="100" rx="13"/><rect x="125" y="28" width="24" height="80" rx="12"/>
-        <path d="M54 142 Q12 128 14 94 Q20 70 40 86 L62 116 Z"/></g>
-      <path d="M64 70 L64 104 M89 56 L89 104 M114 58 L114 104 M137 78 L137 104" stroke="rgba(0,0,0,.18)" stroke-width="4" stroke-linecap="round"/></svg>`;
-    return { back, front };
-  })();
+  // ---- Rich Illustrated Satirical Paws permanently paired 1-to-1 with av1..av8 ----
+  const PAW_URLS = [
+    '/art/paws/paw1.jpg', // av1 orange tabby -> Oligarch Monopolist
+    '/art/paws/paw2.jpg', // av2 pug judge -> Supreme Inquisitor
+    '/art/paws/paw3.jpg', // av3 sphynx -> Cult-Leader Oligarch
+    '/art/paws/paw4.jpg', // av4 brown dachshund -> Kleptocrat Robber-Baron
+    '/art/paws/paw5.jpg', // av5 tuxedo cat -> Gilded-Age Aristocrat
+    '/art/paws/paw6.jpg', // av6 golden retriever -> Military-Industrialist
+    '/art/paws/paw7.jpg', // av7 viking chihuahua -> Authoritarian Commissar
+    '/art/paws/paw8.jpg', // av8 white persian -> Theocrat High-Priest
+  ];
+  function pawUrlForSeat(seatIdx) {
+    const p = state && state.players && state.players[seatIdx];
+    const k = p ? avatarIdxFor(p.name, p.idx) : ((seatIdx || 0) % PAW_URLS.length);
+    return PAW_URLS[k];
+  }
+  const pawCutoutCache = new Map();
+  function getPawCutout(url, cb) {
+    if (pawCutoutCache.has(url)) {
+      const val = pawCutoutCache.get(url);
+      if (typeof val === 'string') return cb(val);
+      val.push(cb);
+      return;
+    }
+    const waiters = [cb];
+    pawCutoutCache.set(url, waiters);
+    const finish = dataUrl => {
+      pawCutoutCache.set(url, dataUrl);
+      waiters.forEach(fn => fn(dataUrl));
+    };
+    if (typeof window.makeAvatarCutout === 'function') {
+      window.makeAvatarCutout(url, finish);
+    } else {
+      finish(url);
+    }
+  }
+  setTimeout(() => PAW_URLS.forEach(u => getPawCutout(u, () => {})), 800);
 
   // kind 'draw' | 'play'. cardName: draw -> the real card to flip face-up (own draw only); play -> the card carried.
   function reachHand({ kind, seat, seatIdx, target, cardName, onSlap }) {
@@ -164,17 +183,18 @@
     const L = Math.max(len, 300) + 450;
     const SC = mine ? 1.7 : 1.15;                                   // your own arm is closer to the camera
     const el = document.createElement('div');
-    el.className = 'grab-hand';
-    el.style.setProperty('--cuff', HAND_COLORS[(seatIdx == null ? 0 : seatIdx) % HAND_COLORS.length]);
+    el.className = 'grab-hand illustrated-paw';
+    const pawUrl = pawUrlForSeat(seatIdx == null ? 0 : seatIdx);
     const face = cardName && cardName !== '__TRAP__' ? CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true }) : '<div class="gh-trap">🪤</div>';
-    const faceUp = kind === 'play';                                  // a played card is carried face-up
-    el.innerHTML = `${HAND_SVG.back}<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><i></i></div><div class="gh-face front">${cardName ? face : ''}</div></div></div>${HAND_SVG.front}`;
+    el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><i></i></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><img class="gh-paw-img" alt="" />`;
+    const pawImg = el.querySelector('.gh-paw-img');
+    getPawCutout(pawUrl, src => { pawImg.src = src; });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
-    el.style.left = (target.x - 100) + 'px';
-    el.style.top = target.y + 'px';
+    el.style.left = (target.x - 105) + 'px';
+    el.style.top = (target.y - 24) + 'px';
     layer.appendChild(el);
     const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s * SC})`;
-    const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${-rot + deg}deg) scale(${s})`;   // keep the card upright on screen
+    const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${-rot + deg}deg) scale(${s})`;
     let dur, slap;
     if (kind === 'play') {
       dur = mine ? 1300 : 1000; slap = 0.46;
@@ -182,7 +202,7 @@
       el.animate([
         { transform: at(1, .9), opacity: 0 },
         { transform: at(0.3, 1), opacity: 1, offset: .28 },
-        { transform: at(-0.05, 1.12), opacity: 1, offset: .46 },       // lay it down, overshooting a little
+        { transform: at(-0.05, 1.12), opacity: 1, offset: .46 },
         { transform: at(0, 1), opacity: 1, offset: .56 },
         { transform: at(0.25, 1), opacity: 1, offset: .8 },
         { transform: at(1, .9), opacity: 0 },
@@ -191,7 +211,7 @@
         { transform: up(0, 6, 1.5), opacity: 1 },
         { transform: up(0, -3, 1.0), opacity: 1, offset: .46 },
         { transform: up(0, -3, 1.0), opacity: 1, offset: .56 },
-        { transform: up(0, -3, 1.0), opacity: 0, offset: .62 },       // the pile's own top card takes over
+        { transform: up(0, -3, 1.0), opacity: 0, offset: .62 },
         { transform: up(0, -3, 1.0), opacity: 0 },
       ], { duration: dur, fill: 'forwards' });
     } else {
@@ -199,12 +219,12 @@
       dur = flipsUp ? 2100 : 1350; slap = flipsUp ? 0.3 : 0.38;
       el.animate(flipsUp ? [
         { transform: at(1, .9), opacity: 0 },
-        { transform: at(0.32, 1), opacity: 1, offset: .15 },          // reach
-        { transform: at(-0.05, 1.04), opacity: 1, offset: .27 },      // hand flat on the deck (overshoots, settles)
-        { transform: at(0, .97), opacity: 1, offset: .36 },           // press
-        { transform: at(0.3, 1.04), opacity: 1, offset: .6 },         // drag the card toward you
-        { transform: at(0.3, 1.04), opacity: 1, offset: .84 },        // hold it up
-        { transform: at(1, .9), opacity: 0 },                          // withdraw
+        { transform: at(0.32, 1), opacity: 1, offset: .15 },
+        { transform: at(-0.05, 1.04), opacity: 1, offset: .27 },
+        { transform: at(0, .97), opacity: 1, offset: .36 },
+        { transform: at(0.3, 1.04), opacity: 1, offset: .6 },
+        { transform: at(0.3, 1.04), opacity: 1, offset: .84 },
+        { transform: at(1, .9), opacity: 0 },
       ] : [
         { transform: at(1, .9), opacity: 0 },
         { transform: at(0.3, 1), opacity: 1, offset: .2 },
@@ -217,9 +237,9 @@
         { transform: up(0, 0, 1), opacity: 0 },
         { transform: up(0, 0, 1), opacity: 1, offset: .26 },
         { transform: up(0, 0, 1), opacity: 1, offset: .36 },
-        { transform: up(46, -8, 2.0), opacity: 1, offset: .62 },       // lifted toward the camera
+        { transform: up(46, -8, 2.0), opacity: 1, offset: .62 },
         { transform: up(46, -8, 2.0), opacity: 1, offset: .86 },
-        { transform: up(190, 4, 1.15), opacity: 0.85, offset: .97 },   // down into your hand
+        { transform: up(190, 4, 1.15), opacity: 0.85, offset: .97 },
         { transform: up(190, 4, 1.15), opacity: 0 },
       ] : [
         { transform: up(0, 0, 1), opacity: 0 },

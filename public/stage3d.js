@@ -137,7 +137,10 @@ function makeCutoutTexture(url, onReady) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = () => {
-    const w = 384, h = 384;
+    const maxDim = 420;
+    const iw = img.naturalWidth || 384, ih = img.naturalHeight || 384;
+    const w = iw >= ih ? maxDim : Math.max(64, Math.round(maxDim * iw / ih));
+    const h = ih >= iw ? maxDim : Math.max(64, Math.round(maxDim * ih / iw));
     cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
     ctx.drawImage(img, 0, 0, w, h);

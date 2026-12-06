@@ -1414,3 +1414,32 @@ body {
 .pod-fire { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; background: radial-gradient(ellipse at 15% 100%, #ffb21e 0 20%, transparent 60%), radial-gradient(ellipse at 45% 100%, #ff7a18 0 24%, transparent 62%), radial-gradient(ellipse at 75% 100%, #ffb21e 0 22%, transparent 60%), radial-gradient(ellipse at 100% 100%, #ff7a18 0 20%, transparent 58%); animation: fireFlick .35s infinite alternate; pointer-events: none; z-index: -1; }
 @keyframes podIn { from { opacity: 0; transform: scale(1.06); } }
 @media (max-width: 800px) { .pod-title { font-size: 3.4rem; } .pod-fig { font-size: 3.6rem; } .place-1 .pod-fig { font-size: 5rem; } .swoosh-text { font-size: 2rem; } .swoosh-cat { font-size: 5rem; } .ib-top { font-size: 1.7rem; } .ib-bot { font-size: 2.4rem; } }
+
+/* Rich illustrated satirical reaching paws (Oligarch / Commissar / Theocrat / Kleptocrat) */
+.grab-hand.illustrated-paw {
+  width: 210px;
+  height: 290px;
+  transform-origin: 50% 18%;
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55));
+}
+.grab-hand.illustrated-paw .gh-paw-img {
+  position: relative;
+  z-index: 2;
+  width: 210px;
+  height: 290px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.grab-hand.illustrated-paw .gh-card {
+  position: absolute;
+  left: 58px;
+  top: -42px;
+  z-index: 1;
+  width: 96px;
+  height: 128px;
+}
+.grab-hand.illustrated-paw .gh-card .gh-img,
+.grab-hand.illustrated-paw .gh-card .gh-back-card {
+  width: 96px;
+  height: 128px;
+}
