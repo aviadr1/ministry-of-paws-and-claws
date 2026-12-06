@@ -1068,11 +1068,15 @@
         const et1 = endTag(cardName, c.act, 1, free);
         const et2 = endTag(cardName, c.act, 2, free);
         if (c.kind === 'biz') {
-          addBtn(`Found ${cardName} (discard 1)${endTag(cardName, 'found', state.cfg.found_cost ? 2 : 1, free)}`, 'btn-primary', () => {
-            pickOtherCard(`Found ${cardName}`, 'Choose 1 other card from your hand to discard as founding cost:', idx, null, costCard => {
-              sendAction({ eff: 'found', card: cardName, par: { costCard } });
+          if (state.cfg.found_cost > 0) {
+            addBtn(`Found ${cardName} (discard 1)${endTag(cardName, 'found', 2, free)}`, 'btn-primary', () => {
+              pickOtherCard(`Found ${cardName}`, 'Choose 1 other card from your hand to discard as founding cost:', idx, null, costCard => {
+                sendAction({ eff: 'found', card: cardName, par: { costCard } });
+              });
             });
-          });
+          } else {
+            addBtn(`🏢 Build ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'found', card: cardName, par: {} }));
+          }
         } else if (c.kind === 'reg') {
           addBtn(`Enact Regulation: ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
         } else if (c.act === 'draw2' || c.act === 'bail') {
@@ -1080,8 +1084,8 @@
         } else if (c.act === 'peek') {
           addBtn(`🕵️ Peek Top 3 Deck${et1}`, 'btn-primary', () => sendAction({ eff: 'peek', card: cardName }));
         } else if (c.act === 'audit') {
-          addBtn(`💣 Audit (Rival Draws 2)${et1}`, 'btn-primary', () => {
-            pickRival('Emergency Audit', 'Force which rival to draw 2 cards from the Bomb deck?', null, target => {
+          addBtn(`Audit (Rival Draws 2)${et1}`, 'btn-primary', () => {
+            pickRival('Emergency Audit', 'Force which rival to draw 2 cards?', null, target => {
               sendAction({ eff: 'audit', card: cardName, par: { target } });
             });
           });
@@ -1116,8 +1120,8 @@
             });
           });
         } else if (c.act === 'purge') {
-          addBtn(`Execute Purge!${et1}`, 'btn-danger', () => {
-            pickRival('PURGE', 'Choose a rival holding exactly 1 card!', r => r.handCount === 1, target => {
+          addBtn(`Purge Leader (1–2 cards → +3)${et1}`, 'btn-danger', () => {
+            pickRival('PURGE', 'Force which rival (1–2 cards) to draw 3 cards?', r => r.handCount <= 2, target => {
               sendAction({ eff: 'purge', card: cardName, par: { target } });
             });
           });
@@ -1137,11 +1141,9 @@
             });
           });
         } else if (c.act === 'buyout') {
-          addBtn(`Play Buyout (discard 1)${et2}`, 'btn-primary', () => {
-            pickRival('Buyout', 'Steal a Business from which rival?', r => r.biz.length > 0, target => {
-              pickOtherCard('Buyout Cost', 'Choose 1 card to discard for Buyout:', idx, null, costCard => {
-                sendAction({ eff: 'buyout', card: cardName, par: { target, costCard } });
-              });
+          addBtn(`Steal Rival Business${et1}`, 'btn-primary', () => {
+            pickRival('Hostile Buyout', 'Steal a Business from which rival?', r => r.biz.length > 0, target => {
+              sendAction({ eff: 'buyout', card: cardName, par: { target } });
             });
           });
         } else if (c.act === 'layoff') {
@@ -1385,8 +1387,10 @@
     if ($('bombPct') && $('gaugeNeedle')) {
       const bombsInDeck = state.cfg.austerity_n || 0;
       const pct = state.deckCount > 0 ? Math.min(100, Math.round((bombsInDeck / state.deckCount) * 100)) : 0;
-      $('bombPct').textContent = bombsInDeck ? `${pct}% BOMB` : 'SAFE';
+      $('bombPct').textContent = bombsInDeck ? `${pct}% BOMB` : 'DECK';
       $('gaugeNeedle').style.left = `${Math.min(96, Math.max(4, pct))}%`;
+      const bar = $('gaugeNeedle').parentElement;
+      if (bar) bar.classList.toggle('hidden', !bombsInDeck);
       if ($('ekFlames')) $('ekFlames').classList.toggle('hot', bombsInDeck > 0 && pct >= 25);
     }
 

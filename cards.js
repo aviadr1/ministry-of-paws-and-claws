@@ -15,54 +15,56 @@
   };
 
   const CTR_DESC = {
+    any:      'VETO! Cancel ANY attack',
     take:     'Cancel a Take/Attack',
     gift:     'Cancel a Gift',
     biz:      'Cancel a Biz/Reg hit',
-    redirect: 'Redirect a Take/Gift',
+    redirect: 'REDIRECT an attack to another rival',
+    none:     'Not a counter',
   };
 
   // Every card has clear on-card rules text (`desc`) + counter text (`ctrText`).
   const CARDS = {
     // ---- CATS: Actions ----
     Gift: {
-      name: 'Gift', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'gift', ctr: 'gift', power: null, copies: 3,
+      name: 'Gift', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'gift', ctr: 'none', power: null, copies: 4,
       ministry: 'love', affil: 'theocracy',
-      desc: 'Give 1 other card from your hand to any rival.',
+      desc: 'Dump 1 chosen card onto a rival AND force them to draw +1 from the deck!',
     },
     Redistribute: {
-      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis', ctr: 'redirect', power: null, copies: 3,
+      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'kleptocracy',
       desc: 'Take 1 random card from Rival A (2+ cards) and give it to Rival B.',
     },
     Seize: {
-      name: 'Seize', fac: 'C', kind: 'act', tag: 'Police', combo: false, act: 'seize', ctr: 'take', power: null, copies: 2,
+      name: 'Seize', fac: 'C', kind: 'act', tag: 'Police', combo: false, act: 'seize', ctr: 'none', power: null, copies: 2,
       ministry: 'peace', affil: 'kleptocracy',
       desc: 'Steal 1 random card from a rival with 2+ cards.',
     },
     Jail: {
-      name: 'Jail', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'jail', ctr: 'take', power: null, copies: 3,
+      name: 'Jail', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'jail', ctr: 'none', power: null, copies: 2,
       ministry: 'peace', affil: 'theocracy',
       desc: 'Send 1 random card from a rival (2+ cards) into their Gulag.',
     },
     Purge: {
-      name: 'Purge', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'purge', ctr: 'take', power: null, copies: 3,
+      name: 'Purge', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'purge', ctr: 'none', power: null, copies: 3,
       ministry: 'love', affil: 'theocracy',
-      desc: 'Execute a rival holding exactly 1 card! (Traps cannot block Purge.)',
+      desc: 'Target a rival on 1–2 cards: force them to draw 3 cards immediately!',
     },
     Nationalize: {
-      name: 'Nationalize', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'biz', power: null, copies: 2,
+      name: 'Nationalize', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'oligarchy',
-      desc: 'Exile 1 rival Business (or Trap) — OR Repeal the oldest active Regulation.',
+      desc: 'Smash 1 rival Business AND force them to draw 2 cards!',
     },
     Strike: {
-      name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'biz', power: null, copies: 2,
+      name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'none', power: null, copies: 2,
       ministry: 'peace', affil: 'idiocracy',
       desc: 'Shut down a rival\'s Businesses AND force them to draw +1 extra card on their next turn!',
     },
     Propaganda: {
-      name: 'Propaganda', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'peek', ctr: 'gift', power: null, copies: 3,
+      name: 'Propaganda', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'draw2', ctr: 'none', power: null, copies: 4,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'SECRETLY PEEK at the top 3 cards of the deck! Spot Bombs, then Shuffle or leave them on top!',
+      desc: 'Draw 2 cards to build explosive 2-of-a-kind & 3-of-a-kind Ministry Sets!',
     },
     Dragnet: {
       name: 'Dragnet', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'dragnet', ctr: 'biz', power: null, copies: 1,
@@ -94,19 +96,19 @@
 
     // ---- DOGS: Businesses ----
     ShieldCo: {
-      name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'take', power: 'shield_take', copies: 2,
+      name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_take', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'BUSINESS (discard 1 to found): Once per turn, automatically block 1 Take/Attack.',
+      desc: 'BUSINESS (play onto table): Once per turn, automatically block 1 rival Attack!',
     },
     MediaCo: {
-      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'gift', power: 'shield_gift', copies: 2,
+      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'BUSINESS (discard 1 to found): Once per turn, automatically block 1 Gift.',
+      desc: 'BUSINESS (play onto table): Once per turn, automatically block 1 rival Gift!',
     },
     Franchise: {
-      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'redirect', power: 'extra_play', copies: 2,
+      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 4,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'BUSINESS (discard 1 to found): +1 Play per turn.',
+      desc: 'BUSINESS (play onto table): +1 Play EVERY turn! Build an engine to chain plays!',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
@@ -129,41 +131,41 @@
       desc: 'BUSINESS (discard 1 to found): +1 face-down Trap slot.',
     },
 
-    // ---- DOGS: Actions ----
+    // ---- DOGS: Actions & Dedicated Counters ----
     Buyout: {
-      name: 'Buyout', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'buyout', ctr: 'biz', power: null, copies: 2,
+      name: 'Buyout', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'buyout', ctr: 'none', power: null, copies: 3,
       ministry: 'wealth', affil: 'kleptocracy',
-      desc: 'Discard 1 other card to steal 1 random Business from a rival.',
+      desc: 'HOSTILE BUYOUT: Steal 1 Business from any rival onto your side of the table!',
     },
     Layoff: {
-      name: 'Layoff', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'gift', power: null, copies: 1,
+      name: 'Layoff', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'none', power: null, copies: 4,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'Discard 1 other card from your hand (must keep at least 1).',
+      desc: 'Discard 1 chosen card + 1 extra card (down to min 1) to slash your hand fast!',
     },
     Bail: {
-      name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bail', ctr: 'take', power: null, copies: 2,
+      name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
       ministry: 'love', affil: 'idiocracy',
-      desc: 'Retrieve 1 random card from your Gulag back into your hand.',
+      desc: 'DEDICATED COUNTER (VETO!): Cancel ANY attack against you — or play to draw 2 cards.',
     },
     Bribe: {
-      name: 'Bribe', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bribe', ctr: 'redirect', power: null, copies: 2,
+      name: 'Bribe', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bribe', ctr: 'redirect', power: null, copies: 3,
       ministry: 'love', affil: 'kleptocracy',
-      desc: 'Give 1 chosen card to a rival, then steal 1 random card back.',
+      desc: 'DEDICATED REDIRECT: Bounce any attack to another rival — or swap 1 card with a rival.',
     },
     Lobby: {
-      name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'audit', ctr: 'take', power: null, copies: 2,
+      name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'audit', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EMERGENCY AUDIT: Force any rival to immediately draw 2 cards from the Bomb deck!',
+      desc: 'EMERGENCY AUDIT: Force any rival to immediately draw 2 cards!',
     },
     IPO: {
-      name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'biz', power: null, copies: 2,
+      name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'none', power: null, copies: 2,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'Play 1 Business card from your hand directly into play (no extra discard!).',
+      desc: 'Play 1 Business card from your hand directly into play!',
     },
     Takeover: {
-      name: 'Takeover', fac: 'D', kind: 'act', tag: 'Money', combo: false, act: 'swap', ctr: 'take', power: null, copies: 1,
+      name: 'Takeover', fac: 'D', kind: 'act', tag: 'Money', combo: false, act: 'swap', ctr: 'none', power: null, copies: 2,
       ministry: 'wealth', affil: 'kleptocracy',
-      desc: 'Swap your ENTIRE remaining hand with a rival!',
+      desc: 'HOSTILE TAKEOVER: Swap your ENTIRE remaining hand with any rival!',
     },
   };
 

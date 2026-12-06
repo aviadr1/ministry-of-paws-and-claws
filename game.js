@@ -78,20 +78,22 @@ const MODE_OVERLAYS = {
               // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
               copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
                         Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
-  // Default mode: Exploding-Kittens-style satirical chaos! 3 Austerity Bombs + Peek/Audit/Strike/Takeover/Purge/Gift/Layoff.
-  // Zero overwhelming subsystems (no Businesses, Regulations, Traps, Sets, or Combos) — learn in 5 seconds, full of mind-games!
-  normal:   { two_stage: false, biz_cards: false, reg: false, set_play: false, set_hold: false, biz_combine: false,
-              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 3, other_crises: true,
-              draw_n: 1, counter_draw: true, deck_mult: 2,
-              copies: { Propaganda: 4, Lobby: 3, Strike: 3, Takeover: 3, Purge: 3,
-                        Gift: 5, Layoff: 5, Bribe: 3, Redistribute: 3,
-                        Jail: 0, Seize: 0, Bail: 0 } },
+  // Default mode: Pure Shed-to-1 Business & Set Engine! ZERO bombs, ONE deck, ONE crystal-clear goal:
+  // Build Businesses (Franchise +1 play, ShieldCo/MediaCo shields) & dump 2/3-of-a-kind Ministry Sets to race to 1 card!
+  // Only Bail (VETO!) and Bribe (REDIRECT!) are counters — no countering everything with everything!
+  normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
+              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
+              found_cost: 0, shed_cap: 4, draw_n: 1, counter_draw: false, deck_mult: 2,
+              copies: { Franchise: 4, ShieldCo: 3, MediaCo: 3, Buyout: 3, Nationalize: 3,
+                        Propaganda: 4, Lobby: 3, Strike: 2, Takeover: 2, Purge: 3,
+                        Gift: 4, Layoff: 4, Bail: 4, Bribe: 3, Redistribute: 2,
+                        Holding: 0, Hedge: 0, Lobbyists: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
   expert:   {},
 };
 const MODE_BLURB = {
-  beginner: 'Simple race: draw 1, play 1, reach 1 card to win. No bombs or events.',
-  normal: 'Pick up in 5 seconds: 3 Austerity Bombs, Peek Top 3, Emergency Audit (force draw 2), Strike, Takeover, Purge & NOPE counters!',
-  expert: 'Full deep strategy: Businesses, Conglomerates, Regulations, Sets, Combos, Traps & 3 Bombs.',
+  beginner: 'Simple race: draw 1, play 1, reach 1 card to win. No businesses or sets.',
+  normal: 'Pure Shed-to-1 Engine: build & steal Businesses, dump 2/3-of-a-kind Ministry Sets, and save VETO/REDIRECT counters to reach 1 card!',
+  expert: 'Hardcore chaos: adds Regulations, Conglomerates, Traps, Combos & 3 Austerity Bombs.',
 };
 
 function modeCfg(name) { const c = { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; if (c.copies) c.copies = { ...c.copies }; return c; }
@@ -782,7 +784,8 @@ class CardGame {
     const opts = [];
     const add = (src, c) => {
       const ctr = CARDS[c].ctr;
-      if (ctr === cat) opts.push({ src, card: c, kind: 'cancel' });
+      if (!ctr || ctr === 'none') return;
+      if (ctr === 'any' || ctr === cat) opts.push({ src, card: c, kind: 'cancel' });
       else if (ctr === 'redirect' && (cat === 'take' || cat === 'gift') && eff !== 'redis' && eff !== 'meld') {
         for (const r of this.rivals(actorIdx)) {
           if (r !== vIdx) opts.push({ src, card: c, kind: 'redir', newTarget: r });
@@ -987,14 +990,8 @@ class CardGame {
       return { ok: true };
     }
 
-    // Action cards
-    if (eff === 'buyout') {
-      if (!par.costCard || p.hand.length < 3) return { ok: false, error: 'Select a discard card for Buyout' };
-      removeOne(p.hand, card); this.discard.push(card);
-      removeOne(p.hand, par.costCard); this.discard.push(par.costCard);
-    } else {
-      removeOne(p.hand, card); this.discard.push(card);
-    }
+    // Action cards (Buyout steals directly without an extra discard tax!)
+    removeOne(p.hand, card); this.discard.push(card);
 
     if (free) this.freeUsed += 1; else this.playsLeft -= 1;
     this.lastCard = card; this.lastTag = spec.tag;
@@ -1108,7 +1105,8 @@ class CardGame {
       const t = this.pl[par.target];
       if (t && t.alive && removeOne(me.hand, par.giftCard)) {
         t.hand.push(par.giftCard);
-        this.addLog(`${me.name} gifted a card to ${t.name}.`, 'info');
+        if (this.deck.length) this.drawCard(par.target);
+        this.addLog(`${me.name} dumped a card on ${t.name} AND forced them to draw +1!`, 'info');
       }
     } else if (eff === 'redis') {
       const a = this.pl[par.from], b = this.pl[par.to];
@@ -1133,10 +1131,9 @@ class CardGame {
       }
     } else if (eff === 'purge') {
       const t = this.pl[par.target];
-      if (t && t.hand.length === 1) {
-        t.gulag.push(t.hand.pop());
-        this.addLog(`${me.name} PURGED ${t.name}'s last card!`, 'danger');
-        this.killCheck(par.target, i);
+      if (t && t.alive && t.hand.length <= 2) {
+        this.addLog(`${me.name} PURGED frontrunner ${t.name} — forced to draw 3 cards!`, 'danger');
+        for (let k = 0; k < 3; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
       }
     } else if (eff === 'nation') {
       const t = this.pl[par.target];
@@ -1144,7 +1141,8 @@ class CardGame {
         if (t.biz.length) {
           const b = popRand(t.biz);
           this.exile.push(b);
-          this.addLog(`${me.name} nationalized ${t.name}'s ${b}!`, 'info');
+          this.addLog(`${me.name} NATIONALIZED ${t.name}'s ${b} and forced them to draw 2 cards!`, 'danger');
+          for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         } else if (t.traps.length) {
           this.exile.push(popRand(t.traps));
           this.addLog(`${me.name} nationalized ${t.name}'s Trap!`, 'info');
@@ -1201,7 +1199,12 @@ class CardGame {
     } else if (eff === 'layoff') {
       if (removeOne(me.hand, par.dropCard)) {
         this.discard.push(par.dropCard);
-        this.addLog(`${me.name} laid off 1 card.`, 'info');
+        if (me.hand.length >= 2) {
+          this.discard.push(popRand(me.hand));
+          this.addLog(`${me.name} slashed 2 cards with Layoff!`, 'good');
+        } else {
+          this.addLog(`${me.name} laid off 1 card.`, 'info');
+        }
       }
     } else if (eff === 'bribe') {
       const t = this.pl[par.target];
@@ -1234,20 +1237,18 @@ class CardGame {
     } else if (eff === 'meld') {
       const k = (par.cards || []).length;
       if (k === 2) {
-        this.addLog(`${me.name} shed 2 cards with a Pair!`, 'good');
-      } else if (k === 3 && par.target !== null && par.target !== undefined) {
-        const t = this.pl[par.target];
-        if (t && t.alive && this.deck.length && !this.deck[this.deck.length - 1].startsWith('CRISIS:')) {
-          t.hand.push(this.deck.pop());
-          this.addLog(`3-of-a-Kind! ${t.name} was forced to draw 1 card!`, 'good');
+        const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
+        if (leader !== undefined && this.deck.length) {
+          this.drawCard(leader);
+          this.addLog(`2-of-a-Kind! ${me.name} dumped 2 cards and forced ${this.pl[leader].name} to draw 1!`, 'good');
+        } else {
+          this.addLog(`${me.name} shed 2 cards with a Pair!`, 'good');
         }
-      } else if (k >= 4) {
+      } else if (k >= 3) {
         for (const r of this.rivals(i)) {
-          if (this.deck.length && !this.deck[this.deck.length - 1].startsWith('CRISIS:')) {
-            this.pl[r].hand.push(this.deck.pop());
-          }
+          if (this.pl[r].alive && this.deck.length) this.drawCard(r);
         }
-        this.addLog(`4-of-a-KIND! ${me.name} shed 4 cards and all rivals draw 1!`, 'phase');
+        this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards — ALL rivals draw 1!`, 'good');
       }
     }
   }
@@ -1323,7 +1324,24 @@ class CardGame {
       }
     }
 
-    // 4. Play a 3-of-a-kind or 2-of-a-kind set if in Cleanout (or 3+ in Hoarding)
+    // 3b. Build a Business engine first (Franchise +1 play, ShieldCo/MediaCo shields!) & steal rival Businesses!
+    if (this.cfg.biz_cards && p.hand.length >= 2 && this.playsLeft > 0) {
+      const bizCard = p.hand.find(c => CARDS[c].kind === 'biz');
+      if (bizCard && p.biz.length < 3 && (this.cfg.found_cost === 0 || p.hand.length >= 3)) {
+        const other = p.hand.find(x => x !== bizCard);
+        if (this.handleAction(p.id, { eff: 'found', card: bizCard, par: this.cfg.found_cost ? { costCard: other } : {} }).ok) return;
+      }
+      if (p.hand.includes('Buyout')) {
+        const bt = rv.find(r => this.pl[r].biz.length > 0);
+        if (bt !== undefined && this.handleAction(p.id, { eff: 'buyout', card: 'Buyout', par: { target: bt } }).ok) return;
+      }
+      if (p.hand.includes('Nationalize')) {
+        const bt = rv.find(r => this.pl[r].biz.length > 0);
+        if (bt !== undefined && this.handleAction(p.id, { eff: 'nation', card: 'Nationalize', par: { target: bt } }).ok) return;
+      }
+    }
+
+    // 4. Play a 3-of-a-kind or 2-of-a-kind set!
     if (this.cfg.set_play && this.playsLeft > 0) {
       const byM = {}, byA = {};
       for (const c of p.hand) {
@@ -1332,7 +1350,7 @@ class CardGame {
       }
       const groups = [...Object.values(byM), ...Object.values(byA)].sort((a, b) => b.length - a.length);
       for (const g of groups) {
-        const k = Math.min(g.length, p.cleanout ? 2 : 3);
+        const k = Math.min(g.length, 3);
         if (k >= 2 && p.hand.length - k >= 1) {
           const t = rv.length ? randItem(rv) : null;
           if (this.handleAction(p.id, { eff: 'meld', par: { cards: g.slice(0, k), target: t } }).ok) return;
@@ -1365,10 +1383,13 @@ class CardGame {
         if ((act === 'jail' || act === 'seize') && this.pl[target].hand.length >= 2) {
           if (this.handleAction(p.id, { eff: act, card: c, par: { target } }).ok) return;
         }
-        if (act === 'buyout' && p.hand.length >= 3) {
+        if (act === 'purge') {
+          const pt = rv.find(r => this.pl[r].hand.length <= 2);
+          if (pt !== undefined && this.handleAction(p.id, { eff: 'purge', card: c, par: { target: pt } }).ok) return;
+        }
+        if (act === 'buyout') {
           const bt = rv.find(r => this.pl[r].biz.length > 0);
-          const other = p.hand.find(x => x !== c);
-          if (bt !== undefined && this.handleAction(p.id, { eff: 'buyout', card: c, par: { target: bt, costCard: other } }).ok) return;
+          if (bt !== undefined && this.handleAction(p.id, { eff: 'buyout', card: c, par: { target: bt } }).ok) return;
         }
         if (act === 'nation') {
           const bt = rv.find(r => this.pl[r].biz.length > 0 || this.pl[r].traps.length > 0);
