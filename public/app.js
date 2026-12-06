@@ -254,23 +254,20 @@
         ], { duration: dur, fill: 'forwards' });
       }
     }
-    // Stop-motion feel: sample the timeline on twos (~12 fps), jitter each step, and re-roll the outline wobble.
+    // Smooth 60 fps motion; only the outline wobbles (re-rolled ~10x a second), like the hand-drawn look.
     const anims = el.getAnimations({ subtree: true });
     anims.forEach(an => an.pause());
     ensureBoil();
-    const STEP = 1000 / 12, t0 = performance.now();
-    let last = -1;
+    const t0 = performance.now();
+    let lastBoil = -1;
     const tick = now => {
-      const t = now - t0, n = Math.floor(t / STEP);
+      const t = now - t0;
       if (t >= dur) { el.remove(); return; }
-      if (n !== last) {
-        last = n;
-        const T = n * STEP;
-        anims.forEach(an => { an.currentTime = T; });
-        const j = (Math.random() - .5);
-        el.style.translate = `${(j * 7).toFixed(1)}px ${((Math.random() - .5) * 7).toFixed(1)}px`;
-        el.style.rotate = `${((Math.random() - .5) * 2.4).toFixed(2)}deg`;
-        const turb = document.getElementById('boilTurb'); if (turb) turb.setAttribute('seed', String(1 + (n % 4)));
+      anims.forEach(an => { an.currentTime = t; });
+      const b = Math.floor(t / 100);
+      if (b !== lastBoil) {
+        lastBoil = b;
+        const turb = document.getElementById('boilTurb'); if (turb) turb.setAttribute('seed', String(1 + (b % 4)));
       }
       requestAnimationFrame(tick);
     };
@@ -280,7 +277,7 @@
   function ensureBoil() {
     if (document.getElementById('boilSvg')) return;
     const d = document.createElement('div');
-    d.innerHTML = '<svg id="boilSvg" width="0" height="0" style="position:absolute"><filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilTurb" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter></svg>';
+    d.innerHTML = '<svg id="boilSvg" width="0" height="0" style="position:absolute"><filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilTurb" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg>';
     document.body.appendChild(d.firstChild);
   }
 
