@@ -40,7 +40,7 @@
         <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
         <div class="card-title-bar">
           <div class="card-name">${c.name}</div>
-          <div class="card-motto">"${aff.motto}"</div>
+          <div class="card-motto">${aff.icon} ${aff.name}</div>
         </div>
       </div>
       <div class="card-body">${c.desc}</div>
