@@ -363,6 +363,23 @@
       $('eventBanner').classList.add('hidden');
     }
 
+    // Helper for visual mini Business / Trap tiles (used on both opponents and my shelf)
+    function shortBizPower(name) {
+      const d = CARDS[name].desc.replace(/^BUSINESS \([^)]+\):\s*/, '');
+      return d.length > 44 ? d.slice(0, 42) + '…' : d;
+    }
+    function renderMiniBizTile(name, struck) {
+      const c = CARDS[name];
+      const min = MINISTRIES[c.ministry];
+      return `<div class="mini-biz${struck ? ' struck' : ''}" style="border-left:6px solid ${min.color}" title="${c.desc}">
+        <img class="mini-biz-thumb" src="${c.art}" alt="${c.name}" />
+        <div class="mini-biz-info">
+          <span class="mini-biz-name">${c.name}</span>
+          <span class="mini-biz-sub">${shortBizPower(name)}</span>
+        </div>
+      </div>`;
+    }
+
     // Opponents
     const oppRow = $('opponentsRow');
     oppRow.innerHTML = '';
@@ -370,22 +387,38 @@
       if (p.idx === state.meIdx) continue;
       const div = document.createElement('div');
       div.className = 'opp-card' + (p.idx === state.cur ? ' active-turn' : '') + (!p.alive ? ' dead' : '') + (p.alive && p.handCount === 1 ? ' crowned' : '');
+
+      const shownBacks = Math.min(p.handCount, 10);
+      const handBacksHtml = Array(shownBacks).fill('<span class="card-back"></span>').join('');
+      const trapBacksHtml = p.trapCount > 0
+        ? `<div class="opp-hand-fan" title="${p.trapCount} hidden face-down Trap(s)">
+             <div class="card-backs">${Array(p.trapCount).fill('<span class="card-back trap-back"></span>').join('')}</div>
+             <span class="hand-count-pill">🪤 ${p.trapCount}</span>
+           </div>`
+        : '';
+
       const bizHtml = [
-        ...Array(p.mega).fill('<span class="biz-chip mega">★ Conglomerate</span>'),
-        ...p.biz.map(b => `<span class="biz-chip${p.struck ? ' struck' : ''}" title="${CARDS[b].desc}">${b}</span>`),
+        ...Array(p.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play/turn • counts as 2 biz</span></div></div>`),
+        ...p.biz.map(b => renderMiniBizTile(b, p.struck)),
       ].join('');
+
       div.innerHTML = `
         <div class="opp-head">
-          <span>${p.isBot ? '🤖' : '🧑'} ${p.name}${p.alive && p.handCount === 1 ? ' 👑' : ''}${!p.alive ? ' 💀' : ''}</span>
-          <span class="stage-pill ${p.cleanout ? 'stage-clean' : 'stage-hoard'}">${p.cleanout ? 'Cleanout' : 'Hoarding'}</span>
+          <span>${p.isBot ? '🤖' : '🧑'} ${p.name}${p.alive && p.handCount === 1 ? ' 👑 CROWNED' : ''}${!p.alive ? ' 💀 ELIMINATED' : ''}</span>
+          <div class="opp-badges">
+            ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
+            ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
+            <span class="stage-pill ${p.cleanout ? 'stage-clean' : 'stage-hoard'}">${p.cleanout ? 'Cleanout' : `Hoarding (${p.biz.length + 2 * p.mega}/${state.cfg.cleanout_biz} biz)`}</span>
+          </div>
         </div>
-        <div class="opp-stats">
-          <span class="stat-chip">🃏 ${p.handCount}</span>
-          <span class="stat-chip">🪤 ${p.trapCount}</span>
-          <span class="stat-chip">⛓ ${p.gulagCount}</span>
-          ${p.hasSetHold ? '<span class="stat-chip">🛡 3-Set</span>' : ''}
+        <div class="opp-visual-row">
+          <div class="opp-hand-fan" title="${p.handCount} cards in hand">
+            <div class="card-backs">${handBacksHtml || '<span style="font-size:.75rem;color:#666">0</span>'}</div>
+            <span class="hand-count-pill${p.alive && p.handCount === 1 ? ' danger' : ''}">${p.handCount} card${p.handCount === 1 ? '' : 's'}</span>
+          </div>
+          ${trapBacksHtml}
+          <div class="opp-biz-row">${bizHtml || '<span style="font-size:.82rem;color:#666;font-style:italic">No businesses yet</span>'}</div>
         </div>
-        <div class="biz-chips">${bizHtml || '<span style="font-size:.72rem;color:#666">No businesses</span>'}</div>
       `;
       oppRow.appendChild(div);
     }
@@ -443,11 +476,11 @@
         guide.innerHTML = `<b>STAGE 1: HOARDING</b> — Build <b>${state.cfg.cleanout_biz} Businesses</b> (${bizCount}/${state.cfg.cleanout_biz}) or wait for <b>${state.cfg.cleanout_crises} Crises</b> (${state.crises}/${state.cfg.cleanout_crises}) to enter Cleanout! &nbsp;|&nbsp; <b>Sets (same Ministry color OR Affiliation shape):</b> 2-Set = Draw 1 + Steal 1 • 3-Set = Shed 3 + rival draws 1 • 4-Set = Instant Cleanout!`;
       }
 
-      // Dedicated Businesses & Traps Shelf
+      // Dedicated Businesses & Traps Shelf (visual mini-cards with art!)
       const bizItems = [
-        ...Array(me.mega).fill('<span class="biz-card-chip mega">★ Conglomerate <span class="sub">(+1 play/turn, counts as 2 biz)</span></span>'),
-        ...me.biz.map(b => `<span class="biz-card-chip${me.struck ? ' struck' : ''}" title="${CARDS[b].desc}">🏢 ${b} <span class="sub">— ${CARDS[b].desc.replace(/^BUSINESS \([^)]+\):\s*/, '')}</span></span>`),
-        ...(me.traps || []).map(t => `<span class="biz-card-chip trap-chip" title="Face-down Trap">🪤 Trap: ${t} <span class="sub">(${CTR_DESC[CARDS[t].ctr]})</span></span>`),
+        ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play/turn • counts as 2 biz</span></div></div>`),
+        ...me.biz.map(b => renderMiniBizTile(b, me.struck)),
+        ...(me.traps || []).map(t => `<div class="mini-biz trap" title="Face-down Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 Trap: ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
       ];
       $('myBoard').innerHTML = bizItems.length
         ? bizItems.join('')
