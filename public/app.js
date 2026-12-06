@@ -179,9 +179,11 @@
     const mine = state && seatIdx === state.meIdx;
     const dx = target.x - seat.x, dy = target.y - seat.y;
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;               // fingers point at the target
-    const L = Math.max(len, 300) + 450;
-    const SC = mine ? 1.7 : 1.15;                                   // your own arm is closer to the camera
+    const px = -uy, py = ux; // perpendicular vector for sweeping curved swoop!
+    const swingSide = mine ? 1 : (seat.x < window.innerWidth / 2 ? -1 : 1);
+    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;
+    const L = Math.max(len, 340) + 460;
+    const SC = mine ? 1.55 : 1.08;
     const el = document.createElement('div');
     el.className = 'grab-hand illustrated-paw';
     const pawUrl = pawUrlForSeat(seatIdx == null ? 0 : seatIdx);
@@ -190,67 +192,72 @@
     const pawImg = el.querySelector('.gh-paw-img');
     getPawCutout(pawUrl, src => { pawImg.src = src; });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
-    el.style.left = (target.x - 105) + 'px';
-    el.style.top = (target.y - 24) + 'px';
+    el.style.left = (target.x - 155) + 'px';
+    el.style.top = (target.y - 45) + 'px';
     layer.appendChild(el);
-    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s * SC})`;
-    const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${-rot + deg}deg) scale(${s})`;
+    // Curved 2D swoop + dynamic wrist twist + 3D height scale (never rigid/linear!)
+    const pose = (along, arc, wristDeg, sx = 1, sy = sx) => {
+      const tx = -ux * L * along + px * arc * swingSide;
+      const ty = -uy * L * along + py * arc * swingSide;
+      return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) rotate(${(rot + wristDeg * swingSide).toFixed(1)}deg) scale(${(sx * SC).toFixed(3)}, ${(sy * SC).toFixed(3)})`;
+    };
+    const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${(-rot + deg).toFixed(1)}deg) scale(${s})`;
     let dur, slap;
     if (kind === 'play') {
-      dur = mine ? 1300 : 1000; slap = 0.46;
+      dur = mine ? 1240 : 980; slap = 0.44;
       flip.style.transform = 'rotateY(180deg)';
       el.animate([
-        { transform: at(1, .9), opacity: 0 },
-        { transform: at(0.3, 1), opacity: 1, offset: .28 },
-        { transform: at(-0.05, 1.12), opacity: 1, offset: .46 },
-        { transform: at(0, 1), opacity: 1, offset: .56 },
-        { transform: at(0.25, 1), opacity: 1, offset: .8 },
-        { transform: at(1, .9), opacity: 0 },
-      ], { duration: dur, easing: 'cubic-bezier(.12,.85,.25,1)', fill: 'forwards' })
+        { transform: pose(1.05, 130, -24, 0.96), opacity: 0, filter: 'drop-shadow(0 34px 28px rgba(0,0,0,0.45))' },
+        { transform: pose(0.36, 95, -14, 1.18), opacity: 1, filter: 'drop-shadow(0 42px 32px rgba(0,0,0,0.42))', offset: .24 },
+        { transform: pose(-0.04, 10, 5, 1.06, 0.92), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .44 },
+        { transform: pose(0.0, 0, 2, 0.98, 1.02), opacity: 1, filter: 'drop-shadow(0 10px 12px rgba(0,0,0,0.6))', offset: .54 },
+        { transform: pose(0.32, -75, 16, 1.12), opacity: 1, filter: 'drop-shadow(0 34px 26px rgba(0,0,0,0.45))', offset: .78 },
+        { transform: pose(1.05, -120, 22, 0.94), opacity: 0, filter: 'drop-shadow(0 28px 24px rgba(0,0,0,0.35))' },
+      ], { duration: dur, easing: 'cubic-bezier(.22,.88,.3,1)', fill: 'forwards' });
       card.animate([
-        { transform: up(0, 6, 1.5), opacity: 1 },
-        { transform: up(0, -3, 1.0), opacity: 1, offset: .46 },
-        { transform: up(0, -3, 1.0), opacity: 1, offset: .56 },
-        { transform: up(0, -3, 1.0), opacity: 0, offset: .62 },
+        { transform: up(-10, 12, 1.55), opacity: 1 },
+        { transform: up(0, -4, 1.02), opacity: 1, offset: .44 },
+        { transform: up(0, -3, 1.0), opacity: 1, offset: .55 },
+        { transform: up(0, -3, 1.0), opacity: 0, offset: .61 },
         { transform: up(0, -3, 1.0), opacity: 0 },
       ], { duration: dur, fill: 'forwards' });
     } else {
       const flipsUp = mine && !!cardName;
-      dur = flipsUp ? 2100 : 1350; slap = flipsUp ? 0.3 : 0.38;
+      dur = flipsUp ? 2050 : 1320; slap = flipsUp ? 0.28 : 0.36;
       el.animate(flipsUp ? [
-        { transform: at(1, .9), opacity: 0 },
-        { transform: at(0.32, 1), opacity: 1, offset: .15 },
-        { transform: at(-0.05, 1.04), opacity: 1, offset: .27 },
-        { transform: at(0, .97), opacity: 1, offset: .36 },
-        { transform: at(0.3, 1.04), opacity: 1, offset: .6 },
-        { transform: at(0.3, 1.04), opacity: 1, offset: .84 },
-        { transform: at(1, .9), opacity: 0 },
+        { transform: pose(1.05, 140, -22, 0.96), opacity: 0, filter: 'drop-shadow(0 36px 28px rgba(0,0,0,0.45))' },
+        { transform: pose(0.34, 92, -12, 1.16), opacity: 1, filter: 'drop-shadow(0 44px 32px rgba(0,0,0,0.4))', offset: .15 },
+        { transform: pose(-0.04, 8, 4, 1.04, 0.93), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .27 },
+        { transform: pose(0.0, 0, 2, 0.97, 1.01), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.62))', offset: .35 },
+        { transform: pose(0.28, -58, 12, 1.22), opacity: 1, filter: 'drop-shadow(0 46px 36px rgba(0,0,0,0.45))', offset: .58 },
+        { transform: pose(0.3, -64, 14, 1.22), opacity: 1, filter: 'drop-shadow(0 46px 36px rgba(0,0,0,0.45))', offset: .84 },
+        { transform: pose(1.05, -110, 22, 0.95), opacity: 0, filter: 'drop-shadow(0 28px 24px rgba(0,0,0,0.35))' },
       ] : [
-        { transform: at(1, .9), opacity: 0 },
-        { transform: at(0.3, 1), opacity: 1, offset: .2 },
-        { transform: at(-0.05, 1.04), opacity: 1, offset: .38 },
-        { transform: at(0, .97), opacity: 1, offset: .48 },
-        { transform: at(0.35, 1), opacity: 1, offset: .75 },
-        { transform: at(1, .9), opacity: 0 },
-      ], { duration: dur, easing: 'cubic-bezier(.12,.85,.25,1)', fill: 'forwards' })
+        { transform: pose(1.05, 115, -20, 0.95), opacity: 0, filter: 'drop-shadow(0 30px 24px rgba(0,0,0,0.45))' },
+        { transform: pose(0.34, 75, -10, 1.14), opacity: 1, filter: 'drop-shadow(0 36px 26px rgba(0,0,0,0.42))', offset: .2 },
+        { transform: pose(-0.04, 6, 4, 1.04, 0.93), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.65))', offset: .36 },
+        { transform: pose(0.0, 0, 2, 0.98), opacity: 1, filter: 'drop-shadow(0 8px 10px rgba(0,0,0,0.62))', offset: .46 },
+        { transform: pose(0.36, -68, 14, 1.12), opacity: 1, filter: 'drop-shadow(0 32px 24px rgba(0,0,0,0.45))', offset: .74 },
+        { transform: pose(1.05, -110, 20, 0.92), opacity: 0, filter: 'drop-shadow(0 24px 20px rgba(0,0,0,0.35))' },
+      ], { duration: dur, easing: 'cubic-bezier(.22,.88,.3,1)', fill: 'forwards' });
       card.animate(flipsUp ? [
         { transform: up(0, 0, 1), opacity: 0 },
         { transform: up(0, 0, 1), opacity: 1, offset: .26 },
-        { transform: up(0, 0, 1), opacity: 1, offset: .36 },
-        { transform: up(46, -8, 2.0), opacity: 1, offset: .62 },
-        { transform: up(46, -8, 2.0), opacity: 1, offset: .86 },
-        { transform: up(190, 4, 1.15), opacity: 0.85, offset: .97 },
-        { transform: up(190, 4, 1.15), opacity: 0 },
+        { transform: up(0, 0, 1), opacity: 1, offset: .35 },
+        { transform: up(42, -9, 1.95), opacity: 1, offset: .6 },
+        { transform: up(42, -9, 1.95), opacity: 1, offset: .85 },
+        { transform: up(190, 6, 1.15), opacity: 0.85, offset: .97 },
+        { transform: up(190, 6, 1.15), opacity: 0 },
       ] : [
         { transform: up(0, 0, 1), opacity: 0 },
-        { transform: up(0, 0, 1), opacity: 1, offset: .38 },
-        { transform: up(0, 8, .85), opacity: 1, offset: .78 },
-        { transform: up(0, 8, .6), opacity: 0 },
+        { transform: up(0, 0, 1), opacity: 1, offset: .36 },
+        { transform: up(0, 10, .88), opacity: 1, offset: .76 },
+        { transform: up(0, 12, .6), opacity: 0 },
       ], { duration: dur, fill: 'forwards' });
       if (flipsUp) {
         flip.animate([
-          { transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)', offset: .6 },
-          { transform: 'rotateY(90deg)', offset: .66 }, { transform: 'rotateY(180deg)', offset: .72 }, { transform: 'rotateY(180deg)' },
+          { transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)', offset: .58 },
+          { transform: 'rotateY(90deg)', offset: .65 }, { transform: 'rotateY(180deg)', offset: .72 }, { transform: 'rotateY(180deg)' },
         ], { duration: dur, fill: 'forwards' });
       }
     }

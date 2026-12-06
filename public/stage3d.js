@@ -184,8 +184,37 @@ function makeCutoutTexture(url, onReady) {
       }
     }
     ctx.putImageData(id, 0, 0);
+    // Auto-trim empty side/top margins when generating 2D overlay cutouts (paws & meCorner) so they render BIG and tight!
+    if (onReady) {
+      let minX = w, maxX = 0, minY = h, maxY = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (d[(y * w + x) * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX > minX && maxY > minY) {
+        const pad = 4;
+        const sx = Math.max(0, minX - pad);
+        const sy = Math.max(0, minY - pad);
+        const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
+        const sh = Math.min(h - sy, maxY - minY + 1 + pad);
+        const trimCv = document.createElement('canvas');
+        trimCv.width = sw; trimCv.height = sh;
+        trimCv.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+        tex.needsUpdate = true;
+        onReady(trimCv.toDataURL('image/png'));
+        return;
+      }
+      tex.needsUpdate = true;
+      onReady(cv.toDataURL('image/png'));
+      return;
+    }
     tex.needsUpdate = true;
-    if (onReady) onReady(cv.toDataURL('image/png'));
   };
   img.src = url;
   return tex;

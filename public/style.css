@@ -1417,29 +1417,30 @@ body {
 
 /* Rich illustrated satirical reaching paws (Oligarch / Commissar / Theocrat / Kleptocrat) */
 .grab-hand.illustrated-paw {
-  width: 210px;
-  height: 290px;
-  transform-origin: 50% 18%;
-  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.55));
+  width: 310px;
+  height: 440px;
+  transform-origin: 50% 16%;
+  filter: drop-shadow(0 24px 24px rgba(0, 0, 0, 0.55));
 }
 .grab-hand.illustrated-paw .gh-paw-img {
   position: relative;
   z-index: 2;
-  width: 210px;
-  height: 290px;
+  width: 310px;
+  height: 440px;
   object-fit: contain;
+  object-position: center bottom;
   pointer-events: none;
 }
 .grab-hand.illustrated-paw .gh-card {
   position: absolute;
-  left: 58px;
-  top: -42px;
+  left: 96px;
+  top: -46px;
   z-index: 1;
-  width: 96px;
-  height: 128px;
+  width: 118px;
+  height: 158px;
 }
 .grab-hand.illustrated-paw .gh-card .gh-img,
 .grab-hand.illustrated-paw .gh-card .gh-back-card {
-  width: 96px;
-  height: 128px;
+  width: 118px;
+  height: 158px;
 }
