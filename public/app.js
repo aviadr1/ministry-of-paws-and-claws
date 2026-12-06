@@ -358,7 +358,36 @@
     explodeTimer = setTimeout(() => el.classList.add('hidden'), 1850);
   }
 
-  function processAnimEvents() {
+  // ---- Your own draw: the new card flips up big beside the deck for a moment, then drops into your hand ----
+  function newCardsSince(prev, cur) {
+    const left = (prev || []).slice();
+    const added = [];
+    (cur || []).forEach(c => { const i = left.indexOf(c); if (i >= 0) left.splice(i, 1); else added.push(c); });
+    return added;
+  }
+  function revealDraw(cards) {
+    if (!cards.length) return;
+    const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : { deck: { x: window.innerWidth * 0.4, y: window.innerHeight * 0.45 } };
+    const wrap = document.createElement('div');
+    wrap.className = 'draw-reveal';
+    cards.slice(0, 3).forEach((c, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'dr-card';
+      slot.style.setProperty('--i', i);
+      slot.appendChild(renderCardEl(c, { slot: 'inspect' }));
+      wrap.appendChild(slot);
+    });
+    const label = document.createElement('div');
+    label.className = 'dr-label';
+    label.textContent = cards.length > 1 ? `YOU DREW ${cards.length} CARDS` : 'YOU DREW';
+    wrap.appendChild(label);
+    wrap.style.setProperty('--sx', pts.deck.x + 'px');
+    wrap.style.setProperty('--sy', pts.deck.y + 'px');
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 2100);
+  }
+
+  function processAnimEvents(prevHand) {
     if (!state || !state.animEvents) return;
     const evs = state.animEvents;
     if (lastAnimSeq === null) {
@@ -383,6 +412,10 @@
           if (stage3d) stage3d.showEmote(ev.playerIdx, ev.emote);
           sfx.whoosh();
         } else if (ev.type === 'draw') {
+          if (ev.playerIdx === state.meIdx && prevHand) {
+            const mine = newCardsSince(prevHand, (state.players[state.meIdx] && state.players[state.meIdx].hand) || []);
+            setTimeout(() => revealDraw(mine), 520);
+          }
           sfx.whoosh();
           const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : null;
           const seatPt = stage3d && stage3d.seatScreen ? stage3d.seatScreen(ev.playerIdx) : centerOf(seatEl);
@@ -1475,9 +1508,10 @@
           if (seenBuildId && seenBuildId !== next.buildId) { location.reload(); return; }
           seenBuildId = next.buildId;
         }
+        const prevHand = state && state.meIdx >= 0 && state.players[state.meIdx] ? (state.players[state.meIdx].hand || []).slice() : null;
         state = next;
         render();
-        processAnimEvents();
+        processAnimEvents(prevHand);
       } catch (e) { console.error(e); }
     };
     es.onerror = () => {
