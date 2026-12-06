@@ -986,3 +986,22 @@ body {
 .gh-card { position: absolute; left: 40px; top: -34px; width: 80px; height: 106px; display: flex; align-items: center; justify-content: center; transform: rotate(-4deg); }
 .gh-card .gh-img { width: 80px; height: 106px; object-fit: cover; border-radius: 8px; border: 3px solid #1a1208; background: #fff; }
 .gh-back-card { width: 80px; height: 106px; border-radius: 8px; border: 3px solid #1a1208; background: #b3202a; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+
+.grab-hand .cuff { fill: var(--cuff, #d92b2b); }
+.grab-hand .skin { fill: var(--skin, #ffb347); }
+
+/* ---- Comic slams ---- */
+.slam { position: fixed; z-index: 90; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; opacity: 0; }
+.slam.show { animation: slamIn var(--slam-dur, 1.4s) cubic-bezier(.2,1.4,.4,1) forwards; }
+.slam-text { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; text-transform: uppercase; line-height: .95; -webkit-text-stroke: 6px #1a1208; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.5); }
+.slam-nope .slam-text { font-size: 9.5rem; color: #fff; text-shadow: 0 0 0 #d12a2a, 0 10px 0 #1a1208; -webkit-text-stroke: 14px #d12a2a; transform: rotate(-4deg); }
+.slam-sub { margin-top: 6px; display: inline-block; background: #1a1208; color: #ffd15c; font-weight: 900; padding: 4px 16px; border-radius: 6px; font-size: 1.2rem; text-transform: uppercase; }
+.slam-out { --slam-dur: 2.3s; top: 22%; }
+.slam-out .slam-text { font-size: 5.5rem; color: #ffc928; }
+.slam-skull { font-size: 12rem; line-height: 1; filter: drop-shadow(0 12px 0 rgba(0,0,0,.5)) contrast(1.4) brightness(.2); }
+.slam-fire { position: fixed; left: 0; right: 0; bottom: 0; height: 40vh; z-index: -1;
+  background: radial-gradient(ellipse at 20% 100%, #ffb21e 0 22%, transparent 60%), radial-gradient(ellipse at 55% 100%, #ff7a18 0 26%, transparent 62%), radial-gradient(ellipse at 85% 100%, #ffb21e 0 20%, transparent 58%);
+  animation: fireFlick .35s infinite alternate; }
+@keyframes fireFlick { from { transform: scaleY(1); filter: brightness(1); } to { transform: scaleY(1.12); filter: brightness(1.2); } }
+@keyframes slamIn { 0% { opacity: 0; transform: scale(3) rotate(-8deg); } 14% { opacity: 1; transform: scale(1) rotate(0); } 80% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.1); } }
+@media (max-width: 800px) { .slam-nope .slam-text { font-size: 6rem; } .slam-skull { font-size: 7rem; } .slam-out .slam-text { font-size: 3rem; } }

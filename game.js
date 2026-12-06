@@ -499,6 +499,7 @@ class CardGame {
       this.discard.push(...p.biz, ...p.gulag, ...p.traps);
       p.biz = []; p.gulag = []; p.traps = [];
       this.addLog(`${p.name} has been ELIMINATED!`, 'danger');
+      this.pushAnim('out', i, []);
     }
     const al = this.aliveIndices();
     if (al.length === 1 && this.winner === null) {

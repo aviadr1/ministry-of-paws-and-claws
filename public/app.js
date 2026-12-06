@@ -134,19 +134,20 @@
 
   // ---- Cartoon hand that reaches onto the table: draws from the deck, slaps cards on the discard pile ----
   const HAND_SVG_BACK = `<svg class="gh-back" viewBox="0 0 160 240" width="160" height="240">
-    <path d="M22 240 L38 150 Q80 128 122 150 L138 240 Z" fill="#d92b2b" stroke="#2a0d0d" stroke-width="6" stroke-linejoin="round"/>
+    <path class="cuff" d="M22 240 L38 150 Q80 128 122 150 L138 240 Z" fill="#d92b2b" stroke="#2a0d0d" stroke-width="6" stroke-linejoin="round"/>
     <path d="M52 232 L60 168" stroke="#ff7a6e" stroke-width="7" stroke-linecap="round" opacity=".8"/>
-    <rect x="30" y="86" width="100" height="84" rx="38" fill="#ffb347" stroke="#2a1608" stroke-width="6"/>
+    <rect class="skin" x="30" y="86" width="100" height="84" rx="38" fill="#ffb347" stroke="#2a1608" stroke-width="6"/>
     <path d="M44 150 Q80 166 116 150" fill="none" stroke="#ff8a1f" stroke-width="7" stroke-linecap="round"/></svg>`;
   const HAND_SVG_FRONT = `<svg class="gh-front" viewBox="0 0 160 240" width="160" height="240">
-    <g fill="#ffb347" stroke="#2a1608" stroke-width="6" stroke-linejoin="round">
+    <g class="skin" fill="#ffb347" stroke="#2a1608" stroke-width="6" stroke-linejoin="round">
       <rect x="32" y="22" width="24" height="76" rx="12"/><rect x="58" y="8" width="24" height="90" rx="12"/>
       <rect x="84" y="14" width="24" height="84" rx="12"/><rect x="108" y="32" width="22" height="66" rx="11"/>
       <path d="M32 112 Q6 98 14 74 Q22 62 34 76 L44 100 Z"/></g>
     <path d="M70 26 L70 70 M96 30 L96 70" stroke="#ff8a1f" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>`;
 
   // kind: 'draw' (grab from the deck, bring a card back) or 'play' (bring a face-up card, slap it on the pile)
-  function reachHand({ kind, seat, target, cardName, onSlap }) {
+  const HAND_COLORS = [['#ffffff', '#ff8a1f'], ['#ffb347', '#d92b2b'], ['#e8f4ff', '#3b82f6'], ['#fff2c2', '#2f9e5b'], ['#ffe0ee', '#b83280'], ['#f1e4ff', '#7c3aed']];
+  function reachHand({ kind, seat, seatIdx, target, cardName, onSlap }) {
     const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return; }
     const dx = target.x - seat.x, dy = target.y - seat.y;
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -154,6 +155,8 @@
     const L = Math.min(520, len + 260);
     const el = document.createElement('div');
     el.className = 'grab-hand';
+    const pal = HAND_COLORS[(seatIdx == null ? 0 : seatIdx) % HAND_COLORS.length];
+    el.style.setProperty('--skin', pal[0]); el.style.setProperty('--cuff', pal[1]);
     el.innerHTML = `${HAND_SVG_BACK}<div class="gh-card"></div>${HAND_SVG_FRONT}`;
     const slot = el.querySelector('.gh-card');
     if (kind === 'play' && cardName && cardName !== '__TRAP__') slot.innerHTML = CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true });
@@ -161,7 +164,7 @@
     el.style.left = (target.x - 80) + 'px';
     el.style.top = target.y + 'px';
     layer.appendChild(el);
-    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s})`;
+    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s * 1.3})`;
     if (kind === 'draw') slot.style.opacity = '0';
     const anim = el.animate([
       { transform: at(1, .9), opacity: 0 },
@@ -259,6 +262,19 @@
     db.classList.add('shaking');
   }
 
+  // ---- Big comic slams: NOPE! on a counter, skull + flames when a player is out ----
+  function showSlam(kind, text, sub) {
+    let el = $('slam');
+    if (!el) { el = document.createElement('div'); el.id = 'slam'; document.body.appendChild(el); }
+    el.className = 'slam slam-' + kind;
+    el.innerHTML = `${kind === 'out' ? '<div class="slam-skull">💀</div>' : ''}<div class="slam-text"></div>${sub ? '<div class="slam-sub"></div>' : ''}${kind === 'out' ? '<div class="slam-fire"></div>' : ''}`;
+    el.querySelector('.slam-text').textContent = text;
+    if (sub) el.querySelector('.slam-sub').textContent = sub;
+    void el.offsetWidth; el.classList.add('show');
+    clearTimeout(showSlam.t);
+    showSlam.t = setTimeout(() => el.classList.remove('show'), kind === 'out' ? 2300 : 1400);
+  }
+
   // ---- "NAME PLAYED CARD" ribbon (Exploding Kittens style): every play is announced in plain words ----
   let ribbonTimer = null;
   function showPlayRibbon(who, cardName) {
@@ -320,9 +336,12 @@
           const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : null;
           const seatPt = stage3d && stage3d.seatScreen ? stage3d.seatScreen(ev.playerIdx) : centerOf(seatEl);
           reachHand({
-            kind: 'draw', seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
+            kind: 'draw', seatIdx: ev.playerIdx, seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
             onSlap: () => { shakeDeck(); if (seatEl) { seatEl.classList.remove('hand-pop'); void seatEl.offsetWidth; seatEl.classList.add('hand-pop'); } },
           });
+        } else if (ev.type === 'out') {
+          sfx.crisis();
+          showSlam('out', `${pName} IS OUT!!`, 'No cards left');
         } else if (ev.type === 'crisis') {
           shakeDeck();
           sfx.crisis();
@@ -354,7 +373,7 @@
           });
         } else if (ev.type === 'play') {
           const cards = ev.cards || [];
-          showPlayRibbon(pName, cards[0]);
+          if (ev.kind === 'counter') showSlam('nope', 'NOPE!', `${pName} countered with ${cards[0]}`); else showPlayRibbon(pName, cards[0]);
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
           if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
             const targetEl = playerSeatEl(ev.targetIdx);
@@ -365,7 +384,7 @@
             const pts = stage3d.tablePoints();
             sfx.whoosh();
             reachHand({
-              kind: 'play', seat: stage3d.seatScreen(ev.playerIdx), target: pts.pile, cardName: cards[0],
+              kind: 'play', seatIdx: ev.playerIdx, seat: stage3d.seatScreen(ev.playerIdx), target: pts.pile, cardName: cards[0],
               onSlap: pos => { sfx.slap(); spawnImpact(pos.x, pos.y); },
             });
           }
