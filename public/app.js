@@ -434,6 +434,34 @@
       $('discardSlot').textContent = 'Empty';
     }
 
+    // Cards played on the Felt Table (who played what!)
+    const tcEl = $('tableCards');
+    tcEl.innerHTML = '';
+    const tPlays = state.tablePlays || [];
+    if (!tPlays.length) {
+      tcEl.innerHTML = '<div class="reg-empty">Table is clear — play a card or Set to toss it onto the felt!</div>';
+    } else {
+      tPlays.forEach((tp, idx) => {
+        const item = document.createElement('div');
+        item.className = 'table-play-item' + (idx === 0 ? ' newest' : '');
+        const thumbs = tp.cards.map(cn => {
+          if (cn === '__TRAP__') return '<div class="table-play-card trap-slot" title="Face-down Trap">🪤</div>';
+          if (cn.startsWith('CRISIS:')) {
+            const cr = CRISES[cn.split(':')[1]];
+            return cr ? `<img class="table-play-card" src="${cr.art}" alt="${cr.name}" title="${cr.name}: ${cr.desc}" />` : '';
+          }
+          const c = CARDS[cn];
+          return c ? `<img class="table-play-card" src="${c.art}" alt="${c.name}" title="${c.name}: ${c.desc}" />` : '';
+        }).join('');
+        item.innerHTML = `
+          <div class="table-play-who">${tp.isBot ? '🤖' : '🧑'} ${tp.playerName}</div>
+          <div class="table-play-thumbs">${thumbs}</div>
+          <div class="table-play-label">${tp.label}</div>
+        `;
+        tcEl.appendChild(item);
+      });
+    }
+
     // Active Regulations
     const regsRow = $('regsRow');
     regsRow.innerHTML = '';

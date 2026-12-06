@@ -61,22 +61,31 @@
     <!-- Opponents Row -->
     <section id="opponentsRow" class="opponents-row"></section>
 
-    <!-- Center Board: Deck + Discard Pile + Policy Board + Log -->
-    <section class="center-board">
-      <div class="table-pile">
+    <!-- Center Felt Table: Deck + Played Cards on Table + Regulations + Log -->
+    <section class="felt-table">
+      <div class="table-left">
         <div class="deck-box">
           <div class="deck-label">DOSSIER DECK</div>
           <div id="deckCount" class="deck-num">0</div>
           <div id="crisisMeter" class="crisis-meter">Crises: 0 / 5</div>
         </div>
         <div id="discardBox" class="discard-box" title="Discard pile (top card)">
-          <div class="deck-label">DISCARD PILE (<span id="discardCount">0</span>)</div>
+          <div class="deck-label">DISCARD (<span id="discardCount">0</span>)</div>
           <div id="discardSlot" class="discard-slot">Empty</div>
         </div>
       </div>
 
-      <div class="policy-board">
-        <div class="board-title">ACTIVE REGULATIONS <span class="hint">(Table-wide conditional rules, max 2)</span></div>
+      <div class="table-center">
+        <div class="table-section-head">
+          <span>ON THE TABLE — RECENT PLAYS</span>
+          <span class="hint">Newest on the left</span>
+        </div>
+        <div id="tableCards" class="table-cards"></div>
+
+        <div class="table-section-head" style="margin-top:10px">
+          <span>ACTIVE REGULATIONS</span>
+          <span class="hint">Table-wide rules (max 2)</span>
+        </div>
         <div id="regsRow" class="regs-row"></div>
       </div>
 

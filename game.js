@@ -89,7 +89,20 @@ class CardGame {
     this.how = null;
     this.pending = null; // { actorIdx, card, eff, par, free, victimsQueue, currentVictim, options }
     this.lastEvent = null; // banner for crises/wins
+    this.tablePlays = []; // [{ playerName, isBot, cards, label, kind, ts }]
     this.log = [];
+  }
+
+  recordPlay(player, cards, label, kind = 'play') {
+    this.tablePlays.unshift({
+      playerName: player ? player.name : 'DECK',
+      isBot: player ? player.isBot : false,
+      cards: (cards || []).filter(Boolean),
+      label,
+      kind,
+      ts: Date.now(),
+    });
+    if (this.tablePlays.length > 5) this.tablePlays.length = 5;
   }
 
   addLog(msg, kind = 'info') {
@@ -376,6 +389,7 @@ class CardGame {
       this.lastEvent = { kind: 'crisis', id: kind, title: info.name, desc: info.desc };
       this.addLog(`CRISIS: Economic Boom! Everyone drew 1 card.`, 'crisis');
     }
+    this.recordPlay(p, [`CRISIS:${kind}`], `CRISIS: ${info.name}`, 'crisis');
     return reinsert;
   }
 
@@ -531,6 +545,7 @@ class CardGame {
       this.exile.push(b1, b2);
       p.mega += 1;
       this.playsLeft -= 1;
+      this.recordPlay(p, [b1, b2], 'Merged → Conglomerate', 'good');
       this.addLog(`${p.name} merged ${b1} + ${b2} into a CONGLOMERATE (+1 play/turn)!`, 'good');
       this.checkCleanout(i);
       this.emit();
@@ -562,6 +577,7 @@ class CardGame {
       this.lastCard = cards[0];
       this.lastTag = CARDS[cards[0]].tag;
       const label = sameMin ? `Ministry of ${CARDS[cards[0]].ministry}` : CARDS[cards[0]].affil;
+      this.recordPlay(p, cards, `${cards.length}-Set (${label})`, 'set');
       this.addLog(`${p.name} played a ${cards.length}-of-a-kind SET (${label})!`, 'good');
 
       const vq = this.victims('meld', par);
@@ -595,6 +611,7 @@ class CardGame {
       removeOne(p.hand, card);
       p.traps.push(card);
       this.playsLeft -= 1;
+      this.recordPlay(p, ['__TRAP__'], 'Set Face-Down Trap', 'trap');
       this.addLog(`${p.name} set a face-down Trap.`, 'info');
       this.emit(); this.scheduleBotIfNeeded();
       return { ok: true };
@@ -611,6 +628,7 @@ class CardGame {
       }
       if (free) this.freeUsed += 1; else this.playsLeft -= 1;
       this.lastCard = card; this.lastTag = spec.tag;
+      this.recordPlay(p, [card], 'Enacted Regulation', 'reg');
       this.addLog(`${p.name} enacted REGULATION: ${card}!`, 'reg');
       if (spec.power === 'reg_antitrust') {
         const cap = Math.max(1, (this.cfg.biz_max || 99) - 1);
@@ -642,6 +660,7 @@ class CardGame {
       p.biz.push(card);
       if (free) this.freeUsed += 1; else this.playsLeft -= 1;
       this.lastCard = card; this.lastTag = spec.tag;
+      this.recordPlay(p, [card], `Founded Business${free ? ' ⚡' : ''}`, 'good');
       this.addLog(`${p.name} founded ${card}${free ? ' (FREE COMBO!)' : ''}!`, 'good');
       if (this.regPowers().includes('reg_censor')) {
         this.addLog(`Censorship triggers: ${p.name} draws +1 card.`, 'reg');
@@ -663,6 +682,8 @@ class CardGame {
 
     if (free) this.freeUsed += 1; else this.playsLeft -= 1;
     this.lastCard = card; this.lastTag = spec.tag;
+    const tName = par.target !== undefined && this.pl[par.target] ? ` → ${this.pl[par.target].name}` : '';
+    this.recordPlay(p, [card], `${eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play');
     this.addLog(`${p.name} played ${card}${free ? ' (FREE COMBO!)' : ''}!`, 'info');
 
     const vq = this.victims(eff, par);
@@ -748,9 +769,11 @@ class CardGame {
 
     if (choice.kind === 'cancel') {
       this.pending.cancelled = true;
+      this.recordPlay(pv, [choice.card], `COUNTERED ${this.pending.card}!`, 'counter');
       this.addLog(`${pv.name} COUNTERED with ${choice.card}${choice.src === 'trap' ? ' (TRAP!)' : ''}!`, 'good');
     } else if (choice.kind === 'redir') {
       this.pending.par.target = choice.newTarget;
+      this.recordPlay(pv, [choice.card], `REDIRECTED → ${this.pl[choice.newTarget].name}`, 'counter');
       this.addLog(`${pv.name} REDIRECTED ${this.pending.card} to ${this.pl[choice.newTarget].name} using ${choice.card}!`, 'good');
     }
   }
@@ -1052,6 +1075,7 @@ class CardGame {
       winner: this.winner,
       how: this.how,
       lastEvent: this.lastEvent,
+      tablePlays: this.tablePlays,
       log: this.log.slice(0, 25),
       pendingDefense: (this.pending && this.pending.current && this.pl[this.pending.current.vIdx].id === pid) ? {
         actorName: this.pl[this.pending.actorIdx].name,
