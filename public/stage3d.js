@@ -485,6 +485,7 @@ class Stage3D {
 
   updateFan(av, count) {
     if (av.isMe || av.lastHandCount === count) return;
+    if (av.lastHandCount >= 0) av.fanPop = 0.45;
     av.lastHandCount = count;
     while (av.fanGroup.children.length) av.fanGroup.remove(av.fanGroup.children[0]);
     const n = Math.min(count, 9);
@@ -767,6 +768,16 @@ class Stage3D {
       av.standee.scale.set(2 - squash, squash, 1);
       av.standee.rotation.y = Math.sin(t * (isCur ? 2.6 : 1.1) + av.idx * 1.3) * (isCur ? 0.22 : 0.12);
       av.standee.rotation.z = Math.sin(t * (isCur ? 3.8 : 1.4) + av.idx) * (isCur ? 0.05 : 0.02);
+
+      // Lively opponent 3D card fan breathing, active-turn lift, and draw/play pop!
+      if (av.fanGroup) {
+        if (av.fanPop > 0) av.fanPop = Math.max(0, av.fanPop - dt);
+        const popScale = 1 + Math.sin((av.fanPop || 0) * Math.PI * 2.2) * 0.18;
+        const activeLift = isCur ? 0.14 : 0;
+        av.fanGroup.position.y = 0.38 + activeLift + Math.sin(t * (isCur ? 4.2 : 1.9) + av.idx) * 0.035;
+        av.fanGroup.rotation.z = Math.sin(t * (isCur ? 3.1 : 1.3) + av.idx * 0.9) * (isCur ? 0.07 : 0.025);
+        av.fanGroup.scale.setScalar((isCur ? 1.08 : 1.0) * popScale);
+      }
 
       if (av.lunge > 0) {
         av.lunge = Math.max(0, av.lunge - dt);

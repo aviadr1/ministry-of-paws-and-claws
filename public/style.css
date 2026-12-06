@@ -220,37 +220,56 @@ body {
 .dock-bar .avatar-3d.me-3d { width: 64px; height: 64px; margin: -14px 4px -8px -4px; }
 .dock-bar .avatar-3d.me-3d .avatar-3d-inner { width: 60px; height: 60px; border-radius: 14px; border-width: 3px; box-shadow: 0 4px 0 #8a6400; }
 
-/* Fanned Exploding-Kittens-style Interactive Hand */
+/* Fanned Exploding-Kittens-style Interactive Hand (curved arc, neighbor-parting, drag-to-play, deal-in!) */
 .hand-fan-row {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: 14px 12px 2px;
+  padding: 26px 24px 6px;
   overflow-x: auto;
   overflow-y: visible;
-  min-height: 295px;
+  min-height: 305px;
 }
 #myHand.hand-fan-row .card {
   width: 215px; min-width: 215px; max-width: 215px; flex-shrink: 0;
-  margin-left: -34px;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s, margin 0.16s;
+  margin-left: -42px;
+  transform-origin: bottom center;
+  transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1.18, 0.36, 1), box-shadow 0.2s, margin 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  touch-action: none;
 }
 .hand-fan-row .card:first-child { margin-left: 0; }
 .hand-fan-row .card:hover {
-  transform: translateY(-34px) rotate(0deg) scale(1.12) !important;
-  margin-right: 26px;
-  z-index: 30 !important;
-  box-shadow: 0 18px 28px rgba(0, 0, 0, 0.85);
+  transform: translateY(-54px) rotate(0deg) scale(1.15) !important;
+  margin-left: -10px !important;
+  margin-right: 32px !important;
+  z-index: 35 !important;
+  box-shadow: 0 22px 34px rgba(0, 0, 0, 0.85), 0 0 0 3px rgba(255, 230, 110, 0.75);
 }
 .hand-fan-row .card.selected {
-  transform: translateY(-38px) rotate(0deg) scale(1.12) !important;
-  margin-right: 26px;
-  z-index: 32 !important;
+  transform: translateY(-48px) rotate(0deg) scale(1.13) !important;
+  margin-left: -12px !important;
+  margin-right: 28px !important;
+  z-index: 36 !important;
   outline: 5px solid #ffd15c;
-  box-shadow: 0 20px 30px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 22px 34px rgba(0, 0, 0, 0.9);
+}
+.hand-fan-row .card.dragging {
+  transition: none !important;
+  z-index: 95 !important;
+  cursor: grabbing !important;
+  box-shadow: 0 32px 54px rgba(0, 0, 0, 0.75), 0 0 0 4px #ffe047 !important;
+}
+.hand-fan-row .card.card-dealt {
+  animation: ekCardDealIn 0.42s cubic-bezier(0.18, 1.15, 0.32, 1) both;
+}
+@keyframes ekCardDealIn {
+  0%   { opacity: 0; transform: translateY(130px) rotate(calc(var(--fan-rot, 0deg) * 1.8)) scale(0.7); }
+  100% { opacity: 1; transform: translateY(var(--fan-y, 0px)) rotate(var(--fan-rot, 0deg)) scale(1); }
 }
 .hand-fan-row .card.pick-card {
-  transform: translateY(-20px) rotate(0deg) !important;
+  transform: translateY(-28px) rotate(0deg) !important;
   z-index: 25 !important;
 }
 

@@ -132,54 +132,94 @@
     anim.onfinish = () => hand.remove();
   }
 
-  // ---- Cartoon hand that reaches onto the table: draws from the deck, slaps cards on the discard pile ----
-  const HAND_SVG_BACK = `<svg class="gh-back" viewBox="0 0 160 240" width="160" height="240">
-    <path class="cuff" d="M22 240 L38 150 Q80 128 122 150 L138 240 Z" fill="#d92b2b" stroke="#2a0d0d" stroke-width="6" stroke-linejoin="round"/>
-    <path d="M52 232 L60 168" stroke="#ff7a6e" stroke-width="7" stroke-linecap="round" opacity=".8"/>
-    <rect class="skin" x="30" y="86" width="100" height="84" rx="38" fill="#ffb347" stroke="#2a1608" stroke-width="6"/>
-    <path d="M44 150 Q80 166 116 150" fill="none" stroke="#ff8a1f" stroke-width="7" stroke-linecap="round"/></svg>`;
-  const HAND_SVG_FRONT = `<svg class="gh-front" viewBox="0 0 160 240" width="160" height="240">
-    <g class="skin" fill="#ffb347" stroke="#2a1608" stroke-width="6" stroke-linejoin="round">
-      <rect x="32" y="22" width="24" height="76" rx="12"/><rect x="58" y="8" width="24" height="90" rx="12"/>
-      <rect x="84" y="14" width="24" height="84" rx="12"/><rect x="108" y="32" width="22" height="66" rx="11"/>
-      <path d="M32 112 Q6 98 14 74 Q22 62 34 76 L44 100 Z"/></g>
-    <path d="M70 26 L70 70 M96 30 L96 70" stroke="#ff8a1f" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>`;
+  // ---- Late-Stage Capitalism / Late-Stage Communism Satire Cat/Dog Paws reaching onto the table ----
+  // Even seats: Oligarch CEO pinstripe suit + starched cuff + gold Rolex + signet ring
+  // Odd seats:  Politburo Commissar greatcoat + gold braid + red star button + red ink smudges
+  function makePawSVG(isCommissar, side) {
+    if (side === 'back') {
+      const sleeve = isCommissar
+        ? `<path class="cuff" d="M22 248 L36 144 Q80 128 124 144 L138 248 Z" fill="var(--cuff)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
+           <path d="M35 162 Q80 148 125 162" fill="none" stroke="#ffd15c" stroke-width="8"/>
+           <path d="M33 176 Q80 162 127 176" fill="none" stroke="#ffd15c" stroke-width="4"/>
+           <circle cx="106" cy="198" r="11" fill="#d92b2b" stroke="#14110f" stroke-width="4"/>
+           <text x="106" y="203" text-anchor="middle" font-size="13" fill="#ffd15c" font-weight="900">★</text>`
+        : `<path class="cuff" d="M20 248 L36 154 Q80 138 124 154 L140 248 Z" fill="var(--cuff)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
+           <path d="M46 154 L40 246 M68 148 L66 246 M92 148 L94 246 M114 154 L120 246" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
+           <path d="M34 156 Q80 140 126 156 L122 134 Q80 120 38 134 Z" fill="#fffdf7" stroke="#14110f" stroke-width="6" stroke-linejoin="round"/>
+           <rect x="38" y="132" width="84" height="16" rx="5" fill="#ffd15c" stroke="#14110f" stroke-width="4.5"/>
+           <circle cx="80" cy="140" r="9" fill="#14110f" stroke="#ffd15c" stroke-width="3"/>
+           <circle cx="114" cy="146" r="6" fill="#ffd15c" stroke="#14110f" stroke-width="3"/>`;
+      return `<svg class="gh-back" viewBox="0 0 160 250" width="160" height="250">
+        ${sleeve}
+        <path class="skin" d="M34 136 C28 106 36 82 80 82 C124 82 132 106 126 136 Z" fill="var(--skin)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M52 106 Q62 114 54 124 M108 106 Q98 114 106 124" stroke="var(--fur)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </svg>`;
+    }
+    const bling = isCommissar
+      ? `<circle cx="94" cy="54" r="7" fill="rgba(217,43,43,0.45)"/><circle cx="64" cy="48" r="5" fill="rgba(217,43,43,0.38)"/>`
+      : `<rect x="86" y="46" width="24" height="11" rx="4" fill="#ffd15c" stroke="#14110f" stroke-width="3.5"/>
+         <circle cx="98" cy="51.5" r="5.5" fill="#2ecc71" stroke="#14110f" stroke-width="2.5"/>`;
+    return `<svg class="gh-front" viewBox="0 0 160 250" width="160" height="250">
+      <g class="skin" fill="var(--skin)" stroke="#14110f" stroke-width="6.5" stroke-linejoin="round">
+        <path d="M30 88 C22 52 38 30 52 34 C62 36 62 60 60 88 Z"/>
+        <path d="M56 84 C52 40 66 16 80 18 C94 18 96 44 92 84 Z"/>
+        <path d="M86 86 C86 42 102 22 116 28 C128 34 124 62 114 88 Z"/>
+        <path d="M112 96 C122 64 138 56 144 68 C150 80 138 106 124 114 Z"/>
+        <path d="M34 118 Q10 102 16 78 Q24 64 38 80 L48 104 Z"/>
+      </g>
+      <path d="M44 33 L42 22 M79 18 L80 6 M112 28 L118 18 M142 66 L151 60" stroke="#fffdf7" stroke-width="5" stroke-linecap="round"/>
+      <path d="M44 33 L42 22 M79 18 L80 6 M112 28 L118 18 M142 66 L151 60" stroke="#14110f" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M68 48 Q78 52 84 48 M42 62 Q48 66 54 62" stroke="var(--fur)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      ${bling}
+    </svg>`;
+  }
 
   // kind: 'draw' (grab from the deck, bring a card back) or 'play' (bring a face-up card, slap it on the pile)
-  const HAND_COLORS = [['#ffffff', '#ff8a1f'], ['#ffb347', '#d92b2b'], ['#e8f4ff', '#3b82f6'], ['#fff2c2', '#2f9e5b'], ['#ffe0ee', '#b83280'], ['#f1e4ff', '#7c3aed']];
+  const HAND_PALETTES = [
+    ['#f5a44c', '#262b36', '#b85a14'], // Orange tabby CEO (charcoal pinstripe)
+    ['#f2ebe1', '#7d1b22', '#9c8f7d'], // White cat Commissar (crimson greatcoat)
+    ['#d49b63', '#1f3a52', '#8c5a2b'], // Pug Oligarch (navy Wall St suit)
+    ['#c9cdd4', '#495434', '#707782'], // Grey cat Bureaucrat (olive drab coat)
+    ['#e8b4c4', '#3b2454', '#b06d84'], // Sphynx Mogul (royal plum blazer)
+    ['#f4d06f', '#6b2020', '#b58822'], // Golden Retriever Apparatchik (red coat)
+  ];
   function reachHand({ kind, seat, seatIdx, target, cardName, onSlap }) {
     const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return; }
     const dx = target.x - seat.x, dy = target.y - seat.y;
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;           // finger direction -> towards the target
-    const L = Math.min(520, len + 260);
+    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;
+    const L = Math.min(540, len + 260);
     const el = document.createElement('div');
     el.className = 'grab-hand';
-    const pal = HAND_COLORS[(seatIdx == null ? 0 : seatIdx) % HAND_COLORS.length];
-    el.style.setProperty('--skin', pal[0]); el.style.setProperty('--cuff', pal[1]);
-    el.innerHTML = `${HAND_SVG_BACK}<div class="gh-card"></div>${HAND_SVG_FRONT}`;
+    const sIdx = seatIdx == null ? 0 : seatIdx;
+    const pal = HAND_PALETTES[sIdx % HAND_PALETTES.length];
+    const isCommissar = sIdx % 2 === 1;
+    el.style.setProperty('--skin', pal[0]);
+    el.style.setProperty('--cuff', pal[1]);
+    el.style.setProperty('--fur', pal[2]);
+    el.innerHTML = `${makePawSVG(isCommissar, 'back')}<div class="gh-card"></div>${makePawSVG(isCommissar, 'front')}`;
     const slot = el.querySelector('.gh-card');
     if (kind === 'play' && cardName && cardName !== '__TRAP__') slot.innerHTML = CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true });
     else if (kind === 'play') slot.innerHTML = '<div class="gh-back-card">🪤</div>';
     el.style.left = (target.x - 80) + 'px';
     el.style.top = target.y + 'px';
     layer.appendChild(el);
-    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s * 1.3})`;
+    const at = (k, sx = 1, sy = sx) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${sx * 1.32}, ${sy * 1.32})`;
     if (kind === 'draw') slot.style.opacity = '0';
     const anim = el.animate([
-      { transform: at(1, .9), opacity: 0 },
-      { transform: at(0.55, 1), opacity: 1, offset: 0.14 },
-      { transform: at(0.02, 1.08), opacity: 1, offset: 0.4 },     // reach and grab / slap
-      { transform: at(0, .96), opacity: 1, offset: 0.52 },
-      { transform: at(0.5, 1), opacity: 1, offset: 0.82 },        // pull back
-      { transform: at(1, .9), opacity: 0 },
-    ], { duration: kind === 'draw' ? 1150 : 1000, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
-    // the card changes hands at the grab / slap moment
+      { transform: at(1, 0.88), opacity: 0 },
+      { transform: at(0.5, 1.02), opacity: 1, offset: 0.14 },
+      { transform: at(0.02, 1.12, 1.08), opacity: 1, offset: 0.38 },
+      { transform: at(-0.02, 1.18, 0.88), opacity: 1, offset: 0.48 },
+      { transform: at(0.04, 0.98, 1.04), opacity: 1, offset: 0.58 },
+      { transform: at(0.55, 1.0), opacity: 1, offset: 0.84 },
+      { transform: at(1, 0.88), opacity: 0 },
+    ], { duration: kind === 'draw' ? 1120 : 960, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'forwards' });
     setTimeout(() => {
       if (kind === 'draw') { slot.innerHTML = '<div class="gh-back-card">🐾</div>'; slot.style.opacity = '1'; }
       else { slot.style.opacity = '0'; }
       if (onSlap) onSlap(target);
-    }, (kind === 'draw' ? 1150 : 1000) * 0.46);
+    }, (kind === 'draw' ? 1120 : 960) * 0.45);
     anim.onfinish = () => el.remove();
   }
 
@@ -1317,6 +1357,8 @@
       }
 
       const handEl = $('myHand');
+      const prevLen = Number(handEl.dataset.prevLen || 0);
+      handEl.dataset.prevLen = String(hand.length);
       handEl.innerHTML = '';
       const handDefendOpts = pd ? pd.opts.filter(o => o.src === 'hand') : [];
       hand.forEach((cardName, idx) => {
@@ -1353,7 +1395,53 @@
           matchHint,
           dimmed,
         });
+        // Arched Exploding Kittens 2 fan curve (parabolic arc + natural spread)
+        const mid = (hand.length - 1) / 2;
+        const rel = hand.length > 1 ? (idx - mid) / Math.max(1, mid) : 0;
+        const fanRot = (idx - mid) * Math.min(3.4, 22 / Math.max(4, hand.length));
+        const fanY = Math.round(rel * rel * 24);
+        el.style.setProperty('--fan-rot', `${fanRot.toFixed(1)}deg`);
+        el.style.setProperty('--fan-y', `${fanY}px`);
+        if (prevLen > 0 && idx >= prevLen) el.classList.add('card-dealt');
+
+        // Drag-to-play upward onto the "PLACE CARD HERE" table zone!
+        let dragMoved = false;
+        el.addEventListener('pointerdown', ev => {
+          if (ev.button !== 0 || isDefendMode || isHandPick || !isMyTurn() || dimmed) return;
+          const startX = ev.clientX, startY = ev.clientY;
+          let dragging = false;
+          const onMove = mv => {
+            const dx = mv.clientX - startX, dy = mv.clientY - startY;
+            if (!dragging && Math.hypot(dx, dy) > 14) {
+              dragging = true;
+              dragMoved = true;
+              el.classList.add('dragging');
+            }
+            if (!dragging) return;
+            const tilt = Math.max(-18, Math.min(18, dx * 0.08));
+            el.style.transform = `translate(${dx}px, ${dy - 44}px) rotate(${tilt}deg) scale(1.14)`;
+          };
+          const onUp = up => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            if (!dragging) return;
+            el.classList.remove('dragging');
+            el.style.transform = '';
+            const lifted = startY - up.clientY;
+            if (lifted > 95) {
+              selectedIndices = [idx];
+              render();
+              const playBtn = document.querySelector('#actionButtons .btn-primary');
+              if (playBtn && !playBtn.disabled) playBtn.click();
+            }
+            setTimeout(() => { dragMoved = false; }, 30);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
         el.onclick = () => {
+          if (dragMoved) return;
           if (isDefendMode) {
             if (canDefendWithCard) selectDefend('hand', cardName);
             return;
@@ -1374,7 +1462,6 @@
           }
           render();
         };
-        el.style.transform = `rotate(${((idx - (hand.length - 1) / 2) * 2.2).toFixed(1)}deg)`;
         handEl.appendChild(el);
       });
     }
