@@ -1005,3 +1005,290 @@ body {
 @keyframes fireFlick { from { transform: scaleY(1); filter: brightness(1); } to { transform: scaleY(1.12); filter: brightness(1.2); } }
 @keyframes slamIn { 0% { opacity: 0; transform: scale(3) rotate(-8deg); } 14% { opacity: 1; transform: scale(1) rotate(0); } 80% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.1); } }
 @media (max-width: 800px) { .slam-nope .slam-text { font-size: 6rem; } .slam-skull { font-size: 7rem; } .slam-out .slam-text { font-size: 3rem; } }
+
+/* =====================================================================
+   EXPLODING KITTENS 2 TRAILER EFFECTS: PAW, NOPE!, FLAMES, EXPLOSION, EMOTES
+   ===================================================================== */
+.ek-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe047 0%, #f59e0b 100%);
+  color: #14110f;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  border: 2.5px solid #14110f;
+  box-shadow: 0 2px 0 #14110f;
+  margin-right: 4px;
+}
+.ek-count-pill.dead {
+  background: #14110f;
+  color: #fff;
+  border-color: #fff;
+}
+
+/* Animated cartoon orange-yellow flames along bottom edge of table */
+.ek-flames {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 38;
+  opacity: 0;
+  transition: opacity 0.45s ease, height 0.45s ease;
+  background:
+    radial-gradient(ellipse 6% 85% at 4% 100%, #ffe652 0%, #ff7b00 45%, transparent 72%),
+    radial-gradient(ellipse 8% 95% at 14% 100%, #fff078 0%, #ff5500 50%, transparent 74%),
+    radial-gradient(ellipse 7% 80% at 26% 100%, #ffe652 0%, #ff6a00 48%, transparent 72%),
+    radial-gradient(ellipse 9% 100% at 39% 100%, #fff078 0%, #ff4d00 52%, transparent 75%),
+    radial-gradient(ellipse 7% 85% at 52% 100%, #ffe652 0%, #ff7b00 46%, transparent 72%),
+    radial-gradient(ellipse 9% 95% at 66% 100%, #fff078 0%, #ff5500 50%, transparent 74%),
+    radial-gradient(ellipse 8% 85% at 79% 100%, #ffe652 0%, #ff6a00 48%, transparent 72%),
+    radial-gradient(ellipse 8% 95% at 92% 100%, #fff078 0%, #ff4d00 52%, transparent 75%),
+    linear-gradient(0deg, rgba(255, 72, 0, 0.55) 0%, rgba(255, 160, 0, 0.2) 55%, transparent 100%);
+  filter: drop-shadow(0 -6px 14px rgba(255, 90, 0, 0.65));
+}
+.ek-flames.hot {
+  height: 110px;
+  opacity: 0.78;
+  animation: ekFlameFlicker 0.65s ease-in-out infinite alternate;
+}
+.ek-flames.surge {
+  height: 220px;
+  opacity: 1;
+  animation: ekFlameFlicker 0.28s ease-in-out infinite alternate;
+}
+@keyframes ekFlameFlicker {
+  0%   { transform: scaleY(0.92) translateX(-6px); }
+  50%  { transform: scaleY(1.08) translateX(4px); }
+  100% { transform: scaleY(0.96) translateX(8px); }
+}
+
+/* First-person Oatmeal cartoon cat paw reaching out to draw or play */
+.ek-paw {
+  position: fixed;
+  bottom: -40px;
+  left: 50%;
+  width: 180px;
+  height: 260px;
+  pointer-events: none;
+  z-index: 62;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45));
+  transform-origin: bottom center;
+}
+.ek-paw.paw-draw {
+  animation: ekPawDraw 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ek-paw.paw-play {
+  animation: ekPawPlay 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes ekPawDraw {
+  0%   { transform: translate(-110%, 100%) rotate(-12deg) scale(0.95); opacity: 0; }
+  25%  { opacity: 1; }
+  50%  { transform: translate(-125%, -88%) rotate(-8deg) scale(1.06); opacity: 1; }
+  100% { transform: translate(-80%, 110%) rotate(-4deg) scale(0.9); opacity: 0; }
+}
+@keyframes ekPawPlay {
+  0%   { transform: translate(10%, 100%) rotate(12deg) scale(0.95); opacity: 0; }
+  22%  { opacity: 1; }
+  48%  { transform: translate(22%, -92%) rotate(6deg) scale(1.08); opacity: 1; }
+  62%  { transform: translate(22%, -82%) rotate(9deg) scale(1.0); opacity: 1; }
+  100% { transform: translate(18%, 115%) rotate(14deg) scale(0.9); opacity: 0; }
+}
+
+/* Giant red-and-white NOPE! comic burst (Exploding Kittens 2 trailer!) */
+.nope-splash {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  z-index: 88;
+  pointer-events: none;
+  text-align: center;
+  animation: ekNopePop 1.2s cubic-bezier(0.18, 0.9, 0.25, 1.15) forwards;
+}
+.nope-burst {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: clamp(72px, 11vw, 138px);
+  line-height: 0.92;
+  color: #ffffff;
+  background: linear-gradient(180deg, #ef233c 0%, #b80f24 100%);
+  padding: 10px 38px;
+  border: 6px solid #14110f;
+  border-radius: 16px;
+  box-shadow: 0 10px 0 #14110f, 0 22px 45px rgba(0, 0, 0, 0.55);
+  text-shadow: 4px 4px 0 #14110f;
+  letter-spacing: 3px;
+}
+.nope-sub {
+  display: inline-block;
+  margin-top: 8px;
+  background: #14110f;
+  color: #ffe047;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  padding: 4px 16px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+}
+@keyframes ekNopePop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(0.25); }
+  20%  { opacity: 1; transform: translate(-50%, -50%) rotate(-6deg) scale(1.12); }
+  32%  { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1.0); }
+  80%  { opacity: 1; transform: translate(-50%, -50%) rotate(-7deg) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -56%) rotate(-5deg) scale(0.92); }
+}
+
+/* Dramatic "X EXPLODED!!" / "DEFUSED IT!!" comic splash */
+.explode-splash {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 90;
+  pointer-events: none;
+  text-align: center;
+  padding: 22px 42px;
+  border-radius: 24px;
+  background: radial-gradient(circle, rgba(255, 110, 0, 0.94) 0%, rgba(190, 20, 10, 0.92) 70%, rgba(20, 12, 10, 0.95) 100%);
+  border: 6px solid #14110f;
+  box-shadow: 0 12px 0 #14110f, 0 0 60px rgba(255, 90, 0, 0.85);
+  animation: ekExplodePop 1.8s cubic-bezier(0.18, 0.9, 0.25, 1.1) forwards;
+}
+.explode-splash.defused {
+  background: radial-gradient(circle, rgba(46, 196, 102, 0.95) 0%, rgba(18, 122, 64, 0.94) 72%, rgba(14, 30, 20, 0.95) 100%);
+  box-shadow: 0 12px 0 #14110f, 0 0 55px rgba(76, 217, 123, 0.75);
+}
+.explode-skull {
+  font-size: 74px;
+  line-height: 1;
+  filter: drop-shadow(0 5px 0 #14110f);
+}
+.explode-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: clamp(42px, 6vw, 72px);
+  color: #ffe652;
+  text-shadow: 4px 4px 0 #14110f, -2px -2px 0 #14110f;
+  letter-spacing: 2px;
+  line-height: 1.02;
+}
+.explode-sub {
+  margin-top: 4px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #14110f;
+}
+@keyframes ekExplodePop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(6deg); }
+  16%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-3deg); }
+  28%  { opacity: 1; transform: translate(-50%, -50%) scale(1.0) rotate(0deg); }
+  82%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -58%) scale(0.9); }
+}
+
+/* Emote Bubble Button & Picker above bottom-left avatar (Exploding Kittens 2!) */
+.emote-bubble-btn {
+  position: relative;
+  align-self: flex-start;
+  margin-left: 14px;
+  margin-bottom: -6px;
+  z-index: 3;
+  background: #ffffff;
+  color: #14110f;
+  border: 3.5px solid #14110f;
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #14110f;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.emote-bubble-btn:hover {
+  transform: translateY(-2px) scale(1.08);
+  background: #ffe652;
+}
+.emote-picker {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 6px;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #fff9eb;
+  border: 3.5px solid #14110f;
+  border-radius: 999px;
+  box-shadow: 0 6px 0 #14110f, 0 12px 24px rgba(0, 0, 0, 0.45);
+  z-index: 65;
+}
+.emote-opt {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2.5px solid #14110f;
+  background: #ffffff;
+  font-size: 22px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.emote-opt:hover {
+  transform: scale(1.2) rotate(-6deg);
+  background: #ffe652;
+}
+
+/* Floating Oatmeal-style circular reaction emote sticker on the 3D table */
+.ek-emote-sticker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: #fff9eb;
+  border: 4px solid #14110f;
+  box-shadow: 0 6px 0 #14110f, 0 12px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 70;
+  animation: ekEmoteBounce 2.15s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+.ek-emote-face {
+  font-size: 38px;
+  line-height: 1;
+}
+.ek-emote-tag {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 13px;
+  color: #14110f;
+  background: #ffe652;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1.5px solid #14110f;
+  margin-top: -2px;
+}
+@keyframes ekEmoteBounce {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.2) rotate(-14deg); }
+  16%  { opacity: 1; transform: translate(-50%, -62%) scale(1.15) rotate(6deg); }
+  28%  { opacity: 1; transform: translate(-50%, -52%) scale(1.0) rotate(-3deg); }
+  78%  { opacity: 1; transform: translate(-50%, -68%) scale(1.02) rotate(2deg); }
+  100% { opacity: 0; transform: translate(-50%, -95%) scale(0.8); }
+}

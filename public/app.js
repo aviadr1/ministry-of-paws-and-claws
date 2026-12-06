@@ -310,6 +310,54 @@
     hand.addEventListener('click', hide);
   }
 
+  // ---- Exploding Kittens 2 Trailer Effects: First-Person Paw, NOPE! Splash, Explosion Splash ----
+  let pawTimer = null;
+  function triggerPaw(mode = 'play') {
+    const paw = $('ekPaw');
+    if (!paw) return;
+    paw.classList.remove('hidden', 'paw-draw', 'paw-play');
+    void paw.offsetWidth;
+    paw.classList.add(mode === 'draw' ? 'paw-draw' : 'paw-play');
+    clearTimeout(pawTimer);
+    pawTimer = setTimeout(() => paw.classList.add('hidden'), 720);
+  }
+
+  let nopeTimer = null;
+  function triggerNopeSplash(who, cardName) {
+    const el = $('nopeSplash');
+    if (!el) return;
+    $('nopeSub').textContent = `${(who || 'RIVAL').toUpperCase()} PLAYED ${cardName ? cardName.toUpperCase() : 'COUNTER'}!`;
+    el.classList.remove('hidden');
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    clearTimeout(nopeTimer);
+    nopeTimer = setTimeout(() => el.classList.add('hidden'), 1250);
+  }
+
+  let explodeTimer = null;
+  function triggerExplodeSplash(who, cName, reinsert) {
+    const el = $('explodeSplash');
+    const flames = $('ekFlames');
+    if (flames) {
+      flames.classList.add('surge');
+      setTimeout(() => flames.classList.remove('surge'), 2400);
+    }
+    if (!el) return;
+    const shortName = cName && cName.startsWith('CRISIS:') ? cName.split(':')[1] : (cName || 'CRISIS');
+    $('explodeTitle').textContent = reinsert
+      ? `${(who || 'PLAYER').toUpperCase()} DEFUSED IT!!`
+      : `${(who || 'PLAYER').toUpperCase()} EXPLODED!!`;
+    $('explodeSub').textContent = reinsert ? `${shortName} stuffed back into the deck!` : `${shortName} DETONATED!`;
+    el.classList.toggle('defused', !!reinsert);
+    el.classList.remove('hidden');
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    clearTimeout(explodeTimer);
+    explodeTimer = setTimeout(() => el.classList.add('hidden'), 1850);
+  }
+
   function processAnimEvents() {
     if (!state || !state.animEvents) return;
     const evs = state.animEvents;
@@ -331,7 +379,10 @@
         const deckEl = $('deckBox');
         const seatEl = playerSeatEl(ev.playerIdx);
         const pName = (state.players[ev.playerIdx] && state.players[ev.playerIdx].name) || '';
-        if (ev.type === 'draw') {
+        if (ev.type === 'emote') {
+          if (stage3d) stage3d.showEmote(ev.playerIdx, ev.emote);
+          sfx.whoosh();
+        } else if (ev.type === 'draw') {
           sfx.whoosh();
           const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : null;
           const seatPt = stage3d && stage3d.seatScreen ? stage3d.seatScreen(ev.playerIdx) : centerOf(seatEl);
@@ -346,6 +397,7 @@
           shakeDeck();
           sfx.crisis();
           const cName = ev.cards && ev.cards[0];
+          triggerExplodeSplash(pName, cName, ev.reinsert);
           const tableEl = $('tableCards');
           flyCard({
             fromEl: deckEl,
@@ -373,7 +425,7 @@
           });
         } else if (ev.type === 'play') {
           const cards = ev.cards || [];
-          if (ev.kind === 'counter') showSlam('nope', 'NOPE!', `${pName} countered with ${cards[0]}`); else showPlayRibbon(pName, cards[0]);
+          if (ev.kind === 'counter') { sfx.crisis(); showSlam('nope', 'NOPE!', `${pName} countered with ${cards[0]}`); } else showPlayRibbon(pName, cards[0]);
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
           if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
             const targetEl = playerSeatEl(ev.targetIdx);
@@ -957,6 +1009,7 @@
       const pct = state.deckCount > 0 ? Math.min(100, Math.round((bombsInDeck / state.deckCount) * 100)) : 0;
       $('bombPct').textContent = bombsInDeck ? `${pct}% BOMB` : 'SAFE';
       $('gaugeNeedle').style.left = `${Math.min(96, Math.max(4, pct))}%`;
+      if ($('ekFlames')) $('ekFlames').classList.toggle('hot', bombsInDeck > 0 && pct >= 25);
     }
 
     // Trigger dramatic "YOUR TURN" golden sweep banner once when it becomes your turn!
@@ -1385,6 +1438,24 @@
   };
   $('rulesBtn').onclick = openRules;
   if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
+
+  // Emote bubble & picker (Exploding Kittens 2 reaction stickers!)
+  if ($('emoteBtn') && $('emotePicker')) {
+    $('emoteBtn').onclick = e => {
+      e.stopPropagation();
+      $('emotePicker').classList.toggle('hidden');
+    };
+    $('emotePicker').addEventListener('click', e => {
+      const btn = e.target.closest('.emote-opt');
+      if (!btn) return;
+      const emote = btn.getAttribute('data-emote');
+      $('emotePicker').classList.add('hidden');
+      api('/api/emote', { emote }).catch(() => {});
+    });
+    document.addEventListener('click', () => {
+      if ($('emotePicker')) $('emotePicker').classList.add('hidden');
+    });
+  }
 
   // Delegated click handler for inspecting any placed card (opponents' biz, your biz/traps, table plays)
   document.addEventListener('click', e => {

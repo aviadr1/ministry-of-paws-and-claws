@@ -206,6 +206,14 @@ class CardGame {
     if (this.onChange) this.onChange();
   }
 
+  handleEmote(pid, emote) {
+    const idx = this.pl.findIndex(p => p.id === pid);
+    if (idx < 0 || !emote) return { ok: false };
+    this.pushAnim('emote', idx, [], { emote: String(emote).slice(0, 16) });
+    this.emit();
+    return { ok: true };
+  }
+
   // ---- One shared table: anyone may join at any time ----
   // There is exactly one game. A joiner is dealt `cfg.hand` cards (5) straight away and seated at the end of the
   // turn order. When a game ends, the next one starts automatically with whoever is still around.

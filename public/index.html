@@ -102,6 +102,33 @@
       <img id="yourTurnAvatar" class="sweep-avatar" src="" alt="" />
     </div>
 
+    <!-- Exploding Kittens 2 Trailer Effects: Flames, First-Person Paw, NOPE! Splash, Explosion Banner -->
+    <div id="ekFlames" class="ek-flames" aria-hidden="true"></div>
+    <div id="ekPaw" class="ek-paw hidden" aria-hidden="true">
+      <svg viewBox="0 0 180 260" width="180" height="260">
+        <!-- Chunky Oatmeal-style cartoon cat paw with thick black ink outline -->
+        <path d="M52 258 L46 136 C44 106 28 96 34 74 C40 54 62 56 68 74 C70 46 92 42 96 68 C104 42 126 48 124 76 C134 58 152 68 148 92 C144 114 134 128 134 148 L138 258 Z"
+              fill="#f39c45" stroke="#14110f" stroke-width="8" stroke-linejoin="round"/>
+        <!-- White paw mittens -->
+        <path d="M36 82 C38 64 58 62 66 78 C70 52 92 48 96 72 C104 48 124 54 122 80 C132 64 148 74 144 96 C138 112 118 116 90 116 C60 116 40 104 36 82 Z"
+              fill="#fff7ea" stroke="#14110f" stroke-width="6" stroke-linejoin="round"/>
+        <!-- Toe lines -->
+        <path d="M66 76 L68 96 M96 70 L95 94 M122 78 L118 96" stroke="#14110f" stroke-width="5" stroke-linecap="round"/>
+        <!-- Orange tabby wrist stripes -->
+        <path d="M50 156 Q72 150 86 158 M132 162 Q112 156 98 164 M51 188 Q74 182 88 190 M134 196 Q112 190 98 198"
+              stroke="#b85a14" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
+    <div id="nopeSplash" class="nope-splash hidden">
+      <div class="nope-burst">NOPE!</div>
+      <div id="nopeSub" class="nope-sub">COUNTERED!</div>
+    </div>
+    <div id="explodeSplash" class="explode-splash hidden">
+      <div class="explode-skull">💀</div>
+      <div id="explodeTitle" class="explode-title">EXPLODED!!</div>
+      <div id="explodeSub" class="explode-sub"></div>
+    </div>
+
     <!-- Collapsible Floating Log Drawer (hidden by default so table stays clean!) -->
     <aside id="logDrawer" class="floating-log hidden">
       <div class="board-title">PNEUMATIC LOG</div>
@@ -112,8 +139,16 @@
     <div id="opponentsRow" class="hidden"></div>
     <div id="tableCards" class="hidden"></div>
 
-    <!-- Bottom-Left Foreground Player Cutout Avatar (CHILLEDCHAUS Exploding Kittens 2 position!) -->
+    <!-- Bottom-Left Foreground Player Cutout Avatar + Emote Bubble (Exploding Kittens 2!) -->
     <div id="meCorner" class="me-corner hidden">
+      <button id="emoteBtn" class="emote-bubble-btn" title="Send reaction emote">•••</button>
+      <div id="emotePicker" class="emote-picker hidden">
+        <button class="emote-opt" data-emote="sweat" title="Sweating">😅</button>
+        <button class="emote-opt" data-emote="cry" title="Crying">😭</button>
+        <button class="emote-opt" data-emote="cool" title="Deal with it">😎</button>
+        <button class="emote-opt" data-emote="thumbs" title="Nice!">👍</button>
+        <button class="emote-opt" data-emote="popcorn" title="Watching chaos">🍿</button>
+      </div>
       <img id="meCutoutImg" class="me-cutout-img" src="" alt="" />
       <div id="meCornerName" class="ek-nameplate me-corner-plate"></div>
     </div>

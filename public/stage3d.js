@@ -250,18 +250,42 @@ class Stage3D {
     this.scene.add(tablePlane);
 
     // Cozy tabletop corner props (coffee mug, rubber stamp, brass pneumatic pipe) — Exploding Kittens 2 charm!
-    // 1. Ceramic Coffee Mug (top-right corner)
+    // 1. Purple Ceramic Coffee Mug (top-right corner — Exploding Kittens 2 trailer prop!)
     const mug = new THREE.Group();
-    mug.position.set(6.4, 0.45, -3.4);
-    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.42, 0.9, 20), new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.3 }));
+    mug.position.set(6.5, 0.48, -3.0);
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0x6254a8, roughness: 0.32 });
+    const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.96, 20), mugMat);
     mugBody.castShadow = true;
-    const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.05, 18), new THREE.MeshStandardMaterial({ color: 0x2b170c, roughness: 0.2 }));
-    coffee.position.y = 0.4;
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 10, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.3 }));
-    handle.position.set(0.42, 0, 0);
+    const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.05, 18), new THREE.MeshStandardMaterial({ color: 0x2b170c, roughness: 0.2 }));
+    coffee.position.y = 0.43;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 10, 16, Math.PI), mugMat);
+    handle.position.set(0.44, 0, 0);
     handle.rotation.z = -Math.PI / 2;
     mug.add(mugBody, coffee, handle);
     this.scene.add(mug);
+
+    // 1b. Bowl of Golden Tortilla Chips (right edge — Exploding Kittens 2 trailer prop!)
+    const bowl = new THREE.Group();
+    bowl.position.set(6.9, 0.02, -0.7);
+    const bowlMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 0.72, 0.68, 22),
+      new THREE.MeshStandardMaterial({ color: 0x524594, roughness: 0.35 })
+    );
+    bowlMesh.position.y = 0.34;
+    bowlMesh.castShadow = true;
+    bowl.add(bowlMesh);
+    const chipMat = new THREE.MeshStandardMaterial({ color: 0xf4b63c, roughness: 0.55, side: THREE.DoubleSide });
+    const chipGeo = new THREE.ConeGeometry(0.32, 0.06, 3);
+    for (let c = 0; c < 11; c++) {
+      const chip = new THREE.Mesh(chipGeo, chipMat);
+      const a = (c / 11) * Math.PI * 2;
+      const r = 0.2 + (c % 3) * 0.22;
+      chip.position.set(Math.cos(a) * r, 0.62 + (c % 2) * 0.1, Math.sin(a) * r);
+      chip.rotation.set(0.35 + (c % 3) * 0.22, a, (c % 2 ? 0.3 : -0.25));
+      chip.castShadow = true;
+      bowl.add(chip);
+    }
+    this.scene.add(bowl);
 
     // 2. Bureaucratic Red Rubber Stamp (top-left corner)
     const stamp = new THREE.Group();
@@ -472,7 +496,8 @@ class Stage3D {
 
       const bizStr = p.biz && p.biz.length ? ` • 🏢 ${p.biz.join(', ')}` : '';
       av.labelEl.className = 'ek-nameplate' + (av.isMe ? ' me' : '') + (isCur ? ' active' : '') + (canPick ? ' targetable' : '') + (!p.alive ? ' dead' : '');
-      av.labelEl.innerHTML = `<span class="ek-name">${p.name.toUpperCase()}${p.isBot ? ' 🤖' : ''}</span><span class="ek-meta">🃏 ${p.handCount}${p.trapCount ? ` 🪤${p.trapCount}` : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${bizStr}</span>`;
+      const countBadge = `<span class="ek-count-pill${!p.alive ? ' dead' : ''}">${p.alive ? p.handCount : '💀'}</span>`;
+      av.labelEl.innerHTML = `<span class="ek-name">${p.name.toUpperCase()}${p.isBot ? ' 🤖' : ''}</span><span class="ek-meta">${countBadge}${p.trapCount ? ` 🪤${p.trapCount}` : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${bizStr}</span>`;
     }
 
     const curAv = this.avatars.get(state.cur);
@@ -559,6 +584,34 @@ class Stage3D {
     el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
     this.labelLayer.appendChild(el);
     setTimeout(() => el.remove(), 1650);
+  }
+
+  showEmote(pIdx, emoteId) {
+    const MAP = {
+      sweat:   { emoji: '😅', tag: 'PHEW!' },
+      cry:     { emoji: '😭', tag: 'NOOO!' },
+      cool:    { emoji: '😎', tag: 'SMOOTH' },
+      thumbs:  { emoji: '👍', tag: 'NICE!' },
+      popcorn: { emoji: '🍿', tag: 'DRAMA' },
+    };
+    const info = MAP[emoteId] || { emoji: '😼', tag: '' };
+    const w = this.container.clientWidth || window.innerWidth;
+    const h = this.container.clientHeight || window.innerHeight;
+    let x = 130, y = h - 240;
+    const av = this.avatars.get(pIdx);
+    if (av) {
+      const proj = new THREE.Vector3(av.basePos.x + 0.9, 2.5, av.basePos.z);
+      proj.project(this.camera);
+      x = Math.max(70, Math.min(w - 70, (proj.x * 0.5 + 0.5) * w));
+      y = Math.max(70, Math.min(h - 140, (-proj.y * 0.5 + 0.5) * h));
+    }
+    const el = document.createElement('div');
+    el.className = 'ek-emote-sticker';
+    el.innerHTML = `<span class="ek-emote-face">${info.emoji}</span>${info.tag ? `<span class="ek-emote-tag">${info.tag}</span>` : ''}`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    this.labelLayer.appendChild(el);
+    setTimeout(() => el.remove(), 2200);
   }
 
   triggerEvent(ev) {

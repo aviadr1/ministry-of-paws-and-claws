@@ -150,6 +150,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/action') { game.touch(body.pid, true); return sendJson(res, 200, game.handleAction(body.pid, body)); }
       if (pathname === '/api/defend') { game.touch(body.pid, true); return sendJson(res, 200, game.handleDefend(body.pid, body)); }
       if (pathname === '/api/end-turn') { game.touch(body.pid, true); return sendJson(res, 200, game.endTurn(body.pid)); }
+      if (pathname === '/api/emote') { game.touch(body.pid); return sendJson(res, 200, game.handleEmote(body.pid, body.emote)); }
       return sendJson(res, 404, { ok: false, error: 'Unknown API route' });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: err.message });
