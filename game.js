@@ -140,6 +140,7 @@ class CardGame {
 
   resetState() {
     if (this.botTimer) { clearTimeout(this.botTimer); this.botTimer = null; }
+    if (this.autoEndTimer) { clearTimeout(this.autoEndTimer); this.autoEndTimer = null; }
     this.pl = [];
     this.deck = [];
     this.discard = [];
@@ -751,6 +752,33 @@ class CardGame {
     return spec.tag === this.lastTag || anyTag;
   }
 
+  hasAnyPlayLeft(i) {
+    const p = this.pl[i];
+    if (!p || !p.alive) return false;
+    if (this.cfg.biz_combine && this.playsLeft > 0 && p.biz.length >= 2) return true;
+    if (p.hand.length < 2) return false;
+    if (this.playsLeft > 0) return true;
+    return p.hand.some(c => this.isFreeCombo(i, c));
+  }
+
+  autoEndTurnIfDone() {
+    if (this.phase !== 'playing' || this.pending) return;
+    const p = this.pl[this.cur];
+    if (!p || this.isAuto(p)) return;
+    if (!this.hasAnyPlayLeft(this.cur)) {
+      const turnSnap = this.turn, curSnap = this.cur;
+      if (this.autoEndTimer) clearTimeout(this.autoEndTimer);
+      this.autoEndTimer = setTimeout(() => {
+        this.autoEndTimer = null;
+        if (this.phase === 'playing' && !this.pending && this.turn === turnSnap && this.cur === curSnap && !this.hasAnyPlayLeft(curSnap)) {
+          this.advanceTurn();
+          this.emit();
+          this.scheduleBotIfNeeded();
+        }
+      }, 720);
+    }
+  }
+
   // ---- Player Action ----
   handleAction(pid, req) {
     const r = this._handleAction(pid, req);
@@ -780,6 +808,7 @@ class CardGame {
       this.addLog(`${p.name} merged ${b1} + ${b2} into a CONGLOMERATE (+1 play/turn)!`, 'good');
       this.checkCleanout(i);
       this.emit();
+      this.autoEndTurnIfDone();
       this.scheduleBotIfNeeded();
       return { ok: true };
     }
@@ -844,7 +873,7 @@ class CardGame {
       this.playsLeft -= 1;
       this.recordPlay(p, ['__TRAP__'], 'Set Face-Down Trap', 'trap');
       this.addLog(`${p.name} set a face-down Trap.`, 'info');
-      this.emit(); this.scheduleBotIfNeeded();
+      this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
       return { ok: true };
     }
 
@@ -871,7 +900,7 @@ class CardGame {
           }
         }
       }
-      this.emit(); this.scheduleBotIfNeeded();
+      this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
       return { ok: true };
     }
 
@@ -898,7 +927,7 @@ class CardGame {
         this.drawCard(i);
       }
       this.checkCleanout(i);
-      this.emit(); this.scheduleBotIfNeeded();
+      this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
       return { ok: true };
     }
 
@@ -971,6 +1000,7 @@ class CardGame {
     this.checkCleanout(actorIdx);
     this.checkInstantWin();
     this.emit();
+    this.autoEndTurnIfDone();
     this.scheduleBotIfNeeded();
   }
 

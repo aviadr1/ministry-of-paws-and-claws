@@ -395,9 +395,35 @@
       btns.appendChild(b);
     };
 
+    // Predict whether a play will leave 0 plays & 0 free combos (so turn auto-ends!)
+    function endTag(cardName, eff, spentCount, isFree) {
+      const remPlays = isFree ? state.playsLeft : state.playsLeft - 1;
+      const remHand = me.hand.length - spentCount;
+      if (eff === 'combine') {
+        const canStillAct = remPlays > 0 && (remHand >= 2 || (state.cfg.biz_combine && me.biz.length - 2 >= 2));
+        return canStillAct ? '' : ' (Ends Turn)';
+      }
+      if (remHand < 2) return ' (Ends Turn)';
+      if (remPlays > 0) return '';
+      const nextFreeUsed = isFree ? state.freeUsed + 1 : state.freeUsed;
+      if (eff === 'trap' || nextFreeUsed >= state.cfg.combo_max) return ' (Ends Turn)';
+      const playedTag = cardName && CARDS[cardName] ? CARDS[cardName].tag : null;
+      const anyTag = !me.struck && me.biz.some(b => CARDS[b].power === 'combo_any');
+      const remaining = [...me.hand];
+      const idx0 = remaining.indexOf(cardName);
+      if (idx0 >= 0) remaining.splice(idx0, 1);
+      const hasFollowup = remaining.some(x => {
+        const sp = CARDS[x];
+        if (!sp || !sp.combo) return false;
+        if (state.cfg.diff_combo && x === cardName) return false;
+        return sp.tag === playedTag || anyTag;
+      });
+      return hasFollowup ? ' (⚡ Combo next)' : ' (Ends Turn)';
+    }
+
     // Combine 2 businesses button (no card selection needed)
     if (state.cfg.biz_combine && state.playsLeft > 0 && me.biz.length >= 2) {
-      addBtn('Merge 2 Businesses → Conglomerate', 'btn-warn', () => {
+      addBtn(`Merge 2 Businesses → Conglomerate${endTag(null, 'combine', 0, false)}`, 'btn-warn', () => {
         sendAction({ eff: 'combine', par: { b1: me.biz[0], b2: me.biz[1] } });
       });
     }
@@ -414,18 +440,20 @@
       info.textContent = `Selected: ${cardName}${free ? ' (FREE COMBO ⚡!)' : ''}`;
 
       if (free || state.playsLeft > 0) {
+        const et1 = endTag(cardName, c.act, 1, free);
+        const et2 = endTag(cardName, c.act, 2, free);
         if (c.kind === 'biz') {
-          addBtn(`Found ${cardName} (discard 1)`, 'btn-primary', () => {
+          addBtn(`Found ${cardName} (discard 1)${endTag(cardName, 'found', state.cfg.found_cost ? 2 : 1, free)}`, 'btn-primary', () => {
             pickOtherCard(`Found ${cardName}`, 'Choose 1 other card from your hand to discard as founding cost:', idx, null, costCard => {
               sendAction({ eff: 'found', card: cardName, par: { costCard } });
             });
           });
         } else if (c.kind === 'reg') {
-          addBtn(`Enact Regulation: ${cardName}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
+          addBtn(`Enact Regulation: ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
         } else if (c.act === 'draw2' || c.act === 'bail') {
-          addBtn(`Play ${cardName}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
+          addBtn(`Play ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
         } else if (c.act === 'gift') {
-          addBtn(`Play Gift`, 'btn-primary', () => {
+          addBtn(`Play Gift${et2}`, 'btn-primary', () => {
             pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
               pickOtherCard('Gift — Choose Card', 'Which card from your hand will you give?', idx, null, giftCard => {
                 sendAction({ eff: 'gift', card: cardName, par: { target, giftCard } });
@@ -433,7 +461,7 @@
             });
           });
         } else if (c.act === 'bribe') {
-          addBtn(`Play Bribe`, 'btn-primary', () => {
+          addBtn(`Play Bribe${et1}`, 'btn-primary', () => {
             pickRival('Bribe — Choose Rival', 'Swap 1 chosen card for 1 random card from whom?', r => r.handCount >= 1, target => {
               pickOtherCard('Bribe — Choose Card to Give', 'Which card will you slide across the desk?', idx, null, giftCard => {
                 sendAction({ eff: 'bribe', card: cardName, par: { target, giftCard } });
@@ -441,7 +469,7 @@
             });
           });
         } else if (c.act === 'redis') {
-          addBtn(`Play Redistribute`, 'btn-primary', () => {
+          addBtn(`Play Redistribute${et1}`, 'btn-primary', () => {
             pickRival('Redistribute — Take From', 'Take 1 random card from which rival (2+ cards)?', r => r.handCount >= 2, from => {
               pickRival('Redistribute — Give To', 'Give that card to which other rival?', r => r.idx !== from, to => {
                 sendAction({ eff: 'redis', card: cardName, par: { from, to } });
@@ -449,34 +477,34 @@
             });
           });
         } else if (c.act === 'seize' || c.act === 'jail') {
-          addBtn(`Play ${cardName}`, 'btn-primary', () => {
+          addBtn(`Play ${cardName}${et1}`, 'btn-primary', () => {
             pickRival(cardName, 'Choose a rival with 2+ cards:', r => r.handCount >= 2, target => {
               sendAction({ eff: c.act, card: cardName, par: { target } });
             });
           });
         } else if (c.act === 'purge') {
-          addBtn(`Execute Purge!`, 'btn-danger', () => {
+          addBtn(`Execute Purge!${et1}`, 'btn-danger', () => {
             pickRival('PURGE', 'Choose a rival holding exactly 1 card!', r => r.handCount === 1, target => {
               sendAction({ eff: 'purge', card: cardName, par: { target } });
             });
           });
         } else if (c.act === 'nation') {
-          addBtn(`Nationalize Rival Biz`, 'btn-primary', () => {
+          addBtn(`Nationalize Rival Biz${et1}`, 'btn-primary', () => {
             pickRival('Nationalize', 'Choose a rival with a Business or Trap:', r => r.biz.length > 0 || r.trapCount > 0, target => {
               sendAction({ eff: 'nation', card: cardName, par: { target } });
             });
           });
           if (state.regs.length > 0) {
-            addBtn(`Repeal Oldest Regulation`, 'btn-warn', () => sendAction({ eff: 'repeal', card: cardName }));
+            addBtn(`Repeal Oldest Regulation${et1}`, 'btn-warn', () => sendAction({ eff: 'repeal', card: cardName }));
           }
         } else if (c.act === 'strike') {
-          addBtn(`Call Strike`, 'btn-primary', () => {
+          addBtn(`Call Strike${et1}`, 'btn-primary', () => {
             pickRival('Strike', 'Shut down which rival\'s Businesses?', r => r.biz.length > 0, target => {
               sendAction({ eff: 'strike', card: cardName, par: { target } });
             });
           });
         } else if (c.act === 'buyout') {
-          addBtn(`Play Buyout (discard 1)`, 'btn-primary', () => {
+          addBtn(`Play Buyout (discard 1)${et2}`, 'btn-primary', () => {
             pickRival('Buyout', 'Steal a Business from which rival?', r => r.biz.length > 0, target => {
               pickOtherCard('Buyout Cost', 'Choose 1 card to discard for Buyout:', idx, null, costCard => {
                 sendAction({ eff: 'buyout', card: cardName, par: { target, costCard } });
@@ -484,25 +512,25 @@
             });
           });
         } else if (c.act === 'layoff') {
-          addBtn(`Play Layoff`, 'btn-primary', () => {
+          addBtn(`Play Layoff${et2}`, 'btn-primary', () => {
             pickOtherCard('Layoff', 'Choose 1 other card to discard:', idx, null, dropCard => {
               sendAction({ eff: 'layoff', card: cardName, par: { dropCard } });
             });
           });
         } else if (c.act === 'ipo') {
-          addBtn(`Play IPO`, 'btn-primary', () => {
+          addBtn(`Play IPO${et2}`, 'btn-primary', () => {
             pickOtherCard('IPO', 'Choose a Business card from your hand to put straight into play:', idx, x => CARDS[x].kind === 'biz', bizCard => {
               sendAction({ eff: 'ipo', card: cardName, par: { bizCard } });
             });
           });
         } else if (c.act === 'swap') {
-          addBtn(`Hostile Takeover (Swap Hands!)`, 'btn-danger', () => {
+          addBtn(`Hostile Takeover (Swap Hands!)${et1}`, 'btn-danger', () => {
             pickRival('Takeover', 'Swap your entire hand with which rival?', r => r.handCount >= 1, target => {
               sendAction({ eff: 'swap', card: cardName, par: { target } });
             });
           });
         } else if (c.act === 'dragnet') {
-          addBtn(`Run Dragnet`, 'btn-primary', () => {
+          addBtn(`Run Dragnet${et1}`, 'btn-primary', () => {
             pickRival('Dragnet', 'Wipe all face-down Traps of which rival?', r => r.trapCount > 0, target => {
               sendAction({ eff: 'dragnet', card: cardName, par: { target } });
             });
@@ -510,8 +538,8 @@
         }
       }
 
-      if (state.playsLeft > 0) {
-        addBtn(`Set as Face-Down Trap`, '', () => sendAction({ eff: 'trap', card: cardName }));
+      if (state.playsLeft > 0 && state.cfg.trap_max > 0) {
+        addBtn(`Set as Face-Down Trap${endTag(cardName, 'trap', 1, false)}`, '', () => sendAction({ eff: 'trap', card: cardName }));
       }
     } else if (selCards.length >= 2 && selCards.length <= 4) {
       const sameMin = selCards.every(x => CARDS[x].ministry === CARDS[selCards[0]].ministry);
@@ -523,7 +551,7 @@
           const effHint = selCards.length === 2
             ? 'Shed 2'
             : selCards.length === 3 ? 'Shed 3 + Rival Draws 1' : 'Shed 4 + All Draw 1';
-          addBtn(`Play ${selCards.length}-Set (${effHint})`, 'btn-go', () => {
+          addBtn(`Play ${selCards.length}-Set (${effHint})${endTag(selCards[0], 'meld', selCards.length, false)}`, 'btn-go', () => {
             if (selCards.length === 3) {
               pickRival('3-of-a-Kind Target', 'Force which rival to draw 1?', null, target => {
                 sendAction({ eff: 'meld', par: { cards: selCards, target } });
