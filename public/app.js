@@ -309,7 +309,9 @@
       if (x1 <= x0 || y1 <= y0) return onReady(cv.toDataURL('image/png'));
       const sw = x1 - x0 + 1, sh = y1 - y0 + 1, out = document.createElement('canvas'); out.width = sw; out.height = sh;
       out.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, sw, sh);
-      onReady(out.toDataURL('image/png'));
+      const strip = document.createElement('canvas'); strip.width = sw; strip.height = 6;       // the cuff's last rows: stretched, they become the sleeve
+      strip.getContext('2d').drawImage(out, 0, Math.max(0, sh - 12), sw, 6, 0, 0, sw, 6);
+      onReady(out.toDataURL('image/png'), strip.toDataURL('image/png'));
     };
     img.src = url;
   }
@@ -317,15 +319,15 @@
   function getPawCutout(url, cb) {
     if (pawCutoutCache.has(url)) {
       const val = pawCutoutCache.get(url);
-      if (typeof val === 'string') return cb(val);
+      if (!Array.isArray(val)) return cb(val.src, val.strip);
       val.push(cb);
       return;
     }
     const waiters = [cb];
     pawCutoutCache.set(url, waiters);
-    flatCutout(url, dataUrl => {
-      pawCutoutCache.set(url, dataUrl);
-      waiters.forEach(fn => fn(dataUrl));
+    flatCutout(url, (src, strip) => {
+      pawCutoutCache.set(url, { src, strip });
+      waiters.forEach(fn => fn(src, strip));
     });
   }
   setTimeout(() => PAW_URLS.forEach(u => getPawCutout(u, () => {})), 800);
@@ -336,7 +338,7 @@
   function reachHand(opts) {
     const now = performance.now(), start = Math.max(now, handFreeAt);
     if (start - now > 3500) { if (opts.onSlap) opts.onSlap(opts.target); return; }   // a long backlog: skip the picture, keep the effect
-    const run = () => { handFreeAt = performance.now() + (reachHandNow(opts) || 0) * 0.7; };
+    const run = () => { handFreeAt = performance.now() + (reachHandNow(opts) || 0) * 0.85; };
     if (start > now) setTimeout(run, start - now); else run();
     handFreeAt = start + 2000;
   }
@@ -356,10 +358,19 @@
     el.className = 'grab-hand illustrated-paw';
     const pawUrl = pawUrlForSeat(seatIdx == null ? 0 : seatIdx);
     const face = cardName && cardName !== '__TRAP__' ? CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true }) : '<div class="gh-trap">🪤</div>';
-    el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><b>PAWS &amp; CLAWS</b></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><img class="gh-paw-img" alt="" />`;
+    el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><b>PAWS &amp; CLAWS</b></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><div class="gh-sleeve"></div><img class="gh-paw-img" alt="" />`;
     const pawImg = el.querySelector('.gh-paw-img');
     pawImg.style.visibility = 'hidden';                              // never show the raw picture while the cutout is pending
-    getPawCutout(pawUrl, src => { pawImg.src = src; pawImg.style.visibility = ''; });
+    const sleeve = el.querySelector('.gh-sleeve');
+    getPawCutout(pawUrl, (src, strip) => {
+      pawImg.onload = () => {                                         // size the paw to its art so the sleeve lines up exactly
+        const w = Math.round(pawImg.naturalWidth / pawImg.naturalHeight * 440);
+        el.style.width = w + 'px'; pawImg.style.width = w + 'px'; el.style.left = (target.x - w / 2) + 'px';
+        pawImg.style.visibility = '';
+      };
+      if (strip) sleeve.style.backgroundImage = `url(${strip})`;
+      pawImg.src = src;
+    });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
     el.style.left = (target.x - 155) + 'px';
     el.style.top = (target.y - 45) + 'px';
@@ -374,11 +385,8 @@
     const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${(-rot + deg).toFixed(1)}deg) scale(${s})`;
     // Timing copied from the footage: a wary creep with a twitch back, a fast greedy snap, then a slow sneak away.
     const CREEP = 'cubic-bezier(.3,.05,.6,.95)', SNAP = 'cubic-bezier(.7,0,1,.5)', SNEAK = 'cubic-bezier(.45,0,.55,1)', SETTLE = 'cubic-bezier(.2,.7,.3,1)';
-    const F = (along, arc, wr, sx, sy, offset, easing, opacity = 1) => {
-      const h = Math.max(along, 0), a2 = Math.min(h, .5);
-      return { transform: pose(along, arc, wr, sx, sy), opacity, offset,
-        easing, filter: `drop-shadow(0 ${Math.round(8 + h * 70)}px ${Math.round(10 + h * 50)}px rgba(0,0,0,${(.65 - a2 * .4).toFixed(2)}))` };
-    };
+    const F = (along, arc, wr, sx, sy, offset, easing, opacity = 1) =>
+      ({ transform: pose(along, arc, wr, sx, sy), opacity, offset, easing });
     let dur, slap;
     if (kind === 'play') {
       dur = mine ? 2400 : 2000; slap = 0.5;
@@ -430,43 +438,22 @@
     const w0 = kind === 'play' ? .2 : (mine && cardName ? .12 : .14);
     front.style.transformOrigin = '50% 62%';
     const fk = [{ transform: 'none', offset: 0 }];
-    const nW = 7;
-    for (let q = 0; q < nW; q++) {
+    const nW = 4;
+    for (let q = 0; q < nW; q++) {                      // slow, small finger flex while it hesitates
       const s = q % 2 ? -1 : 1, f = w0 + (gAt - .05 - w0) * (q + 1) / nW;
-      fk.push({ transform: `rotate(${s * 5}deg) skewX(${s * 4}deg) scale(${1 + s * .02},${1 - s * .035})`, offset: f, easing: 'ease-in-out' });
+      fk.push({ transform: `rotate(${s * 2.2}deg) scale(${1 + s * .012},${1 - s * .02})`, offset: f, easing: 'ease-in-out' });
     }
     fk.push({ transform: 'scale(1.07,1.14) rotate(0deg)', offset: gAt - .015, easing: 'cubic-bezier(.7,0,1,.5)' });
     fk.push({ transform: 'scale(1.12,.78) rotate(-3deg)', offset: gAt + .035, easing: 'cubic-bezier(.3,0,.4,1)' });
     fk.push({ transform: 'scale(1.07,.84) rotate(-2deg)', offset: .9 }, { transform: 'none', offset: 1 });
     front.animate(fk, { duration: dur, fill: 'forwards' });
-    // Smooth 60 fps motion; only the outline wobbles (re-rolled ~10x a second), like the hand-drawn look.
+    // Native (compositor) animations: no per-frame JS, so a busy page cannot make the paw stutter.
     const anims = el.getAnimations({ subtree: true });
-    anims.forEach(an => an.pause());
-    ensureBoil();
-    const t0 = performance.now();
-    let lastBoil = -1;
-    const tick = now => {
-      const t = now - t0;
-      if (t >= dur) { el.remove(); return; }
-      anims.forEach(an => { an.currentTime = t; });
-      const b = Math.floor(t / 100);
-      if (b !== lastBoil) {
-        lastBoil = b;
-        const turb = document.getElementById('boilTurb'); if (turb) turb.setAttribute('seed', String(1 + (b % 4)));
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    Promise.all(anims.map(an => an.finished.catch(() => {}))).then(() => el.remove());
+    setTimeout(() => { if (el.isConnected) el.remove(); }, dur + 400);
     setTimeout(() => { if (onSlap) onSlap(target); }, dur * slap);
     return dur;
   }
-  function ensureBoil() {
-    if (document.getElementById('boilSvg')) return;
-    const d = document.createElement('div');
-    d.innerHTML = '<svg id="boilSvg" width="0" height="0" style="position:absolute"><filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilTurb" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg>';
-    document.body.appendChild(d.firstChild);
-  }
-
   // ---- Exploding-Kittens-style Flying Card Animations ----
   function centerOf(el) {
     const padX = 85, padY = 95;
