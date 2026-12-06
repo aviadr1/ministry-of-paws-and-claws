@@ -201,8 +201,8 @@ body {
   overflow-y: visible;
   min-height: 295px;
 }
-.hand-fan-row .card {
-  width: 215px; min-width: 215px; flex-shrink: 0;
+#myHand.hand-fan-row .card {
+  width: 215px; min-width: 215px; max-width: 215px; flex-shrink: 0;
   margin-left: -34px;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s, margin 0.16s;
 }
