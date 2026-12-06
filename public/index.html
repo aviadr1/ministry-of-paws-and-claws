@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ministry of Paws &amp; Claws — LAN Playtest</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="stamp">FORM 27B/6</span>
+      <h1>MINISTRY OF PAWS &amp; CLAWS</h1>
+    </div>
+    <div class="top-meta">
+      <span id="lanBadge" class="lan-badge" title="Share this URL on your local Wi-Fi">LAN: ...</span>
+      <button id="rulesBtn" class="btn btn-sm">Rules</button>
+      <button id="resetBtn" class="btn btn-sm btn-danger hidden">Lobby</button>
+    </div>
+  </header>
+
+  <!-- LOBBY VIEW -->
+  <main id="lobbyView" class="lobby-wrap">
+    <section class="dossier-box">
+      <h2>Departmental Roster (2–6 Players)</h2>
+      <p class="sub">Open the LAN URL above on any phone or laptop on the same Wi-Fi, or add Bots to playtest solo.</p>
+      <div class="join-row">
+        <input id="nameInput" type="text" maxlength="18" placeholder="Your bureaucrat name..." />
+        <button id="joinBtn" class="btn btn-primary">Join Table</button>
+        <button id="addBotBtn" class="btn">+ Add Bot</button>
+      </div>
+      <ul id="rosterList" class="roster-list"></ul>
+      <div class="cfg-grid">
+        <label><input type="checkbox" id="cfgTwoStage" checked /> Two-Stage (Hoarding → Cleanout)</label>
+        <label><input type="checkbox" id="cfgReg" checked /> Conditional Regulations</label>
+        <label><input type="checkbox" id="cfgSetPlay" checked /> Ministry/Affiliation Sets (2/3/4)</label>
+        <label><input type="checkbox" id="cfgCombine" checked /> Business Combining (Conglomerates)</label>
+      </div>
+      <div class="start-row">
+        <button id="startBtn" class="btn btn-go">STAMP &amp; START GAME</button>
+      </div>
+      <div id="lobbyError" class="err-msg"></div>
+    </section>
+  </main>
+
+  <!-- GAME TABLE VIEW -->
+  <main id="gameView" class="game-wrap hidden">
+    <!-- Crisis / Win Banner -->
+    <div id="eventBanner" class="event-banner hidden">
+      <img id="eventArt" src="" alt="" />
+      <div>
+        <div id="eventTitle" class="event-title"></div>
+        <div id="eventDesc" class="event-desc"></div>
+      </div>
+      <button id="dismissBanner" class="btn btn-sm">OK</button>
+    </div>
+
+    <!-- Opponents Row -->
+    <section id="opponentsRow" class="opponents-row"></section>
+
+    <!-- Center Board: Deck + Policy Board + Log -->
+    <section class="center-board">
+      <div class="table-pile">
+        <div class="deck-box">
+          <div class="deck-label">DOSSIER DECK</div>
+          <div id="deckCount" class="deck-num">0</div>
+          <div id="crisisMeter" class="crisis-meter">Crises: 0 / 5</div>
+        </div>
+        <div class="discard-box">
+          <div class="deck-label">LAST DISCARD</div>
+          <div id="discardSlot" class="discard-slot">Empty</div>
+        </div>
+      </div>
+
+      <div class="policy-board">
+        <div class="board-title">ACTIVE REGULATIONS <span class="hint">(Table-wide conditional rules, max 2)</span></div>
+        <div id="regsRow" class="regs-row"></div>
+      </div>
+
+      <div class="log-panel">
+        <div class="board-title">PNEUMATIC LOG</div>
+        <div id="logList" class="log-list"></div>
+      </div>
+    </section>
+
+    <!-- My Board + Action Bar + Hand -->
+    <section class="my-zone">
+      <div class="my-status-bar">
+        <div id="myStatus" class="my-status"></div>
+        <div id="myBoard" class="my-board"></div>
+      </div>
+
+      <div class="action-bar">
+        <div id="selectionInfo" class="selection-info">Select 1 card to play, or 2–4 matching Ministry/Affiliation cards for a Set.</div>
+        <div id="actionButtons" class="action-buttons"></div>
+      </div>
+      <div id="actionError" class="err-msg"></div>
+
+      <div id="myHand" class="hand-row"></div>
+    </section>
+  </main>
+
+  <!-- TARGET / DISCARD PICKER MODAL -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalTitle">Choose Target</h3>
+      <p id="modalDesc"></p>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="modalCancel" class="btn btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEFENSE / COUNTER PROMPT MODAL -->
+  <div id="defendOverlay" class="modal-overlay hidden">
+    <div class="modal-box defend-box">
+      <h3>INCOMING ATTACK!</h3>
+      <p id="defendDesc"></p>
+      <div id="defendOpts" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rulesOverlay" class="modal-overlay hidden">
+    <div class="modal-box rules-box">
+      <h3>HOW TO PLAY (2-Stage Hoarding → Cleanout)</h3>
+      <ul>
+        <li><b>Stage 1 — HOARDING:</b> Draw 2 cards/turn. Build <b>Businesses</b> (costs 1 extra discard), merge 2 Businesses into a <b>Conglomerate</b> (+1 play/turn, counts as 2 biz), enact table-wide <b>Regulations</b>, and collect matching <b>Ministry (color)</b> or <b>Affiliation (shape)</b> sets.</li>
+        <li><b>Entering Stage 2 — CLEANOUT:</b> Triggered personally when you have <b>3+ Businesses</b> (Conglomerates count as 2) or play a 4-of-a-kind, OR globally when <b>5 Crises</b> have fired.</li>
+        <li><b>Winning in Cleanout:</b> Shed your party down to <b>1 card</b> and survive 1 full lap back to your turn (or be the last player standing!). Note: Cleanout limits shedding to 2 cards/turn, and passive shields turn off at 1 card.</li>
+        <li><b>Sets (2, 3, or 4 of a kind):</b> Select 2–4 cards sharing a <b>Ministry</b> (Peace/Education/Love/Wealth) OR <b>Affiliation</b> (◆ Oligarchy / ● Idiocracy / ▲ Kleptocracy / ★ Theocracy):
+          <br/>• <b>2-of-a-kind:</b> In Hoarding, draw 1 + steal 1. In Cleanout, shed both.
+          <br/>• <b>3-of-a-kind:</b> Shed 3 + force a rival to draw 1. (Holding 3+ in hand also grants a passive Take shield!)
+          <br/>• <b>4-of-a-kind:</b> Shed 4 + enter Cleanout immediately + all rivals draw 1.</li>
+        <li><b>Austerity Bombs (Internal Clock):</b> Drawing one eliminates you unless defused by <b>Hedge</b>, a face-down <b>Trap</b>, or a <b>Take-counter</b> — and defused Bombs go right back into the top 20 cards of the deck!</li>
+      </ul>
+      <div class="modal-footer">
+        <button id="closeRules" class="btn btn-primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/cards.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

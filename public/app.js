@@ -1,0 +1,528 @@
+(() => {
+  const { MINISTRIES, AFFILS, CTR_DESC, CARDS, CRISES } = window.CARD_DATA;
+
+  let pid = localStorage.getItem('mopc_pid');
+  if (!pid) {
+    pid = 'p_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('mopc_pid', pid);
+  }
+  const savedName = localStorage.getItem('mopc_name') || '';
+
+  let state = null;
+  let selectedIndices = []; // indices in my hand
+  let lastDismissedEvent = null;
+
+  const $ = id => document.getElementById(id);
+  $('nameInput').value = savedName;
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pid, ...body }),
+    });
+    return res.json();
+  }
+
+  // ---- Card HTML Renderer (every card shows its art, Ministry, Affiliation motto, rules text, and Counter!) ----
+  function renderCardEl(cardName, opts = {}) {
+    const c = CARDS[cardName];
+    const min = MINISTRIES[c.ministry];
+    const aff = AFFILS[c.affil];
+    const el = document.createElement('div');
+    el.className = 'card' + (opts.selected ? ' selected' : '') + (opts.freeCombo ? ' free-combo' : '') + (opts.mini ? ' mini' : '');
+    const kindLabel = c.kind === 'biz' ? 'BIZ' : c.kind === 'reg' ? 'REG' : 'ACT';
+    const facIcon = c.fac === 'C' ? '🐱' : '🐶';
+    el.innerHTML = `
+      <div class="card-top" style="background:${min.color}">
+        <span>${min.short}</span>
+        <span>${facIcon} ${kindLabel}${c.combo ? ' ⚡' : ''}</span>
+      </div>
+      <div class="card-art-wrap" style="background:${min.bg}">
+        <img src="${c.art}" alt="${c.name}" loading="lazy" />
+        <div class="card-affil">
+          <span>${aff.icon} ${aff.name}</span>
+          <span>"${aff.motto}"</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title-row">
+          <span class="card-name">${c.name}</span>
+          <span class="card-tag">${c.tag}</span>
+        </div>
+        <div class="card-desc">${c.desc}</div>
+      </div>
+      <div class="card-ctr">🛡 Counter: ${CTR_DESC[c.ctr]}</div>
+    `;
+    return el;
+  }
+
+  function isMyTurn() {
+    return state && state.phase === 'playing' && state.meIdx >= 0 && state.cur === state.meIdx && !state.pendingDefense && !state.waitingOnDefense;
+  }
+
+  function isFreeComboClient(cardName) {
+    if (!state || !isMyTurn()) return false;
+    const c = CARDS[cardName];
+    const me = state.players[state.meIdx];
+    if (!c || !c.combo || state.lastTag === null) return false;
+    if (state.freeUsed >= state.cfg.combo_max) return false;
+    if (state.cfg.diff_combo && cardName === state.lastCard) return false;
+    const anyTag = !me.struck && me.biz.some(b => CARDS[b].power === 'combo_any');
+    return c.tag === state.lastTag || anyTag;
+  }
+
+  // ---- Modal Helpers ----
+  function openModal(title, desc, buttons) {
+    $('modalTitle').textContent = title;
+    $('modalDesc').textContent = desc;
+    const body = $('modalBody');
+    body.innerHTML = '';
+    for (const b of buttons) {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (b.cls || 'btn-primary');
+      btn.textContent = b.label;
+      btn.onclick = () => { closeModal(); b.onClick(); };
+      body.appendChild(btn);
+    }
+    $('modalOverlay').classList.remove('hidden');
+  }
+  function closeModal() { $('modalOverlay').classList.add('hidden'); }
+  $('modalCancel').onclick = closeModal;
+
+  async function sendAction(payload) {
+    $('actionError').textContent = '';
+    const r = await api('/api/action', payload);
+    if (!r.ok) {
+      $('actionError').textContent = r.error || 'Action failed';
+    } else {
+      selectedIndices = [];
+    }
+  }
+
+  function pickRival(title, desc, filterFn, onPick) {
+    const rivals = state.players.filter(p => p.alive && p.idx !== state.meIdx && (!filterFn || filterFn(p)));
+    if (!rivals.length) { $('actionError').textContent = 'No valid rival target.'; return; }
+    openModal(title, desc, rivals.map(r => ({
+      label: `${r.name} (${r.handCount} cards, ${r.biz.length} biz)`,
+      onClick: () => onPick(r.idx),
+    })));
+  }
+
+  function pickOtherCard(title, desc, excludeIdx, filterFn, onPick) {
+    const me = state.players[state.meIdx];
+    const opts = [];
+    me.hand.forEach((c, idx) => {
+      if (idx === excludeIdx) return;
+      if (filterFn && !filterFn(c)) return;
+      opts.push({ c, idx });
+    });
+    if (!opts.length) { $('actionError').textContent = 'No valid card to choose.'; return; }
+    openModal(title, desc, opts.map(o => ({
+      label: `${o.c} (${MINISTRIES[CARDS[o.c].ministry].short} / ${AFFILS[CARDS[o.c].affil].icon})`,
+      onClick: () => onPick(o.c),
+    })));
+  }
+
+  // ---- Contextual Action Buttons ----
+  function renderActions() {
+    const info = $('selectionInfo');
+    const btns = $('actionButtons');
+    btns.innerHTML = '';
+    if (!state || state.meIdx < 0) return;
+    const me = state.players[state.meIdx];
+
+    if (state.phase === 'ended') {
+      info.textContent = `Game Over! ${state.players[state.winner]?.name || ''} won (${state.how}).`;
+      const b = document.createElement('button');
+      b.className = 'btn btn-go';
+      b.textContent = 'Back to Lobby';
+      b.onclick = () => api('/api/reset', {});
+      btns.appendChild(b);
+      return;
+    }
+
+    if (state.waitingOnDefense) {
+      info.textContent = `Waiting for ${state.waitingOnDefense} to decide on a Counter...`;
+      return;
+    }
+
+    if (!isMyTurn()) {
+      info.textContent = `Waiting for ${state.players[state.cur]?.name || '...'}'s turn.`;
+      return;
+    }
+
+    const addBtn = (label, cls, fn) => {
+      const b = document.createElement('button');
+      b.className = 'btn ' + cls;
+      b.textContent = label;
+      b.onclick = fn;
+      btns.appendChild(b);
+    };
+
+    // Combine 2 businesses button (no card selection needed)
+    if (state.cfg.biz_combine && state.playsLeft > 0 && me.biz.length >= 2) {
+      addBtn('Merge 2 Businesses → Conglomerate', 'btn-warn', () => {
+        sendAction({ eff: 'combine', par: { b1: me.biz[0], b2: me.biz[1] } });
+      });
+    }
+
+    // Selected cards logic
+    const selCards = selectedIndices.map(idx => me.hand[idx]).filter(Boolean);
+    if (selCards.length === 0) {
+      info.textContent = `Your turn! Plays left: ${state.playsLeft}. Click 1 card to play, or 2–4 matching cards for a Set.`;
+    } else if (selCards.length === 1) {
+      const idx = selectedIndices[0];
+      const cardName = selCards[0];
+      const c = CARDS[cardName];
+      const free = isFreeComboClient(cardName);
+      info.textContent = `Selected: ${cardName}${free ? ' (FREE COMBO ⚡!)' : ''}`;
+
+      if (free || state.playsLeft > 0) {
+        if (c.kind === 'biz') {
+          addBtn(`Found ${cardName} (discard 1)`, 'btn-primary', () => {
+            pickOtherCard(`Found ${cardName}`, 'Choose 1 other card from your hand to discard as founding cost:', idx, null, costCard => {
+              sendAction({ eff: 'found', card: cardName, par: { costCard } });
+            });
+          });
+        } else if (c.kind === 'reg') {
+          addBtn(`Enact Regulation: ${cardName}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
+        } else if (c.act === 'draw2' || c.act === 'bail') {
+          addBtn(`Play ${cardName}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
+        } else if (c.act === 'gift') {
+          addBtn(`Play Gift`, 'btn-primary', () => {
+            pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
+              pickOtherCard('Gift — Choose Card', 'Which card from your hand will you give?', idx, null, giftCard => {
+                sendAction({ eff: 'gift', card: cardName, par: { target, giftCard } });
+              });
+            });
+          });
+        } else if (c.act === 'bribe') {
+          addBtn(`Play Bribe`, 'btn-primary', () => {
+            pickRival('Bribe — Choose Rival', 'Swap 1 chosen card for 1 random card from whom?', r => r.handCount >= 1, target => {
+              pickOtherCard('Bribe — Choose Card to Give', 'Which card will you slide across the desk?', idx, null, giftCard => {
+                sendAction({ eff: 'bribe', card: cardName, par: { target, giftCard } });
+              });
+            });
+          });
+        } else if (c.act === 'redis') {
+          addBtn(`Play Redistribute`, 'btn-primary', () => {
+            pickRival('Redistribute — Take From', 'Take 1 random card from which rival (2+ cards)?', r => r.handCount >= 2, from => {
+              pickRival('Redistribute — Give To', 'Give that card to which other rival?', r => r.idx !== from, to => {
+                sendAction({ eff: 'redis', card: cardName, par: { from, to } });
+              });
+            });
+          });
+        } else if (c.act === 'seize' || c.act === 'jail') {
+          addBtn(`Play ${cardName}`, 'btn-primary', () => {
+            pickRival(cardName, 'Choose a rival with 2+ cards:', r => r.handCount >= 2, target => {
+              sendAction({ eff: c.act, card: cardName, par: { target } });
+            });
+          });
+        } else if (c.act === 'purge') {
+          addBtn(`Execute Purge!`, 'btn-danger', () => {
+            pickRival('PURGE', 'Choose a rival holding exactly 1 card!', r => r.handCount === 1, target => {
+              sendAction({ eff: 'purge', card: cardName, par: { target } });
+            });
+          });
+        } else if (c.act === 'nation') {
+          addBtn(`Nationalize Rival Biz`, 'btn-primary', () => {
+            pickRival('Nationalize', 'Choose a rival with a Business or Trap:', r => r.biz.length > 0 || r.trapCount > 0, target => {
+              sendAction({ eff: 'nation', card: cardName, par: { target } });
+            });
+          });
+          if (state.regs.length > 0) {
+            addBtn(`Repeal Oldest Regulation`, 'btn-warn', () => sendAction({ eff: 'repeal', card: cardName }));
+          }
+        } else if (c.act === 'strike') {
+          addBtn(`Call Strike`, 'btn-primary', () => {
+            pickRival('Strike', 'Shut down which rival\'s Businesses?', r => r.biz.length > 0, target => {
+              sendAction({ eff: 'strike', card: cardName, par: { target } });
+            });
+          });
+        } else if (c.act === 'buyout') {
+          addBtn(`Play Buyout (discard 1)`, 'btn-primary', () => {
+            pickRival('Buyout', 'Steal a Business from which rival?', r => r.biz.length > 0, target => {
+              pickOtherCard('Buyout Cost', 'Choose 1 card to discard for Buyout:', idx, null, costCard => {
+                sendAction({ eff: 'buyout', card: cardName, par: { target, costCard } });
+              });
+            });
+          });
+        } else if (c.act === 'layoff') {
+          addBtn(`Play Layoff`, 'btn-primary', () => {
+            pickOtherCard('Layoff', 'Choose 1 other card to discard:', idx, null, dropCard => {
+              sendAction({ eff: 'layoff', card: cardName, par: { dropCard } });
+            });
+          });
+        } else if (c.act === 'ipo') {
+          addBtn(`Play IPO`, 'btn-primary', () => {
+            pickOtherCard('IPO', 'Choose a Business card from your hand to put straight into play:', idx, x => CARDS[x].kind === 'biz', bizCard => {
+              sendAction({ eff: 'ipo', card: cardName, par: { bizCard } });
+            });
+          });
+        } else if (c.act === 'swap') {
+          addBtn(`Hostile Takeover (Swap Hands!)`, 'btn-danger', () => {
+            pickRival('Takeover', 'Swap your entire hand with which rival?', r => r.handCount >= 1, target => {
+              sendAction({ eff: 'swap', card: cardName, par: { target } });
+            });
+          });
+        } else if (c.act === 'dragnet') {
+          addBtn(`Run Dragnet`, 'btn-primary', () => {
+            pickRival('Dragnet', 'Wipe all face-down Traps of which rival?', r => r.trapCount > 0, target => {
+              sendAction({ eff: 'dragnet', card: cardName, par: { target } });
+            });
+          });
+        }
+      }
+
+      if (state.playsLeft > 0) {
+        addBtn(`Set as Face-Down Trap`, '', () => sendAction({ eff: 'trap', card: cardName }));
+      }
+    } else if (selCards.length >= 2 && selCards.length <= 4) {
+      const sameMin = selCards.every(x => CARDS[x].ministry === CARDS[selCards[0]].ministry);
+      const sameAff = selCards.every(x => CARDS[x].affil === CARDS[selCards[0]].affil);
+      if (sameMin || sameAff) {
+        const matchLabel = sameMin ? MINISTRIES[CARDS[selCards[0]].ministry].name : `${AFFILS[CARDS[selCards[0]].affil].icon} ${AFFILS[CARDS[selCards[0]].affil].name}`;
+        info.textContent = `Valid ${selCards.length}-of-a-kind SET (${matchLabel})!`;
+        if (state.playsLeft > 0) {
+          const effHint = selCards.length === 2
+            ? (me.cleanout ? 'Shed 2' : 'Draw 1 + Steal 1')
+            : selCards.length === 3 ? 'Shed 3 + Rival Draws 1' : 'Shed 4 + Cleanout + All Draw 1';
+          addBtn(`Play ${selCards.length}-Set (${effHint})`, 'btn-go', () => {
+            if (selCards.length === 2 || selCards.length === 3) {
+              pickRival(`${selCards.length}-of-a-Kind Target`, selCards.length === 2 ? 'Steal from / target which rival?' : 'Force which rival to draw 1?', null, target => {
+                sendAction({ eff: 'meld', par: { cards: selCards, target } });
+              });
+            } else {
+              sendAction({ eff: 'meld', par: { cards: selCards, target: null } });
+            }
+          });
+        }
+      } else {
+        info.textContent = `Selected ${selCards.length} cards — they must all share a Ministry (color) OR Affiliation (shape) to play as a Set.`;
+      }
+    }
+
+    if (selCards.length > 0) {
+      addBtn('Clear', 'btn-sm', () => { selectedIndices = []; render(); });
+    }
+    addBtn('End Turn', 'btn-danger', () => api('/api/end-turn', {}));
+  }
+
+  // ---- Main Render ----
+  function render() {
+    if (!state) return;
+    $('lanBadge').textContent = `LAN: ${state.lanUrl}`;
+
+    if (state.phase === 'lobby') {
+      $('lobbyView').classList.remove('hidden');
+      $('gameView').classList.add('hidden');
+      $('resetBtn').classList.add('hidden');
+
+      $('cfgTwoStage').checked = state.cfg.two_stage;
+      $('cfgReg').checked = state.cfg.reg;
+      $('cfgSetPlay').checked = state.cfg.set_play;
+      $('cfgCombine').checked = state.cfg.biz_combine;
+
+      const ul = $('rosterList');
+      ul.innerHTML = '';
+      if (!state.lobby.length) {
+        ul.innerHTML = '<li class="roster-item">No bureaucrats yet. Enter your name & click Join Table!</li>';
+      }
+      for (const lp of state.lobby) {
+        const li = document.createElement('li');
+        li.className = 'roster-item';
+        li.innerHTML = `<span>${lp.isBot ? '🤖' : '🧑'} ${lp.name}${lp.id === pid ? ' (YOU)' : ''}</span>`;
+        if (lp.isBot) {
+          const rm = document.createElement('button');
+          rm.className = 'btn btn-sm btn-danger';
+          rm.textContent = 'Remove';
+          rm.onclick = () => api('/api/remove-bot', { id: lp.id });
+          li.appendChild(rm);
+        }
+        ul.appendChild(li);
+      }
+      return;
+    }
+
+    $('lobbyView').classList.add('hidden');
+    $('gameView').classList.remove('hidden');
+    $('resetBtn').classList.remove('hidden');
+
+    // Event banner
+    if (state.lastEvent && JSON.stringify(state.lastEvent) !== lastDismissedEvent) {
+      $('eventBanner').classList.remove('hidden');
+      $('eventTitle').textContent = state.lastEvent.title;
+      $('eventDesc').textContent = state.lastEvent.desc;
+      const art = state.lastEvent.id && CRISES[state.lastEvent.id] ? CRISES[state.lastEvent.id].art : '/art/Propaganda.svg';
+      $('eventArt').src = art;
+    } else {
+      $('eventBanner').classList.add('hidden');
+    }
+
+    // Opponents
+    const oppRow = $('opponentsRow');
+    oppRow.innerHTML = '';
+    for (const p of state.players) {
+      if (p.idx === state.meIdx) continue;
+      const div = document.createElement('div');
+      div.className = 'opp-card' + (p.idx === state.cur ? ' active-turn' : '') + (!p.alive ? ' dead' : '') + (p.alive && p.handCount === 1 ? ' crowned' : '');
+      const bizHtml = [
+        ...Array(p.mega).fill('<span class="biz-chip mega">★ Conglomerate</span>'),
+        ...p.biz.map(b => `<span class="biz-chip${p.struck ? ' struck' : ''}" title="${CARDS[b].desc}">${b}</span>`),
+      ].join('');
+      div.innerHTML = `
+        <div class="opp-head">
+          <span>${p.isBot ? '🤖' : '🧑'} ${p.name}${p.alive && p.handCount === 1 ? ' 👑' : ''}${!p.alive ? ' 💀' : ''}</span>
+          <span class="stage-pill ${p.cleanout ? 'stage-clean' : 'stage-hoard'}">${p.cleanout ? 'Cleanout' : 'Hoarding'}</span>
+        </div>
+        <div class="opp-stats">
+          <span class="stat-chip">🃏 ${p.handCount}</span>
+          <span class="stat-chip">🪤 ${p.trapCount}</span>
+          <span class="stat-chip">⛓ ${p.gulagCount}</span>
+          ${p.hasSetHold ? '<span class="stat-chip">🛡 3-Set</span>' : ''}
+        </div>
+        <div class="biz-chips">${bizHtml || '<span style="font-size:.72rem;color:#666">No businesses</span>'}</div>
+      `;
+      oppRow.appendChild(div);
+    }
+
+    // Center table
+    $('deckCount').textContent = state.deckCount;
+    $('crisisMeter').textContent = `Crises: ${state.crises} / ${state.cfg.cleanout_crises} (Cleanout)`;
+    $('discardSlot').textContent = state.discardTop ? `${state.discardTop} (${state.discardCount})` : 'Empty';
+
+    // Active Regulations
+    const regsRow = $('regsRow');
+    regsRow.innerHTML = '';
+    if (!state.regs.length) {
+      regsRow.innerHTML = '<div class="reg-empty">No active Regulations. Enact a Cat Regulation card to change the rules for everyone!</div>';
+    } else {
+      for (const r of state.regs) {
+        regsRow.appendChild(renderCardEl(r, { mini: true }));
+      }
+    }
+
+    // Log
+    const logEl = $('logList');
+    logEl.innerHTML = '';
+    for (const entry of state.log) {
+      const d = document.createElement('div');
+      d.className = 'log-entry ' + entry.kind;
+      d.textContent = entry.msg;
+      logEl.appendChild(d);
+    }
+
+    // My Status & Hand
+    if (state.meIdx >= 0) {
+      const me = state.players[state.meIdx];
+      $('myStatus').innerHTML = `
+        <span>${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀 ELIMINATED' : ''}</span>
+        <span class="stage-pill ${me.cleanout ? 'stage-clean' : 'stage-hoard'}">${me.cleanout ? 'STAGE 2: CLEANOUT' : `STAGE 1: HOARDING (${me.biz.length + 2 * me.mega}/${state.cfg.cleanout_biz} biz)`}</span>
+        <span class="stat-chip" style="color:#000">Plays: ${isMyTurn() ? state.playsLeft : 0}</span>
+        ${me.hasSetHold ? '<span class="stat-chip" style="color:#000;background:#d5f2e1">🛡 3-of-a-Kind Shield</span>' : ''}
+        <span class="stat-chip" style="color:#000">Gulag: ${me.gulagCount}</span>
+      `;
+      $('myBoard').innerHTML = [
+        ...Array(me.mega).fill('<span class="biz-chip mega">★ Conglomerate (+1 play)</span>'),
+        ...me.biz.map(b => `<span class="biz-chip${me.struck ? ' struck' : ''}" title="${CARDS[b].desc}">${b}</span>`),
+        ...(me.traps || []).map(t => `<span class="biz-chip" style="background:#f8d7da" title="Face-down Trap (${CTR_DESC[CARDS[t].ctr]})">🪤 Trap: ${t}</span>`),
+      ].join('');
+
+      // Clamp selectedIndices if hand shrank
+      selectedIndices = selectedIndices.filter(idx => idx < (me.hand ? me.hand.length : 0));
+
+      const handEl = $('myHand');
+      handEl.innerHTML = '';
+      (me.hand || []).forEach((cardName, idx) => {
+        const el = renderCardEl(cardName, {
+          selected: selectedIndices.includes(idx),
+          freeCombo: isFreeComboClient(cardName),
+        });
+        el.onclick = () => {
+          if (selectedIndices.includes(idx)) {
+            selectedIndices = selectedIndices.filter(i => i !== idx);
+          } else {
+            selectedIndices.push(idx);
+          }
+          render();
+        };
+        handEl.appendChild(el);
+      });
+    }
+
+    renderActions();
+
+    // Pending Defense Modal
+    if (state.pendingDefense) {
+      const pd = state.pendingDefense;
+      $('defendDesc').textContent = `${pd.actorName} played ${pd.card} (${pd.eff}) targeting YOU! Spend a Counter or let it happen?`;
+      const box = $('defendOpts');
+      box.innerHTML = '';
+      for (const opt of pd.opts) {
+        const b = document.createElement('button');
+        b.className = 'btn btn-primary';
+        if (opt.kind === 'cancel') {
+          b.textContent = `Cancel with ${opt.card}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
+        } else {
+          b.textContent = `Redirect to ${state.players[opt.newTarget].name} with ${opt.card}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
+        }
+        b.onclick = () => api('/api/defend', opt);
+        box.appendChild(b);
+      }
+      const passBtn = document.createElement('button');
+      passBtn.className = 'btn btn-danger';
+      passBtn.textContent = 'Let It Happen';
+      passBtn.onclick = () => api('/api/defend', { pass: true });
+      box.appendChild(passBtn);
+      $('defendOverlay').classList.remove('hidden');
+    } else {
+      $('defendOverlay').classList.add('hidden');
+    }
+  }
+
+  // ---- Wire Lobby & Topbar Controls ----
+  $('joinBtn').onclick = async () => {
+    const name = $('nameInput').value.trim() || 'Bureaucrat';
+    localStorage.setItem('mopc_name', name);
+    await api('/api/join', { name });
+  };
+  $('addBotBtn').onclick = () => api('/api/add-bot', {});
+  $('startBtn').onclick = async () => {
+    $('lobbyError').textContent = '';
+    const r = await api('/api/start', {});
+    if (!r.ok) $('lobbyError').textContent = r.error || 'Could not start';
+  };
+  $('resetBtn').onclick = () => api('/api/reset', {});
+  $('dismissBanner').onclick = () => {
+    if (state && state.lastEvent) lastDismissedEvent = JSON.stringify(state.lastEvent);
+    $('eventBanner').classList.add('hidden');
+  };
+  $('rulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
+  $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
+
+  for (const [id, key] of [
+    ['cfgTwoStage', 'two_stage'],
+    ['cfgReg', 'reg'],
+    ['cfgSetPlay', 'set_play'],
+    ['cfgCombine', 'biz_combine'],
+  ]) {
+    $(id).onchange = () => api('/api/config', { [key]: $(id).checked });
+  }
+
+  // ---- Connect SSE ----
+  function connect() {
+    const es = new EventSource(`/api/events?pid=${encodeURIComponent(pid)}`);
+    es.onmessage = ev => {
+      try {
+        state = JSON.parse(ev.data);
+        render();
+      } catch (e) { console.error(e); }
+    };
+    es.onerror = () => {
+      es.close();
+      setTimeout(connect, 1500);
+    };
+  }
+  connect();
+})();
