@@ -75,6 +75,35 @@
     return c.tag === state.lastTag || anyTag;
   }
 
+  function openInspect(cardName, note = '') {
+    const slot = $('inspectCardSlot');
+    slot.innerHTML = '';
+    if (cardName && cardName.startsWith('CRISIS:')) {
+      const cr = CRISES[cardName.split(':')[1]];
+      if (!cr) return;
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `
+        <div class="card-art-wrap" style="background:#2a1715">
+          <img src="${cr.art}" alt="${cr.name}" />
+          <div class="card-top-overlay"><div class="card-ribbon" style="background:#d94a2b">CRISIS</div></div>
+          <div class="card-title-bar"><div class="card-name">${cr.name}</div></div>
+        </div>
+        <div class="card-body">${cr.desc}</div>
+        <div class="card-ctr"><span>💣 Internal Clock Event</span><span>CRISIS</span></div>`;
+      slot.appendChild(el);
+    } else if (CARDS[cardName]) {
+      slot.appendChild(renderCardEl(cardName));
+    } else {
+      return;
+    }
+    $('inspectNote').textContent = note;
+    $('inspectOverlay').classList.remove('hidden');
+  }
+  function closeInspect() { $('inspectOverlay').classList.add('hidden'); }
+  $('closeInspect').onclick = closeInspect;
+  $('inspectOverlay').onclick = e => { if (e.target === $('inspectOverlay')) closeInspect(); };
+
   // ---- Modal Helpers ----
   function openModal(title, desc, buttons) {
     $('modalTitle').textContent = title;
@@ -375,10 +404,10 @@
       const d = CARDS[name].desc.replace(/^BUSINESS \([^)]+\):\s*/, '');
       return d.length > 44 ? d.slice(0, 42) + '…' : d;
     }
-    function renderMiniBizTile(name, struck) {
+    function renderMiniBizTile(name, struck, ownerLabel) {
       const c = CARDS[name];
       const min = MINISTRIES[c.ministry];
-      return `<div class="mini-biz${struck ? ' struck' : ''}" style="border-left:6px solid ${min.color}" title="${c.desc}">
+      return `<div class="mini-biz${struck ? ' struck' : ''}" data-inspect="${name}" data-note="${ownerLabel || ''}${struck ? ' (STRUCK — powers disabled)' : ''}" style="border-left:6px solid ${min.color}" title="Click to inspect ${c.name}">
         <img class="mini-biz-thumb" src="${c.art}" alt="${c.name}" />
         <div class="mini-biz-info">
           <span class="mini-biz-name">${c.name}</span>
@@ -406,7 +435,7 @@
 
       const bizHtml = [
         ...Array(p.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play/turn • counts as 2 biz</span></div></div>`),
-        ...p.biz.map(b => renderMiniBizTile(b, p.struck)),
+        ...p.biz.map(b => renderMiniBizTile(b, p.struck, `${p.name}'s Business`)),
       ].join('');
 
       div.innerHTML = `
@@ -436,8 +465,10 @@
     if (state.discardTop && CARDS[state.discardTop]) {
       const dc = CARDS[state.discardTop];
       $('discardSlot').innerHTML = `<img class="discard-thumb" src="${dc.art}" alt="${dc.name}" /><span>${dc.name}</span>`;
+      $('discardBox').onclick = () => openInspect(state.discardTop, `Top of Discard Pile (${state.discardCount} total)`);
     } else {
       $('discardSlot').textContent = 'Empty';
+      $('discardBox').onclick = null;
     }
 
     // Cards played on the Felt Table (who played what!)
@@ -454,10 +485,10 @@
           if (cn === '__TRAP__') return '<div class="table-play-card trap-slot" title="Face-down Trap">🪤</div>';
           if (cn.startsWith('CRISIS:')) {
             const cr = CRISES[cn.split(':')[1]];
-            return cr ? `<img class="table-play-card" src="${cr.art}" alt="${cr.name}" title="${cr.name}: ${cr.desc}" />` : '';
+            return cr ? `<img class="table-play-card" data-inspect="${cn}" data-note="${tp.playerName}: ${tp.label}" src="${cr.art}" alt="${cr.name}" title="Click to inspect ${cr.name}" />` : '';
           }
           const c = CARDS[cn];
-          return c ? `<img class="table-play-card" src="${c.art}" alt="${c.name}" title="${c.name}: ${c.desc}" />` : '';
+          return c ? `<img class="table-play-card" data-inspect="${cn}" data-note="${tp.playerName} — ${tp.label}" src="${c.art}" alt="${c.name}" title="Click to inspect ${c.name}" />` : '';
         }).join('');
         item.innerHTML = `
           <div class="table-play-who">${tp.isBot ? '🤖' : '🧑'} ${tp.playerName}</div>
@@ -476,7 +507,9 @@
       regsRow.innerHTML = '<div class="reg-empty">No active Regulations. Enact a Cat Regulation card to change the rules for everyone!</div>';
     } else {
       for (const r of state.regs) {
-        regsRow.appendChild(renderCardEl(r, { mini: true }));
+        const cardEl = renderCardEl(r, { mini: true });
+        cardEl.onclick = () => openInspect(r, 'Active Table-Wide Regulation');
+        regsRow.appendChild(cardEl);
       }
     }
 
@@ -510,8 +543,8 @@
       // Visual Business & Trap Slots (filled with illustrated mini-cards, or clean dotted slots!)
       const bizItems = [
         ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play • 2 biz</span></div></div>`),
-        ...me.biz.map(b => renderMiniBizTile(b, me.struck)),
-        ...(me.traps || []).map(t => `<div class="mini-biz trap" title="Face-down Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
+        ...me.biz.map(b => renderMiniBizTile(b, me.struck, 'Your Business')),
+        ...(me.traps || []).map(t => `<div class="mini-biz trap" data-inspect="${t}" data-note="Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})" title="Click to inspect your Trap"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🪤 ${t}</span><span class="mini-biz-sub">${CTR_DESC[CARDS[t].ctr]}</span></div></div>`),
       ];
       if (me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
       if ((me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
@@ -712,6 +745,14 @@
   };
   $('rulesBtn').onclick = openRules;
   if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
+
+  // Delegated click handler for inspecting any placed card (opponents' biz, your biz/traps, table plays)
+  document.addEventListener('click', e => {
+    const target = e.target.closest('[data-inspect]');
+    if (target) {
+      openInspect(target.getAttribute('data-inspect'), target.getAttribute('data-note') || '');
+    }
+  });
 
   // ---- Connect SSE ----
   function connect() {

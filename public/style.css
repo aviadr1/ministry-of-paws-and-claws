@@ -164,8 +164,9 @@ body {
   display: flex; align-items: center; gap: 10px;
   background: #fff; border: 3px solid #000; border-radius: 10px;
   padding: 6px 12px 6px 6px; box-shadow: 4px 4px 0 #000;
-  max-width: 280px;
+  max-width: 280px; cursor: pointer; transition: transform 0.1s;
 }
+.mini-biz:hover { transform: translateY(-2px); box-shadow: 5px 6px 0 #000; }
 .mini-biz.mega { background: #ffd15c; }
 .mini-biz.trap { background: #fde2e6; }
 .mini-biz.struck { opacity: 0.55; text-decoration: line-through; }
@@ -250,8 +251,9 @@ body {
 .table-play-card {
   width: 96px; height: 96px; object-fit: cover; border-radius: 8px;
   border: 3px solid #000; box-shadow: 3px 3px 0 #000; background: #14171a;
-  margin-left: -24px;
+  margin-left: -24px; cursor: pointer; transition: transform 0.1s;
 }
+.table-play-card:hover { transform: translateY(-4px) scale(1.04) !important; z-index: 3; }
 .table-play-card:first-child { margin-left: 0; transform: rotate(-2deg); }
 .table-play-card:nth-child(2) { transform: rotate(2deg); }
 .table-play-card:nth-child(3) { transform: rotate(-1.5deg); }
@@ -370,8 +372,18 @@ body {
 .card:hover { transform: translateY(-6px); box-shadow: 9px 13px 0 #000; }
 .card.selected { transform: translateY(-10px); outline: 5px solid #ffd15c; box-shadow: 0 14px 0 #000; }
 .card.free-combo { outline: 4px solid #4cd97b; }
-.card.mini { width: 235px; min-width: 235px; cursor: default; }
-.card.mini:hover { transform: none; box-shadow: 7px 8px 0 #000; }
+.card.mini { width: 235px; min-width: 235px; cursor: pointer; }
+.card.mini:hover { transform: translateY(-4px); box-shadow: 7px 10px 0 #000; }
+.discard-box { cursor: pointer; }
+.inspect-wrap {
+  width: 340px; max-width: 92vw;
+  display: flex; flex-direction: column; align-items: center;
+}
+.inspect-wrap .card { width: 100%; cursor: default; transform: none !important; }
+.inspect-note {
+  margin-top: 8px; color: #ffd15c; font-weight: 800; font-size: 0.9rem; text-align: center;
+  text-shadow: 1px 1px 0 #000;
+}
 
 .card-art-wrap {
   position: relative;
