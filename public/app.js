@@ -36,13 +36,15 @@
       + (opts.matchHint ? ' match-hint' : '')
       + (opts.dimmed ? ' dimmed' : '')
       + (opts.mini ? ' mini' : '');
-    const kindLabel = c.kind === 'biz' ? 'BUSINESS' : c.kind === 'reg' ? 'REGULATION' : 'ACTION';
+    const kindLabel = c.kind === 'biz' ? 'BIZ' : c.kind === 'reg' ? 'REG' : 'ACT';
     const facLabel = c.fac === 'C' ? '🐱 CAT' : '🐶 DOG';
     el.innerHTML = `
       <div class="card-art-wrap" style="background:${min.bg}">
         <img src="${c.art}" alt="${c.name}" loading="lazy" />
-        <div class="card-ribbon" style="background:${min.color}">${min.short} • ${kindLabel}</div>
-        <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
+        <div class="card-top-overlay">
+          <div class="card-ribbon" style="background:${min.color}">${min.short} • ${kindLabel}</div>
+          <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
+        </div>
         ${opts.matchHint ? `<div class="card-match-tag">+ ${opts.matchHint}</div>` : ''}
         <div class="card-title-bar">
           <div class="card-name">${c.name}</div>

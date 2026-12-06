@@ -283,19 +283,24 @@ body {
 .card.mini .card-art-wrap { aspect-ratio: 16 / 11; }
 .card-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
+.card-top-overlay {
+  position: absolute; top: 8px; left: 0; right: 8px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  pointer-events: none;
+}
 .card-ribbon {
-  position: absolute; top: 10px; left: -6px;
-  padding: 5px 14px 5px 16px; color: #fff;
+  padding: 4px 10px 4px 12px; color: #fff;
   font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
-  font-size: 0.95rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
-  border: 3px solid #000; box-shadow: 3px 3px 0 #000;
+  font-size: 0.9rem; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase;
+  border: 2.5px solid #000; border-left: none; box-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
 }
 .card-badge {
-  position: absolute; top: 10px; right: 10px;
   background: #111; color: #ffd15c;
-  border: 3px solid #000; border-radius: 99px;
-  padding: 3px 9px; font-weight: 900; font-size: 0.78rem;
+  border: 2.5px solid #000; border-radius: 99px;
+  padding: 2px 8px; font-weight: 900; font-size: 0.74rem;
   box-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
 }
 .card-title-bar {
   position: absolute; bottom: 0; left: 0; right: 0;
