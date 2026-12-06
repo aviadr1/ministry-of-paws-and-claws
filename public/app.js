@@ -289,11 +289,11 @@
         info.textContent = `Valid ${selCards.length}-of-a-kind SET (${matchLabel})!`;
         if (state.playsLeft > 0) {
           const effHint = selCards.length === 2
-            ? (me.cleanout ? 'Shed 2' : 'Draw 1 + Steal 1')
-            : selCards.length === 3 ? 'Shed 3 + Rival Draws 1' : 'Shed 4 + Cleanout + All Draw 1';
+            ? 'Shed 2'
+            : selCards.length === 3 ? 'Shed 3 + Rival Draws 1' : 'Shed 4 + All Draw 1';
           addBtn(`Play ${selCards.length}-Set (${effHint})`, 'btn-go', () => {
-            if (selCards.length === 2 || selCards.length === 3) {
-              pickRival(`${selCards.length}-of-a-Kind Target`, selCards.length === 2 ? 'Steal from / target which rival?' : 'Force which rival to draw 1?', null, target => {
+            if (selCards.length === 3) {
+              pickRival('3-of-a-Kind Target', 'Force which rival to draw 1?', null, target => {
                 sendAction({ eff: 'meld', par: { cards: selCards, target } });
               });
             } else {
@@ -322,7 +322,6 @@
       $('gameView').classList.add('hidden');
       $('resetBtn').classList.add('hidden');
 
-      $('cfgTwoStage').checked = state.cfg.two_stage;
       $('cfgReg').checked = state.cfg.reg;
       $('cfgSetPlay').checked = state.cfg.set_play;
       $('cfgCombine').checked = state.cfg.biz_combine;
@@ -408,7 +407,6 @@
           <div class="opp-badges">
             ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
             ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
-            <span class="stage-pill ${p.cleanout ? 'stage-clean' : 'stage-hoard'}">${p.cleanout ? 'Cleanout' : `Hoarding (${p.biz.length + 2 * p.mega}/${state.cfg.cleanout_biz} biz)`}</span>
           </div>
         </div>
         <div class="opp-visual-row">
@@ -425,7 +423,7 @@
 
     // Center table
     $('deckCount').textContent = state.deckCount;
-    $('crisisMeter').textContent = `Crises: ${state.crises} / ${state.cfg.cleanout_crises} (Cleanout)`;
+    $('crisisMeter').textContent = `💣 ${state.crises} Crises`;
     $('discardCount').textContent = state.discardCount;
     if (state.discardTop && CARDS[state.discardTop]) {
       const dc = CARDS[state.discardTop];
@@ -494,12 +492,10 @@
         : '<span class="pip"></span>';
 
       $('myStatus').innerHTML = `
-        <span style="font-size:1.05rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑' : ''}${!me.alive ? ' 💀' : ''}</span>
-        <span class="stage-pill ${me.cleanout ? 'stage-clean' : 'stage-hoard'}" title="${me.cleanout ? 'Shed down to 1 card & survive 1 lap!' : 'Build 3 Businesses or hit 5 Crises to enter Cleanout'}">${me.cleanout ? 'CLEANOUT → 1 CARD' : 'HOARDING'}</span>
-        ${!me.cleanout ? `<span class="hud-meter" title="Businesses toward Cleanout (${bizScore}/${bizGoal})">🏢 ${bizPips}</span>` : ''}
+        <span style="font-size:1.1rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
         <span class="hud-meter" title="Plays remaining this turn">▶ ${playPips}</span>
-        ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set</span>' : ''}
-        ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ ${me.gulagCount}</span>` : ''}
+        ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
+        ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${me.gulagCount}</span>` : ''}
       `;
 
       // Visual Business & Trap Slots (filled with illustrated mini-cards, or clean dotted slots!)
@@ -642,7 +638,6 @@
   $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
 
   for (const [id, key] of [
-    ['cfgTwoStage', 'two_stage'],
     ['cfgReg', 'reg'],
     ['cfgSetPlay', 'set_play'],
     ['cfgCombine', 'biz_combine'],

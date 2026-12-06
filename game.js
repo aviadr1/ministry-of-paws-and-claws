@@ -17,7 +17,7 @@ const DEFAULT_CFG = {
   trap_no_exec: true,
   crown_vuln: true,
   kill_bounty: 2,
-  two_stage: true,
+  two_stage: false,
   cleanout_biz: 3,
   cleanout_crises: 5,
   set_play: true,
@@ -102,7 +102,7 @@ class CardGame {
       kind,
       ts: Date.now(),
     });
-    if (this.tablePlays.length > 5) this.tablePlays.length = 5;
+    if (this.tablePlays.length > 2) this.tablePlays.length = 2;
   }
 
   addLog(msg, kind = 'info') {
@@ -204,7 +204,7 @@ class CardGame {
     const cr = this.cfg.crisis_mix.map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = 0;
-    this.addLog(`Game started! ${this.cfg.two_stage ? 'STAGE 1: HOARDING — Build businesses & assemble sets!' : 'Race to 1 card!'}`, 'phase');
+    this.addLog(`Game started! Build an engine or race to 1 card & survive 1 lap (watch out for Austerity Bombs!).`, 'phase');
     this.beginTurn(0);
     this.emit();
     this.scheduleBotIfNeeded();
@@ -448,7 +448,7 @@ class CardGame {
     this.checkCleanout(i);
     this.startHand = p.hand.length;
     this.playsLeft = this.playsAllowed(i);
-    this.addLog(`--- ${p.name}'s turn (${p.cleanout ? 'CLEANOUT' : 'HOARDING'}, ${p.hand.length} cards, ${this.playsLeft} play${this.playsLeft > 1 ? 's' : ''}) ---`, 'turn');
+    this.addLog(`--- ${p.name}'s turn (${p.hand.length} cards, ${this.playsLeft} play${this.playsLeft > 1 ? 's' : ''}) ---`, 'turn');
   }
 
   advanceTurn() {
@@ -885,13 +885,8 @@ class CardGame {
       }
     } else if (eff === 'meld') {
       const k = (par.cards || []).length;
-      if (k === 2 && this.cfg.two_stage && !me.cleanout) {
-        if (this.deck.length && !this.deck[this.deck.length - 1].startsWith('CRISIS:')) me.hand.push(this.deck.pop());
-        const t = this.pl[par.target];
-        if (t && t.hand.length) {
-          me.hand.push(popRand(t.hand));
-          this.killCheck(par.target, i);
-        }
+      if (k === 2) {
+        this.addLog(`${me.name} shed 2 cards with a Pair!`, 'good');
       } else if (k === 3 && par.target !== null && par.target !== undefined) {
         const t = this.pl[par.target];
         if (t && t.alive && this.deck.length && !this.deck[this.deck.length - 1].startsWith('CRISIS:')) {
@@ -899,13 +894,12 @@ class CardGame {
           this.addLog(`3-of-a-Kind! ${t.name} was forced to draw 1 card!`, 'good');
         }
       } else if (k >= 4) {
-        if (this.cfg.two_stage) me.cleanout = true;
         for (const r of this.rivals(i)) {
           if (this.deck.length && !this.deck[this.deck.length - 1].startsWith('CRISIS:')) {
             this.pl[r].hand.push(this.deck.pop());
           }
         }
-        this.addLog(`4-of-a-KIND! ${me.name} enters Cleanout and all rivals draw 1!`, 'phase');
+        this.addLog(`4-of-a-KIND! ${me.name} shed 4 cards and all rivals draw 1!`, 'phase');
       }
     }
   }

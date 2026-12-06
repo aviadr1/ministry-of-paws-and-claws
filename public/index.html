@@ -34,7 +34,6 @@
       </div>
       <ul id="rosterList" class="roster-list"></ul>
       <div class="cfg-grid">
-        <label><input type="checkbox" id="cfgTwoStage" checked /> Two-Stage (Hoarding → Cleanout)</label>
         <label><input type="checkbox" id="cfgReg" checked /> Conditional Regulations</label>
         <label><input type="checkbox" id="cfgSetPlay" checked /> Ministry/Affiliation Sets (2/3/4)</label>
         <label><input type="checkbox" id="cfgCombine" checked /> Business Combining (Conglomerates)</label>
@@ -61,36 +60,39 @@
     <!-- Opponents Row -->
     <section id="opponentsRow" class="opponents-row"></section>
 
-    <!-- Center Felt Table: Deck + Played Cards on Table + Regulations + Log -->
+    <!-- Center Felt Table: 3 Grouped Zones + Slim Log -->
     <section class="felt-table">
-      <div class="table-left">
-        <div class="deck-box">
-          <div class="deck-label">DOSSIER DECK</div>
-          <div id="deckCount" class="deck-num">0</div>
-          <div id="crisisMeter" class="crisis-meter">Crises: 0 / 5</div>
-        </div>
-        <div id="discardBox" class="discard-box" title="Discard pile (top card)">
-          <div class="deck-label">DISCARD (<span id="discardCount">0</span>)</div>
-          <div id="discardSlot" class="discard-slot">Empty</div>
+      <!-- Zone 1: Deck & Discard -->
+      <div class="table-zone zone-deck">
+        <div class="table-section-head"><span>DECK &amp; PILE</span></div>
+        <div class="deck-stack-row">
+          <div class="deck-box">
+            <div class="deck-label">DECK</div>
+            <div id="deckCount" class="deck-num">0</div>
+            <div id="crisisMeter" class="crisis-meter">💣 0 Crises</div>
+          </div>
+          <div id="discardBox" class="discard-box" title="Top of Discard Pile">
+            <div class="deck-label">DISCARD (<span id="discardCount">0</span>)</div>
+            <div id="discardSlot" class="discard-slot">Empty</div>
+          </div>
         </div>
       </div>
 
-      <div class="table-center">
-        <div class="table-section-head">
-          <span>ON THE TABLE — RECENT PLAYS</span>
-          <span class="hint">Newest on the left</span>
-        </div>
+      <!-- Zone 2: Last Plays on the Table -->
+      <div class="table-zone zone-plays">
+        <div class="table-section-head"><span>PLAYED ON TABLE</span><span class="hint">Latest first</span></div>
         <div id="tableCards" class="table-cards"></div>
+      </div>
 
-        <div class="table-section-head" style="margin-top:10px">
-          <span>ACTIVE REGULATIONS</span>
-          <span class="hint">Table-wide rules (max 2)</span>
-        </div>
+      <!-- Zone 3: Active Regulations -->
+      <div class="table-zone zone-regs">
+        <div class="table-section-head"><span>ACTIVE REGULATIONS</span><span class="hint">Max 2</span></div>
         <div id="regsRow" class="regs-row"></div>
       </div>
 
+      <!-- Slim Log -->
       <div class="log-panel">
-        <div class="board-title">PNEUMATIC LOG</div>
+        <div class="board-title">LOG</div>
         <div id="logList" class="log-list"></div>
       </div>
     </section>
@@ -146,16 +148,16 @@
   <!-- RULES MODAL -->
   <div id="rulesOverlay" class="modal-overlay hidden">
     <div class="modal-box rules-box">
-      <h3>HOW TO PLAY (2-Stage Hoarding → Cleanout)</h3>
+      <h3>HOW TO PLAY</h3>
       <ul>
-        <li><b>Stage 1 — HOARDING:</b> Draw 2 cards/turn. Build <b>Businesses</b> (costs 1 extra discard), merge 2 Businesses into a <b>Conglomerate</b> (+1 play/turn, counts as 2 biz), enact table-wide <b>Regulations</b>, and collect matching <b>Ministry (color)</b> or <b>Affiliation (shape)</b> sets.</li>
-        <li><b>Entering Stage 2 — CLEANOUT:</b> Triggered personally when you have <b>3+ Businesses</b> (Conglomerates count as 2) or play a 4-of-a-kind, OR globally when <b>5 Crises</b> have fired.</li>
-        <li><b>Winning in Cleanout:</b> Shed your party down to <b>1 card</b> and survive 1 full lap back to your turn (or be the last player standing!). Note: Cleanout limits shedding to 2 cards/turn, and passive shields turn off at 1 card.</li>
-        <li><b>Sets (2, 3, or 4 of a kind):</b> Select 2–4 cards sharing a <b>Ministry</b> (Peace/Education/Love/Wealth) OR <b>Affiliation</b> (◆ Oligarchy / ● Idiocracy / ▲ Kleptocracy / ★ Theocracy):
-          <br/>• <b>2-of-a-kind:</b> In Hoarding, draw 1 + steal 1. In Cleanout, shed both.
-          <br/>• <b>3-of-a-kind:</b> Shed 3 + force a rival to draw 1. (Holding 3+ in hand also grants a passive Take shield!)
-          <br/>• <b>4-of-a-kind:</b> Shed 4 + enter Cleanout immediately + all rivals draw 1.</li>
-        <li><b>Austerity Bombs (Internal Clock):</b> Drawing one eliminates you unless defused by <b>Hedge</b>, a face-down <b>Trap</b>, or a <b>Take-counter</b> — and defused Bombs go right back into the top 20 cards of the deck!</li>
+        <li><b>Goal:</b> Get down to <b>1 card</b> and survive 1 full lap back to your turn — OR be the <b>last player alive</b>!</li>
+        <li><b>Strategy (Hoard vs. Rush):</b> Rushing to 1 card leaves you exposed to <b>Purge</b> and <b>Austerity Bombs</b> (passive shields turn OFF at 1 card). Hoarding early to build <b>Businesses</b>, merge <b>Conglomerates</b> (+1 play/turn), and assemble big <b>Sets</b> lets you control the table and burst down to 1 card safely.</li>
+        <li><b>Sets (2, 3, or 4 of a kind):</b> Play 2–4 cards sharing a <b>Ministry</b> (Peace / Education / Love / Wealth) OR <b>Affiliation</b> (◆ Oligarchy / ● Idiocracy / ▲ Kleptocracy / ★ Theocracy):
+          <br/>• <b>2-of-a-kind:</b> Shed 2 cards.
+          <br/>• <b>3-of-a-kind:</b> Shed 3 + force a rival to draw 1. *(Holding 3+ in hand also grants a passive Take shield!)*
+          <br/>• <b>4-of-a-kind:</b> Shed 4 + all rivals draw 1.</li>
+        <li><b>Conditional Regulations:</b> Table-wide rules (max 2 active) that change the game for everyone (`Antitrust`, `WealthTax`, `Curfew`, `Censorship`).</li>
+        <li><b>Austerity Bombs:</b> Drawing one eliminates you unless defused by <b>Hedge</b>, a face-down <b>Trap</b>, or a <b>Take-counter</b> — and defused Bombs reinsert into the top 20 cards of the deck!</li>
       </ul>
       <div class="modal-footer">
         <button id="closeRules" class="btn btn-primary">Got It</button>
