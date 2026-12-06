@@ -18,6 +18,7 @@
     <div class="top-meta">
       <span id="lanBadge" class="lan-badge" title="Share this URL on your local Wi-Fi">LAN: ...</span>
       <span id="modePill" class="mode-pill">BEGINNER</span>
+      <button id="sfxBtn" class="btn btn-sm" title="Toggle card sound effects">🔊 SFX</button>
       <button id="settingsBtn" class="btn btn-sm">Modes &amp; Settings</button>
       <button id="rulesBtn" class="btn btn-sm">Rules</button>
       <button id="resetBtn" class="btn btn-sm btn-danger hidden">Lobby</button>
@@ -61,9 +62,15 @@
       <div class="table-zone zone-deck">
         <div class="table-section-head"><span>DECK &amp; PILE</span></div>
         <div class="deck-stack-row">
-          <div class="deck-box">
-            <div class="deck-label">DECK</div>
-            <div id="deckCount" class="deck-num">0</div>
+          <div id="deckBox" class="deck-box" title="Draw Deck">
+            <div class="deck-3d">
+              <div class="deck-layer l3"></div>
+              <div class="deck-layer l2"></div>
+              <div class="deck-layer l1">
+                <span class="deck-emblem">🐾</span>
+                <span id="deckCount" class="deck-num">0</span>
+              </div>
+            </div>
             <div id="crisisMeter" class="crisis-meter">💣 0 Crises</div>
           </div>
           <div id="discardBox" class="discard-box" title="Top of Discard Pile">
@@ -170,6 +177,9 @@
       </div>
     </div>
   </div>
+
+  <!-- FLYING CARD ANIMATION LAYER -->
+  <div id="animLayer" class="anim-layer"></div>
 
   <script src="/cards.js"></script>
   <script src="/app.js"></script>

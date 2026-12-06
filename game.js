@@ -132,6 +132,7 @@ class CardGame {
     this.defSince = Date.now();
     this.botCounter = 1;
     this.botTimer = null;
+    this.animSeq = 0;
     this.resetState();
     this.ticker = setInterval(() => { try { this.tick(); } catch (e) { console.error('tick', e); } }, 1000);
     if (this.ticker.unref) this.ticker.unref();
@@ -159,19 +160,31 @@ class CardGame {
     this.pending = null; // { actorIdx, card, eff, par, free, victimsQueue, currentVictim, options }
     this.lastEvent = null; // banner for crises/wins
     this.tablePlays = []; // [{ playerName, isBot, cards, label, kind, ts }]
+    this.animEvents = []; // [{ seq, type, playerIdx, cards, label, kind, reinsert }]
     this.log = [];
   }
 
+  pushAnim(type, playerIdx, cards = [], extra = {}) {
+    this.animSeq += 1;
+    this.animEvents.push({ seq: this.animSeq, type, playerIdx, cards, ...extra });
+    if (this.animEvents.length > 20) this.animEvents.shift();
+  }
+
   recordPlay(player, cards, label, kind = 'play') {
+    const cleanCards = (cards || []).filter(Boolean);
     this.tablePlays.unshift({
       playerName: player ? player.name : 'DECK',
       isBot: player ? player.isBot : false,
-      cards: (cards || []).filter(Boolean),
+      cards: cleanCards,
       label,
       kind,
       ts: Date.now(),
     });
     if (this.tablePlays.length > 2) this.tablePlays.length = 2;
+    if (kind !== 'crisis') {
+      const pIdx = player ? this.pl.findIndex(q => q.id === player.id) : -1;
+      this.pushAnim('play', pIdx, cleanCards, { label, kind });
+    }
   }
 
   addLog(msg, kind = 'info') {
@@ -495,7 +508,9 @@ class CardGame {
       this.crises += 1;
       const kind = c.split(':')[1];
       const reins = this.resolveCrisis(i, kind);
-      if (reins && this.crises < this.cfg.max_crises) {
+      const willReinsert = Boolean(reins && this.crises < this.cfg.max_crises);
+      this.pushAnim('crisis', i, [c], { kind, reinsert: willReinsert });
+      if (willReinsert) {
         const topk = this.cfg.reinsert_top_k;
         const pos = Math.max(0, this.deck.length - Math.floor(Math.random() * (Math.min(topk, this.deck.length) + 1)));
         this.deck.splice(pos, 0, c);
@@ -504,6 +519,7 @@ class CardGame {
       for (let k = 0; k < this.pl.length; k++) this.checkCleanout(k);
     } else {
       p.hand.push(c);
+      this.pushAnim('draw', i, []);
     }
     return true;
   }
@@ -1294,6 +1310,7 @@ class CardGame {
       how: this.how,
       lastEvent: this.lastEvent,
       tablePlays: this.tablePlays,
+      animEvents: this.animEvents,
       log: this.log.slice(0, 25),
       pendingDefense: (this.pending && this.pending.current && this.pl[this.pending.current.vIdx].id === pid) ? {
         actorName: this.pl[this.pending.actorIdx].name,

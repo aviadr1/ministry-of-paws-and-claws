@@ -11,6 +11,218 @@
   let state = null;
   let selectedIndices = []; // indices in my hand
   let lastDismissedEvent = null;
+  let lastAnimSeq = null;
+  let sfxEnabled = localStorage.getItem('mopc_sfx') !== '0';
+
+  // ---- Synthesized Web Audio SFX (zero audio files needed) ----
+  let audioCtx = null;
+  function getAudio() {
+    if (!sfxEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  const sfx = {
+    whoosh() {
+      const ctx = getAudio(); if (!ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(240, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.11);
+      g.gain.setValueAtTime(0.08, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.14);
+    },
+    slap() {
+      const ctx = getAudio(); if (!ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(170, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.09);
+      g.gain.setValueAtTime(0.14, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.11);
+    },
+    crisis() {
+      const ctx = getAudio(); if (!ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(320, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.32);
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.35);
+    },
+  };
+
+  // ---- Exploding-Kittens-style Flying Card Animations ----
+  function centerOf(el) {
+    if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  function playerSeatEl(pIdx) {
+    if (!state) return null;
+    if (pIdx === state.meIdx) return $('myHand');
+    return document.querySelector(`.opp-card[data-pidx="${pIdx}"] .opp-hand-fan`)
+        || document.querySelector(`.opp-card[data-pidx="${pIdx}"]`);
+  }
+
+  function spawnImpact(x, y, cls = '') {
+    const layer = $('animLayer'); if (!layer) return;
+    const ring = document.createElement('div');
+    ring.className = 'impact-ring ' + cls;
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
+    layer.appendChild(ring);
+    setTimeout(() => ring.remove(), 500);
+  }
+
+  function flyCard({ fromEl, toEl, cardName, isBack, isTrap, isCrisis, duration = 480, onLand }) {
+    const layer = $('animLayer'); if (!layer) return;
+    const from = centerOf(fromEl);
+    const to = centerOf(toEl);
+    const el = document.createElement('div');
+    if (isTrap) {
+      el.className = 'fly-card trap-back';
+      el.textContent = '🪤';
+    } else if (isBack) {
+      el.className = 'fly-card back';
+      el.textContent = '🐾';
+    } else {
+      el.className = 'fly-card face' + (isCrisis ? ' crisis-face' : '');
+      let imgSrc = '', title = cardName || '';
+      if (cardName && cardName.startsWith('CRISIS:')) {
+        const cr = CRISES[cardName.split(':')[1]];
+        if (cr) { imgSrc = cr.art; title = cr.name; }
+      } else if (CARDS[cardName]) {
+        imgSrc = CARDS[cardName].art; title = CARDS[cardName].name;
+      }
+      el.innerHTML = `<img src="${imgSrc}" alt="${title}" /><div class="fly-cap">${title}</div>`;
+    }
+    const w = isBack || isTrap ? 96 : 124;
+    const h = isBack || isTrap ? 128 : 152;
+    el.style.left = (from.x - w / 2) + 'px';
+    el.style.top = (from.y - h / 2) + 'px';
+    layer.appendChild(el);
+
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const rotStart = (Math.random() - 0.5) * 16;
+    const rotEnd = (Math.random() - 0.5) * 10;
+    const arcY = Math.min(-45, -Math.abs(dx) * 0.12);
+
+    const anim = el.animate([
+      { transform: `translate(0px, 0px) scale(0.75) rotate(${rotStart}deg)`, opacity: 0.95 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 + arcY}px) scale(${isBack ? 1.05 : 1.22}) rotate(${(rotStart + rotEnd) / 2}deg)`, opacity: 1, offset: 0.52 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${isBack ? 0.65 : 0.95}) rotate(${rotEnd}deg)`, opacity: 0.95 },
+    ], { duration, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+
+    anim.onfinish = () => {
+      el.remove();
+      if (onLand) onLand(to);
+    };
+  }
+
+  function shakeDeck() {
+    const db = $('deckBox'); if (!db) return;
+    db.classList.remove('shaking');
+    void db.offsetWidth;
+    db.classList.add('shaking');
+  }
+
+  function processAnimEvents() {
+    if (!state || !state.animEvents) return;
+    const evs = state.animEvents;
+    if (lastAnimSeq === null) {
+      lastAnimSeq = evs.length ? evs[evs.length - 1].seq : 0;
+      return;
+    }
+    const fresh = evs.filter(e => e.seq > lastAnimSeq);
+    if (!fresh.length) return;
+    lastAnimSeq = fresh[fresh.length - 1].seq;
+
+    fresh.forEach((ev, idx) => {
+      const delay = idx * 160;
+      setTimeout(() => {
+        const deckEl = $('deckBox');
+        const seatEl = playerSeatEl(ev.playerIdx);
+        if (ev.type === 'draw') {
+          shakeDeck();
+          sfx.whoosh();
+          flyCard({
+            fromEl: deckEl,
+            toEl: seatEl,
+            isBack: true,
+            duration: 440,
+            onLand: () => {
+              if (seatEl) {
+                seatEl.classList.remove('hand-pop');
+                void seatEl.offsetWidth;
+                seatEl.classList.add('hand-pop');
+              }
+            },
+          });
+        } else if (ev.type === 'crisis') {
+          shakeDeck();
+          sfx.crisis();
+          const cName = ev.cards && ev.cards[0];
+          const tableEl = $('tableCards');
+          flyCard({
+            fromEl: deckEl,
+            toEl: tableEl,
+            cardName: cName,
+            isCrisis: true,
+            duration: 560,
+            onLand: pos => {
+              spawnImpact(pos.x, pos.y, 'crisis');
+              if (ev.reinsert) {
+                setTimeout(() => {
+                  sfx.whoosh();
+                  flyCard({
+                    fromEl: tableEl,
+                    toEl: deckEl,
+                    cardName: cName,
+                    isCrisis: true,
+                    duration: 520,
+                    onLand: () => shakeDeck(),
+                  });
+                }, 620);
+              }
+            },
+          });
+        } else if (ev.type === 'play') {
+          const cards = ev.cards || [];
+          const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
+          cards.slice(0, 4).forEach((cn, ci) => {
+            setTimeout(() => {
+              sfx.whoosh();
+              flyCard({
+                fromEl: seatEl,
+                toEl: destEl,
+                cardName: cn,
+                isTrap: cn === '__TRAP__',
+                duration: 480,
+                onLand: pos => {
+                  if (ci === 0) {
+                    sfx.slap();
+                    spawnImpact(pos.x, pos.y);
+                  }
+                },
+              });
+            }, ci * 85);
+          });
+        }
+      }, delay);
+    });
+  }
 
   const $ = id => document.getElementById(id);
   $('nameInput').value = savedName;
@@ -422,6 +634,7 @@
     for (const p of state.players) {
       if (p.idx === state.meIdx) continue;
       const div = document.createElement('div');
+      div.dataset.pidx = String(p.idx);
       div.className = 'opp-card' + (p.idx === state.cur ? ' active-turn' : '') + (!p.alive ? ' dead' : '') + (p.alive && p.handCount === 1 ? ' crowned' : '');
 
       const shownBacks = Math.min(p.handCount, 10);
@@ -462,6 +675,7 @@
     $('deckCount').textContent = state.deckCount;
     $('crisisMeter').textContent = `💣 ${state.crises} Crises`;
     $('crisisMeter').classList.toggle('hidden', !state.cfg.austerity_n && !state.cfg.other_crises);
+    $('deckBox').classList.toggle('tense', state.deckCount <= 18 || state.crises >= 3);
     $('discardCount').textContent = state.discardCount;
     if (state.discardTop && CARDS[state.discardTop]) {
       const dc = CARDS[state.discardTop];
@@ -676,6 +890,13 @@
   $('rulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('inlineRulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
+  function updateSfxBtn() { $('sfxBtn').textContent = sfxEnabled ? '🔊 SFX' : '🔇 Muted'; }
+  updateSfxBtn();
+  $('sfxBtn').onclick = () => {
+    sfxEnabled = !sfxEnabled;
+    localStorage.setItem('mopc_sfx', sfxEnabled ? '1' : '0');
+    updateSfxBtn();
+  };
 
   setInterval(() => { if (state && state.nextGameAt) render(); }, 1000);
 
@@ -762,6 +983,7 @@
       try {
         state = JSON.parse(ev.data);
         render();
+        processAnimEvents();
       } catch (e) { console.error(e); }
     };
     es.onerror = () => {

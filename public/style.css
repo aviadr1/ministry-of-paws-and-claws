@@ -269,7 +269,88 @@ body {
   background: rgba(15, 20, 22, 0.84); color: var(--paper); border: 2.5px solid #000; border-radius: 12px; padding: 10px;
   box-shadow: 3px 3px 0 #000; display: flex; flex-direction: column;
 }
-.deck-box { box-shadow: 3px 3px 0 #3f464d, 6px 6px 0 #000; }
+/* 3D Stacked Draw Deck */
+.deck-box { background: transparent; border: none; box-shadow: none; padding: 4px; }
+.deck-3d {
+  position: relative; width: 82px; height: 112px; margin: 4px auto 6px;
+}
+.deck-layer {
+  position: absolute; inset: 0; border-radius: 10px; border: 3px solid #000;
+  background: linear-gradient(145deg, #2b333b 0%, #14181c 100%);
+}
+.deck-layer.l3 { transform: translate(6px, 6px); background: #101316; }
+.deck-layer.l2 { transform: translate(3px, 3px); background: #1c2228; }
+.deck-layer.l1 {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: radial-gradient(circle at 30% 25%, #37414b 0%, #181d22 85%);
+  box-shadow: inset 0 0 0 4px #181d22, inset 0 0 0 6px #ffd15c;
+}
+.deck-emblem { font-size: 1.5rem; line-height: 1; }
+.deck-box.shaking .deck-3d { animation: deckShake 0.42s ease-in-out; }
+.deck-box.tense .deck-layer.l1 { box-shadow: inset 0 0 0 4px #181d22, inset 0 0 0 6px #ff6b4a, 0 0 16px rgba(255, 107, 74, 0.55); }
+
+@keyframes deckShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  20% { transform: translate(-5px, -3px) rotate(-4deg); }
+  40% { transform: translate(5px, 2px) rotate(4deg); }
+  60% { transform: translate(-4px, 3px) rotate(-3deg); }
+  80% { transform: translate(4px, -2px) rotate(2deg); }
+}
+
+/* Flying Card Animations (Exploding Kittens style) */
+.anim-layer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 250; overflow: hidden;
+}
+.fly-card {
+  position: fixed;
+  width: 96px; height: 128px;
+  border-radius: 10px;
+  border: 3.5px solid #000;
+  box-shadow: 6px 10px 0 rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+  will-change: transform, opacity;
+  z-index: 251;
+}
+.fly-card.back {
+  background: radial-gradient(circle at 30% 25%, #37414b 0%, #181d22 85%);
+  box-shadow: inset 0 0 0 4px #181d22, inset 0 0 0 6px #ffd15c, 6px 10px 0 rgba(0, 0, 0, 0.7);
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+}
+.fly-card.trap-back {
+  background: linear-gradient(135deg, #b82442 0%, #6e1225 100%);
+  display: flex; align-items: center; justify-content: center; font-size: 2.2rem; color: #ffd15c;
+}
+.fly-card.face {
+  width: 124px; height: 152px; background: #141414;
+  display: flex; flex-direction: column;
+}
+.fly-card.face img { width: 100%; height: 112px; object-fit: cover; display: block; border-bottom: 3px solid #000; }
+.fly-card.face .fly-cap {
+  flex: 1; background: #ffd15c; color: #111; font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px;
+  display: flex; align-items: center; justify-content: center; padding: 0 4px; text-align: center;
+}
+.fly-card.crisis-face {
+  border-color: #ff6b4a;
+  box-shadow: 0 0 28px rgba(255, 107, 74, 0.9), 6px 10px 0 #000;
+}
+.impact-ring {
+  position: fixed; width: 40px; height: 40px; border-radius: 50%;
+  border: 5px solid #ffd15c; pointer-events: none; z-index: 250;
+  transform: translate(-50%, -50%) scale(0.4); opacity: 1;
+  animation: impactPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.impact-ring.crisis { border-color: #ff5733; border-width: 7px; }
+@keyframes impactPop {
+  to { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
+}
+.hand-pop { animation: handPop 0.32s ease-out; }
+@keyframes handPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
 .deck-label { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.8px; color: #b7c0c8; }
 .deck-num { font-size: 2.1rem; font-weight: 900; color: #ffd15c; line-height: 1; }
 .crisis-meter { font-size: 0.78rem; font-weight: 800; color: #ff8e6e; }
