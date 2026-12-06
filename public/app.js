@@ -31,16 +31,19 @@
   }
 
   const SFX_FILES = {
-    wilhelm:    '/sfx/wilhelm.mp3',    // Genuine 1951 Hollywood Wilhelm Scream!
-    kaching:    '/sfx/kaching.mp3',    // Vintage cash register cha-ching (Oligarchs/Capitalism)
-    march:      '/sfx/march.mp3',      // 1984 Soviet Anthem brass (Communism/Propaganda)
-    fanfare:    '/sfx/fanfare.mp3',    // Authoritarian presidential brass fanfare (Start / Victory)
-    explosion:  '/sfx/explosion.mp3',  // Old-movie bomb explosion
-    siren:      '/sfx/siren.mp3',      // Cold-War civil defense air-raid siren
-    trombone:   '/sfx/trombone.mp3',   // Classic sad trombone (NOPE'd / Skipped)
-    horn:       '/sfx/horn.mp3',       // Old-timey klaxon honk (NOPE! interrupt)
-    typewriter: '/sfx/typewriter.mp3', // Bureaucratic Form 27B/6 typewriter
-    bell:       '/sfx/bell.mp3',       // Bureaucratic desk / carriage-return ding
+    wilhelm:    '/sfx/wilhelm.mp3',     // Genuine 1951 Hollywood Wilhelm Scream!
+    kaching:    '/sfx/kaching.mp3',     // Vintage cash register cha-ching (Oligarchs/Capitalism)
+    march:      '/sfx/march.mp3',       // 1984 Soviet Anthem brass (Communism/Propaganda)
+    fanfare:    '/sfx/fanfare.mp3',     // Authoritarian presidential brass fanfare (Start / Victory)
+    explosion:  '/sfx/explosion.mp3',   // Old-movie bomb explosion
+    siren:      '/sfx/siren.mp3',       // Cold-War civil defense air-raid siren
+    trombone:   '/sfx/trombone.mp3',    // Classic sad trombone (NOPE'd / Skipped)
+    horn:       '/sfx/horn.mp3',        // Old-timey klaxon honk (NOPE! interrupt)
+    typewriter: '/sfx/typewriter.mp3',  // Bureaucratic Form 27B/6 typewriter
+    bell:       '/sfx/bell.mp3',        // Bureaucratic desk / carriage-return ding
+    geiger:     '/sfx/geiger.mp3',      // Fallout-style Geiger counter clicks when bomb odds climb!
+    duckcover:  '/sfx/duckcover.mp3',   // 1951 "Duck and Cover!" cheerful atomic-age civil defense jingle!
+    swing:      '/sfx/swing_sting.mp3', // 1940s/50s upbeat big-band swing sting!
   };
   const sfxPool = {};
   Object.entries(SFX_FILES).forEach(([k, url]) => {
@@ -48,6 +51,25 @@
     a.preload = 'auto';
     sfxPool[k] = a;
   });
+
+  // 1950s Fallout-style AM Radio ("Ministry Radio" — cheerful big-band swing over dystopian chaos!)
+  const radioAudio = new Audio('/sfx/radio_loop.mp3');
+  radioAudio.loop = true;
+  radioAudio.volume = 0.24;
+  let radioOn = false;
+  function toggleRadio() {
+    radioOn = !radioOn;
+    const btn = $('radioBtn');
+    if (btn) {
+      btn.textContent = radioOn ? '📻 Radio ON' : '📻 Radio';
+      btn.classList.toggle('btn-primary', radioOn);
+    }
+    if (radioOn) {
+      radioAudio.play().catch(() => {});
+    } else {
+      radioAudio.pause();
+    }
+  }
 
   function playClip(name, { vol = 0.65, maxMs = 0, delay = 0 } = {}) {
     if (!sfxEnabled || !SFX_FILES[name]) return;
@@ -111,10 +133,38 @@
       playClip('trombone', { vol: 0.5, delay: 260, maxMs: 2200 });
     },
     bell() { playClip('bell', { vol: 0.55 }); },
+    geiger() { playClip('geiger', { vol: 0.52, maxMs: 1400 }); },
+    // 1950s NBC / Vault-Tec warm 3-note vibraphone chime (G4 -> E5 -> C5)
+    chime() {
+      const ctx = getAudio(); if (!ctx) return;
+      [392, 659.25, 523.25].forEach((freq, i) => {
+        const t = ctx.currentTime + i * 0.14;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        o.connect(g).connect(ctx.destination);
+        o.start(t); o.stop(t + 0.5);
+      });
+    },
+    // Crisp Fallout Pip-Boy / 1950s Bakelite relay switch click
+    pipClick() {
+      const ctx = getAudio(); if (!ctx) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(1400, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(420, ctx.currentTime + 0.025);
+      g.gain.setValueAtTime(0.055, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+      o.connect(g).connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.035);
+    },
     emote(id) {
       if (id === 'cry') playClip('trombone', { vol: 0.55, maxMs: 1800 });
-      else if (id === 'cool') playClip('kaching', { vol: 0.55, maxMs: 1200 });
-      else if (id === 'sweat') playClip('siren', { vol: 0.38, maxMs: 1100 });
+      else if (id === 'cool') playClip('swing', { vol: 0.55, maxMs: 1600 });
+      else if (id === 'sweat') playClip('geiger', { vol: 0.5, maxMs: 1400 });
       else playClip('bell', { vol: 0.55 });
     },
     cardPlay(cardName, kind) {
@@ -124,7 +174,9 @@
         playClip('wilhelm', { vol: 0.75, delay: 220 });
         return;
       }
-      if (CAPITALIST_CARDS.has(cardName)) {
+      if (cardName === 'Gift' || cardName === 'Bailout' || cardName === 'Lobby') {
+        playClip('swing', { vol: 0.55, maxMs: 1800 });
+      } else if (CAPITALIST_CARDS.has(cardName)) {
         playClip('kaching', { vol: 0.65, maxMs: 1600 });
       } else if (COMMUNIST_CARDS.has(cardName) || kind === 'reg') {
         playClip('march', { vol: 0.55, maxMs: 2200 });
@@ -135,8 +187,7 @@
     },
     crisis(reinsert) {
       if (reinsert) {
-        playClip('siren', { vol: 0.48, maxMs: 1500 });
-        playClip('bell', { vol: 0.55, delay: 650 });
+        playClip('duckcover', { vol: 0.68, maxMs: 3600 });
       } else {
         playClip('explosion', { vol: 0.78 });
         playClip('wilhelm', { vol: 0.82, delay: 180 });
@@ -604,7 +655,18 @@
   }
 
   let explodeTimer = null;
+  function flashStandby(msg) {
+    const sb = $('standbyFlash');
+    if (!sb) return;
+    if ($('standbySub')) $('standbySub').textContent = msg || 'DUCK AND COVER, CITIZEN!';
+    sb.classList.remove('hidden');
+    sb.style.animation = 'none';
+    void sb.offsetWidth;
+    sb.style.animation = '';
+    setTimeout(() => sb.classList.add('hidden'), 1150);
+  }
   function triggerExplodeSplash(who, cName, reinsert) {
+    flashStandby(reinsert ? 'CRISIS DEFUSED — RETURN TO YOUR DESK!' : 'PLEASE STAND BY — CITIZEN LIQUIDATED!');
     const el = $('explodeSplash');
     const flames = $('ekFlames');
     if (flames) {
@@ -1325,6 +1387,10 @@
     // Trigger dramatic "YOUR TURN" golden sweep banner once when it becomes your turn!
     if (state.phase === 'playing' && state.meIdx >= 0 && state.cur === state.meIdx && state.turn !== lastTurnNotified) {
       lastTurnNotified = state.turn;
+      const bombsNow = state.cfg.austerity_n || 0;
+      const bombPctNow = state.deckCount > 0 ? Math.round((bombsNow / state.deckCount) * 100) : 0;
+      if (bombsNow && bombPctNow >= 25) sfx.geiger();
+      else sfx.chime();
       const sweep = $('yourTurnSweep');
       if (sweep) {
         const meP = state.players[state.meIdx];
@@ -1629,6 +1695,7 @@
 
         el.onclick = () => {
           if (dragMoved) return;
+          sfx.pipClick();
           if (isDefendMode) {
             if (canDefendWithCard) selectDefend('hand', cardName);
             return;
@@ -1821,6 +1888,7 @@
   $('rulesBtn').onclick = openRules;
   if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
 
+  if ($('radioBtn')) $('radioBtn').onclick = () => { sfx.pipClick(); toggleRadio(); };
   // Emote bubble & picker (Exploding Kittens 2 reaction stickers!)
   if ($('emoteBtn') && $('emotePicker')) {
     $('emoteBtn').onclick = e => {
