@@ -979,3 +979,10 @@ body {
 .defend-opt-txt i { font-style: normal; font-size: .8rem; font-weight: 700; opacity: .9; }
 .hand-fan-row .card.selected .card-pick-tag { background: #ffd15c !important; color: #1a1208 !important; }
 .hand-fan-row .card.selected .card-pick-tag::before { content: '✔ '; }
+
+/* ---- Cartoon hand reaching onto the table ---- */
+.grab-hand { position: absolute; width: 160px; height: 240px; transform-origin: 50% 0; pointer-events: none; z-index: 9; filter: drop-shadow(0 14px 10px rgba(0,0,0,.45)); opacity: 0; }
+.grab-hand svg { position: absolute; left: 0; top: 0; }
+.gh-card { position: absolute; left: 40px; top: -34px; width: 80px; height: 106px; display: flex; align-items: center; justify-content: center; transform: rotate(-4deg); }
+.gh-card .gh-img { width: 80px; height: 106px; object-fit: cover; border-radius: 8px; border: 3px solid #1a1208; background: #fff; }
+.gh-back-card { width: 80px; height: 106px; border-radius: 8px; border: 3px solid #1a1208; background: #b3202a; display: flex; align-items: center; justify-content: center; font-size: 2rem; }

@@ -132,6 +132,54 @@
     anim.onfinish = () => hand.remove();
   }
 
+  // ---- Cartoon hand that reaches onto the table: draws from the deck, slaps cards on the discard pile ----
+  const HAND_SVG_BACK = `<svg class="gh-back" viewBox="0 0 160 240" width="160" height="240">
+    <path d="M22 240 L38 150 Q80 128 122 150 L138 240 Z" fill="#d92b2b" stroke="#2a0d0d" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M52 232 L60 168" stroke="#ff7a6e" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+    <rect x="30" y="86" width="100" height="84" rx="38" fill="#ffb347" stroke="#2a1608" stroke-width="6"/>
+    <path d="M44 150 Q80 166 116 150" fill="none" stroke="#ff8a1f" stroke-width="7" stroke-linecap="round"/></svg>`;
+  const HAND_SVG_FRONT = `<svg class="gh-front" viewBox="0 0 160 240" width="160" height="240">
+    <g fill="#ffb347" stroke="#2a1608" stroke-width="6" stroke-linejoin="round">
+      <rect x="32" y="22" width="24" height="76" rx="12"/><rect x="58" y="8" width="24" height="90" rx="12"/>
+      <rect x="84" y="14" width="24" height="84" rx="12"/><rect x="108" y="32" width="22" height="66" rx="11"/>
+      <path d="M32 112 Q6 98 14 74 Q22 62 34 76 L44 100 Z"/></g>
+    <path d="M70 26 L70 70 M96 30 L96 70" stroke="#ff8a1f" stroke-width="5" stroke-linecap="round" opacity=".7"/></svg>`;
+
+  // kind: 'draw' (grab from the deck, bring a card back) or 'play' (bring a face-up card, slap it on the pile)
+  function reachHand({ kind, seat, target, cardName, onSlap }) {
+    const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return; }
+    const dx = target.x - seat.x, dy = target.y - seat.y;
+    const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;           // finger direction -> towards the target
+    const L = Math.min(520, len + 260);
+    const el = document.createElement('div');
+    el.className = 'grab-hand';
+    el.innerHTML = `${HAND_SVG_BACK}<div class="gh-card"></div>${HAND_SVG_FRONT}`;
+    const slot = el.querySelector('.gh-card');
+    if (kind === 'play' && cardName && cardName !== '__TRAP__') slot.innerHTML = CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true });
+    else if (kind === 'play') slot.innerHTML = '<div class="gh-back-card">🪤</div>';
+    el.style.left = (target.x - 80) + 'px';
+    el.style.top = target.y + 'px';
+    layer.appendChild(el);
+    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s})`;
+    if (kind === 'draw') slot.style.opacity = '0';
+    const anim = el.animate([
+      { transform: at(1, .9), opacity: 0 },
+      { transform: at(0.55, 1), opacity: 1, offset: 0.14 },
+      { transform: at(0.02, 1.08), opacity: 1, offset: 0.4 },     // reach and grab / slap
+      { transform: at(0, .96), opacity: 1, offset: 0.52 },
+      { transform: at(0.5, 1), opacity: 1, offset: 0.82 },        // pull back
+      { transform: at(1, .9), opacity: 0 },
+    ], { duration: kind === 'draw' ? 1150 : 1000, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' });
+    // the card changes hands at the grab / slap moment
+    setTimeout(() => {
+      if (kind === 'draw') { slot.innerHTML = '<div class="gh-back-card">🐾</div>'; slot.style.opacity = '1'; }
+      else { slot.style.opacity = '0'; }
+      if (onSlap) onSlap(target);
+    }, (kind === 'draw' ? 1150 : 1000) * 0.46);
+    anim.onfinish = () => el.remove();
+  }
+
   // ---- Exploding-Kittens-style Flying Card Animations ----
   function centerOf(el) {
     const padX = 85, padY = 95;
@@ -268,21 +316,12 @@
         const seatEl = playerSeatEl(ev.playerIdx);
         const pName = (state.players[ev.playerIdx] && state.players[ev.playerIdx].name) || '';
         if (ev.type === 'draw') {
-          shakeDeck();
           sfx.whoosh();
-          flyCard({
-            fromEl: deckEl,
-            toEl: seatEl,
-            whoLabel: pName,
-            isBack: true,
-            duration: 660,
-            onLand: () => {
-              if (seatEl) {
-                seatEl.classList.remove('hand-pop');
-                void seatEl.offsetWidth;
-                seatEl.classList.add('hand-pop');
-              }
-            },
+          const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : null;
+          const seatPt = stage3d && stage3d.seatScreen ? stage3d.seatScreen(ev.playerIdx) : centerOf(seatEl);
+          reachHand({
+            kind: 'draw', seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
+            onSlap: () => { shakeDeck(); if (seatEl) { seatEl.classList.remove('hand-pop'); void seatEl.offsetWidth; seatEl.classList.add('hand-pop'); } },
           });
         } else if (ev.type === 'crisis') {
           shakeDeck();
@@ -321,7 +360,16 @@
             const targetEl = playerSeatEl(ev.targetIdx);
             animateAttackHand(seatEl, targetEl);
           }
-          cards.slice(0, 4).forEach((cn, ci) => {
+          const useHand = ev.kind !== 'reg' && stage3d && stage3d.tablePoints;
+          if (useHand) {
+            const pts = stage3d.tablePoints();
+            sfx.whoosh();
+            reachHand({
+              kind: 'play', seat: stage3d.seatScreen(ev.playerIdx), target: pts.pile, cardName: cards[0],
+              onSlap: pos => { sfx.slap(); spawnImpact(pos.x, pos.y); },
+            });
+          }
+          (useHand ? [] : cards.slice(0, 4)).forEach((cn, ci) => {
             setTimeout(() => {
               sfx.whoosh();
               flyCard({
@@ -766,6 +814,7 @@
     // Lazily boot the Three.js 3D Tabletop Stage once #gameView is visible!
     if (!stage3d && typeof window.initStage3D === 'function' && $('stage3d')) {
       stage3d = window.initStage3D($('stage3d'));
+      if (stage3d) stage3d.handsOn = true;
     }
     if (stage3d) {
       if (pickMode && pickMode.type === 'rival') {

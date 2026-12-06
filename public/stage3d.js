@@ -517,7 +517,19 @@ class Stage3D {
     return new THREE.Vector3(0, 0.9, 4.6);
   }
 
+  // Screen-pixel positions of the piles and seats, so 2D overlays (the reaching hands) can land on them.
+  screenOf(v) {
+    const c = this.container.getBoundingClientRect();
+    const p = v.clone().project(this.camera);
+    return { x: c.left + (p.x * 0.5 + 0.5) * c.width, y: c.top + (-p.y * 0.5 + 0.5) * c.height };
+  }
+  tablePoints() {
+    return { deck: this.screenOf(new THREE.Vector3(-1.35, 0.72, -0.35)), pile: this.screenOf(new THREE.Vector3(1.35, 0.55, -0.35)) };
+  }
+  seatScreen(pIdx) { return this.screenOf(this.seatPos3D(pIdx)); }
+
   spawnFly3D(fromPos, toPos, cardName, duration = 0.64) {
+    if (this.handsOn && this._skipFly) return;
     let url = null;
     if (cardName && cardName !== '__TRAP__') {
       url = cardName.startsWith('CRISIS:') ? `/art/CRISIS_${cardName.split(':')[1]}.jpg` : `/art/${cardName}.jpg`;
@@ -552,6 +564,7 @@ class Stage3D {
   triggerEvent(ev) {
     const deckPos = new THREE.Vector3(-1.35, 0.72, -0.35);
     const pilePos = new THREE.Vector3(1.35, 0.55, -0.35);
+    this._skipFly = !!this.handsOn && (ev.type === 'draw' || ev.type === 'play');
     if (ev.type === 'draw') {
       this.spawnFly3D(deckPos, this.seatPos3D(ev.playerIdx), null, 0.58);
     } else if (ev.type === 'crisis') {
