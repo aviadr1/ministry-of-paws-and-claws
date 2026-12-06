@@ -210,6 +210,54 @@
     db.classList.add('shaking');
   }
 
+  // ---- "NAME PLAYED CARD" ribbon (Exploding Kittens style): every play is announced in plain words ----
+  let ribbonTimer = null;
+  function showPlayRibbon(who, cardName) {
+    let el = $('playRibbon');
+    if (!el) { el = document.createElement('div'); el.id = 'playRibbon'; el.className = 'play-ribbon'; document.body.appendChild(el); }
+    const label = cardName === '__TRAP__' ? 'a Trap' : (CARDS[cardName] ? CARDS[cardName].name : cardName || 'a card');
+    el.innerHTML = `<span class="pr-who"></span> PLAYED <b class="pr-card"></b>`;
+    el.querySelector('.pr-who').textContent = who;
+    el.querySelector('.pr-card').textContent = label;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(ribbonTimer);
+    ribbonTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // ---- Hover a card in your hand: big tilted preview on the left, big readable rules on the right ----
+  function wireHandPreview() {
+    const hand = $('myHand');
+    let box = null;
+    const hide = () => { if (box) box.classList.add('hidden'); };
+    hand.addEventListener('mouseover', e => {
+      const c = e.target.closest('.card');
+      if (!c || !c.dataset.card || !CARDS[c.dataset.card]) return hide();
+      if (!box) { box = document.createElement('div'); box.id = 'handPreview'; box.className = 'hand-preview'; document.body.appendChild(box); }
+      const d = CARDS[c.dataset.card];
+      box.innerHTML = '<div class="hp-card"></div><div class="hp-text"><div class="hp-name"></div><div class="hp-desc"></div><div class="hp-ctr"></div></div>';
+      box.querySelector('.hp-card').appendChild(renderCardEl(c.dataset.card, { slot: 'inspect' }));
+      box.querySelector('.hp-name').textContent = d.name;
+      box.querySelector('.hp-desc').textContent = d.desc;
+      box.querySelector('.hp-ctr').textContent = '🛡 ' + CTR_DESC[d.ctr];
+      box.classList.remove('hidden');
+    });
+    hand.addEventListener('mouseleave', hide);
+    hand.addEventListener('click', hide);
+  }
+
+  // ---- "YOUR TURN" sweep when the turn passes to you ----
+  let wasMyTurn = null;
+  function turnSweep() {
+    const mine = isMyTurn();
+    if (mine && wasMyTurn === false) {
+      let el = $('turnSweep');
+      if (!el) { el = document.createElement('div'); el.id = 'turnSweep'; el.className = 'turn-sweep'; el.innerHTML = '<span>YOUR TURN</span>'; document.body.appendChild(el); }
+      el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1500);
+    }
+    wasMyTurn = mine;
+  }
+
   function processAnimEvents() {
     if (!state || !state.animEvents) return;
     const evs = state.animEvents;
@@ -279,6 +327,7 @@
           });
         } else if (ev.type === 'play') {
           const cards = ev.cards || [];
+          showPlayRibbon(pName, cards[0]);
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
           if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
             const targetEl = playerSeatEl(ev.targetIdx);
@@ -1084,6 +1133,7 @@
 
     renderActions();
     renderCoach();
+    turnSweep();
 
     // Inline Incoming Attack Banner (select Counter directly from your hand or traps — no modal!)
     if (state.pendingDefense) {
@@ -1259,5 +1309,6 @@
     };
   }
   CardKit.onChange(() => { if (state) render(); });
+  wireHandPreview();
   CardKit.ready.then(connect);
 })();
