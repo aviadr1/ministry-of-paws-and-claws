@@ -17,6 +17,8 @@
     </div>
     <div class="top-meta">
       <span id="lanBadge" class="lan-badge" title="Share this URL on your local Wi-Fi">LAN: ...</span>
+      <span id="modePill" class="mode-pill">BEGINNER</span>
+      <button id="settingsBtn" class="btn btn-sm">Modes &amp; Settings</button>
       <button id="rulesBtn" class="btn btn-sm">Rules</button>
       <button id="resetBtn" class="btn btn-sm btn-danger hidden">Lobby</button>
     </div>
@@ -25,22 +27,15 @@
   <!-- LOBBY VIEW -->
   <main id="lobbyView" class="lobby-wrap">
     <section class="dossier-box">
-      <h2>Departmental Roster (2–6 Players)</h2>
-      <p class="sub">Open the LAN URL above on any phone or laptop on the same Wi-Fi, or add Bots to playtest solo.</p>
+      <h2>The Table (one shared game, join any time)</h2>
+      <p class="sub">There is one game, always running. Press Join and you are dealt 5 cards and seated at once. If the game just ended, the next one starts by itself.</p>
       <div class="join-row">
         <input id="nameInput" type="text" maxlength="18" placeholder="Your bureaucrat name..." />
         <button id="joinBtn" class="btn btn-primary">Join Table</button>
-        <button id="addBotBtn" class="btn">+ Add Bot</button>
+        
       </div>
       <ul id="rosterList" class="roster-list"></ul>
-      <div class="cfg-grid">
-        <label><input type="checkbox" id="cfgReg" checked /> Conditional Regulations</label>
-        <label><input type="checkbox" id="cfgSetPlay" checked /> Ministry/Affiliation Sets (2/3/4)</label>
-        <label><input type="checkbox" id="cfgCombine" checked /> Business Combining (Conglomerates)</label>
-      </div>
-      <div class="start-row">
-        <button id="startBtn" class="btn btn-go">STAMP &amp; START GAME</button>
-      </div>
+      <div id="tableStatus" class="sub"></div>
       <div id="lobbyError" class="err-msg"></div>
     </section>
   </main>
@@ -146,19 +141,21 @@
   </div>
 
   <!-- RULES MODAL -->
+  <div id="settingsOverlay" class="modal-overlay hidden">
+    <div class="modal-box rules-box">
+      <h3>MODES &amp; SETTINGS</h3>
+      <div id="settingsNote" class="sub"></div>
+      <div id="modeRow" class="mode-row"></div>
+      <div id="modeBlurb" class="sub"></div>
+      <div id="settingsList" class="settings-list"></div>
+      <div class="modal-footer"><button id="closeSettings" class="btn btn-primary">Close</button></div>
+    </div>
+  </div>
+
   <div id="rulesOverlay" class="modal-overlay hidden">
     <div class="modal-box rules-box">
-      <h3>HOW TO PLAY</h3>
-      <ul>
-        <li><b>Goal:</b> Get down to <b>1 card</b> and survive 1 full lap back to your turn — OR be the <b>last player alive</b>!</li>
-        <li><b>Strategy (Hoard vs. Rush):</b> Rushing to 1 card leaves you exposed to <b>Purge</b> and <b>Austerity Bombs</b> (passive shields turn OFF at 1 card). Hoarding early to build <b>Businesses</b>, merge <b>Conglomerates</b> (+1 play/turn), and assemble big <b>Sets</b> lets you control the table and burst down to 1 card safely.</li>
-        <li><b>Sets (2, 3, or 4 of a kind):</b> Play 2–4 cards sharing a <b>Ministry</b> (Peace / Education / Love / Wealth) OR <b>Affiliation</b> (◆ Oligarchy / ● Idiocracy / ▲ Kleptocracy / ★ Theocracy):
-          <br/>• <b>2-of-a-kind:</b> Shed 2 cards.
-          <br/>• <b>3-of-a-kind:</b> Shed 3 + force a rival to draw 1. *(Holding 3+ in hand also grants a passive Take shield!)*
-          <br/>• <b>4-of-a-kind:</b> Shed 4 + all rivals draw 1.</li>
-        <li><b>Conditional Regulations:</b> Table-wide rules (max 2 active) that change the game for everyone (`Antitrust`, `WealthTax`, `Curfew`, `Censorship`).</li>
-        <li><b>Austerity Bombs:</b> Drawing one eliminates you unless defused by <b>Hedge</b>, a face-down <b>Trap</b>, or a <b>Take-counter</b> — and defused Bombs reinsert into the top 20 cards of the deck!</li>
-      </ul>
+      <h3 id="rulesTitle">HOW TO PLAY</h3>
+      <ul id="rulesList"></ul>
       <div class="modal-footer">
         <button id="closeRules" class="btn btn-primary">Got It</button>
       </div>

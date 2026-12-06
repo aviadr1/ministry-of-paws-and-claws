@@ -19,22 +19,25 @@ function getLanIp() {
   return '127.0.0.1';
 }
 
-const LAN_URL = `http://${getLanIp()}:${PORT}`;
-const clients = new Map(); // res -> { pid, shareUrl }
-
-function getShareUrl(req) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  const proto = req.headers['x-forwarded-proto'] || 'http';
-  if (host && !host.startsWith('localhost') && !host.startsWith('127.0.0.1')) {
-    return `${proto}://${host}`;
-  }
-  return LAN_URL;
+const GAME_KEY = process.env.GAME_KEY || '';          // set this when hosting online: everyone needs the invite link
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+const LAN_URL = PUBLIC_URL
+  ? (GAME_KEY ? `${PUBLIC_URL}/?key=${encodeURIComponent(GAME_KEY)}` : PUBLIC_URL)
+  : `http://${getLanIp()}:${PORT}`;
+const crypto = require('crypto');
+function authed(req, url) {
+  if (!GAME_KEY) return true;
+  const c = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('pk='));
+  const given = url.searchParams.get('key') || (c ? decodeURIComponent(c.slice(3)) : '');
+  const a = Buffer.from(given), b = Buffer.from(GAME_KEY);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+const clients = new Map(); // res -> pid
 
 function broadcast() {
-  for (const [res, info] of clients.entries()) {
+  for (const [res, pid] of clients.entries()) {
     try {
-      const payload = JSON.stringify(game.getViewFor(info.pid, info.shareUrl));
+      const payload = JSON.stringify(game.getViewFor(pid, LAN_URL));
       res.write(`data: ${payload}\n\n`);
     } catch {
       clients.delete(res);
@@ -43,6 +46,7 @@ function broadcast() {
 }
 
 const game = new CardGame(broadcast);
+game.connected = pid => { for (const p of clients.values()) if (p === pid) return true; return false; };
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -98,18 +102,28 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
 
+  if (!authed(req, url)) {
+    res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('This table is private. Open the invite link you were given.');
+  }
+  if (GAME_KEY && url.searchParams.get('key')) {            // first visit via invite link: remember it, drop it from the URL
+    const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
+    res.writeHead(302, { 'Set-Cookie': `pk=${encodeURIComponent(GAME_KEY)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${secure}`, Location: pathname });
+    return res.end();
+  }
+
   // SSE stream
   if (req.method === 'GET' && pathname === '/api/events') {
     const pid = url.searchParams.get('pid') || '';
-    const shareUrl = getShareUrl(req);
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       'X-Accel-Buffering': 'no',
       Connection: 'keep-alive',
     });
-    clients.set(res, { pid, shareUrl });
-    res.write(`data: ${JSON.stringify(game.getViewFor(pid, shareUrl))}\n\n`);
+    clients.set(res, pid);
+    game.touch(pid);
+    res.write(`data: ${JSON.stringify(game.getViewFor(pid, LAN_URL))}\n\n`);
     const keepalive = setInterval(() => {
       try { res.write(': ping\n\n'); } catch { clearInterval(keepalive); }
     }, 20000);
@@ -128,12 +142,13 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/join') return sendJson(res, 200, game.join(body.pid, body.name));
       if (pathname === '/api/add-bot') return sendJson(res, 200, game.addBot());
       if (pathname === '/api/remove-bot') return sendJson(res, 200, game.removeBot(body.id));
+      if (pathname === '/api/settings') { game.touch(body.pid); return sendJson(res, 200, game.setSettings(body.pid, body)); }
       if (pathname === '/api/config') return sendJson(res, 200, game.updateConfig(body));
       if (pathname === '/api/start') return sendJson(res, 200, game.startGame());
       if (pathname === '/api/reset') return sendJson(res, 200, game.resetToLobby());
-      if (pathname === '/api/action') return sendJson(res, 200, game.handleAction(body.pid, body));
-      if (pathname === '/api/defend') return sendJson(res, 200, game.handleDefend(body.pid, body));
-      if (pathname === '/api/end-turn') return sendJson(res, 200, game.endTurn(body.pid));
+      if (pathname === '/api/action') { game.touch(body.pid, true); return sendJson(res, 200, game.handleAction(body.pid, body)); }
+      if (pathname === '/api/defend') { game.touch(body.pid, true); return sendJson(res, 200, game.handleDefend(body.pid, body)); }
+      if (pathname === '/api/end-turn') { game.touch(body.pid, true); return sendJson(res, 200, game.endTurn(body.pid)); }
       return sendJson(res, 404, { ok: false, error: 'Unknown API route' });
     } catch (err) {
       return sendJson(res, 400, { ok: false, error: err.message });

@@ -2,7 +2,7 @@
 const { CARDS, CRISES } = require('./cards');
 
 const DEFAULT_CFG = {
-  hand: 6,
+  hand: 5,
   deck_mult: 2,
   draw_n: 2,
   max_plays: 3,
@@ -25,6 +25,8 @@ const DEFAULT_CFG = {
   biz_combine: true,
   reg: true,
   max_regs: 2,
+  austerity_n: 3,
+  other_crises: true,
   reinsert_top_k: 20,
   max_crises: 40,
   crisis_mix: [
@@ -34,6 +36,59 @@ const DEFAULT_CFG = {
     'bubble', 'boom',
   ],
 };
+
+// ---- Settings that can be set one by one or picked as a play mode ----------------------------------------
+// EXPERT is the full ruleset (DEFAULT_CFG). NORMAL drops the hardest-to-track parts. BEGINNER is the plain race:
+// shed down to one card and survive a lap. Bot-only simulation (4 players, 250 games each): Expert ~6.3 rounds,
+// Normal ~6.5, Beginner ~6.0 (69% lap wins, 30% decided by the deck running out).
+const SETTINGS = [
+  { key: 'two_stage', group: 'Shape of the game', label: 'Two stages', type: 'bool',
+    desc: 'Stage 1 Hoarding (build businesses, collect cards), then Stage 2 Cleanout (shed down to 1 card). Off: everyone races to 1 card from the start.' },
+  { key: 'lap', group: 'Shape of the game', label: 'Survive a lap to win', type: 'bool',
+    desc: 'A player on 1 card must still have 1 card when their turn comes round again. Off: reaching 1 card wins at once.' },
+  { key: 'hand', group: 'Shape of the game', label: 'Starting hand', type: 'int', min: 3, max: 7, desc: 'Cards you are dealt at the start (and when you join mid-game).' },
+  { key: 'draw_n', group: 'Shape of the game', label: 'Cards drawn per turn', type: 'int', min: 1, max: 3, desc: 'More cards means a longer game.' },
+  { key: 'shed_cap', group: 'Shape of the game', label: 'Shed limit (cards per turn)', type: 'int', min: 1, max: 4, desc: 'The most cards that may leave your hand in one turn once you are racing to 1 card.' },
+  { key: 'max_plays', group: 'Shape of the game', label: 'Plays per turn (max)', type: 'int', min: 1, max: 3, desc: 'Franchise-type businesses add plays up to this ceiling.' },
+  { key: 'combo_max', group: 'Cards and combos', label: 'Free combos per turn', type: 'int', min: 0, max: 2, desc: 'A second card that shares the previous card\'s tag plays for free. 0 turns combos off.' },
+  { key: 'set_play', group: 'Cards and combos', label: 'Play sets (2-4 matching cards)', type: 'bool', desc: 'Cards sharing a Ministry colour or an Affiliation shape can be played together as a set.' },
+  { key: 'set_hold', group: 'Cards and combos', label: 'Holding 3 matching cards shields you', type: 'bool', desc: 'Three matching cards in hand give a passive shield against Takes.' },
+  { key: 'biz_combine', group: 'Cards and combos', label: 'Merge businesses (Conglomerates)', type: 'bool', desc: 'Two businesses merge into a Conglomerate: +1 play, counts as 2.' },
+  { key: 'reg', group: 'Cards and combos', label: 'Regulations (table-wide rules)', type: 'bool', desc: 'Adds the four Regulation cards that change the rules for everyone.' },
+  { key: 'trap_max', group: 'Defence and risk', label: 'Face-down traps allowed', type: 'int', min: 0, max: 2, desc: 'Hidden counters. 0 removes traps and the bluffing around them.' },
+  { key: 'crown_vuln', group: 'Defence and risk', label: 'Shields fail on one card', type: 'bool', desc: 'A player down to 1 card loses their business shields, so the leader can be caught.' },
+  { key: 'austerity_n', group: 'Defence and risk', label: 'Austerity bombs in the deck', type: 'int', min: 0, max: 3, desc: 'Drawing one eliminates you unless you can defuse it. 0 means nobody is eliminated by luck.' },
+  { key: 'other_crises', group: 'Defence and risk', label: 'Other Crises', type: 'bool', desc: 'Revolution, Leveling, Bubble and Boom events that reshuffle cards between players.' },
+  { key: 'kill_bounty', group: 'Defence and risk', label: 'Kill bounty', type: 'int', min: 0, max: 2, desc: 'Reward for eliminating a rival. 0 none, 1 shed a card, 2 also seize one of their businesses.' },
+];
+const SETTING_KEYS = SETTINGS.map(x => x.key);
+
+const MODE_NAMES = ['beginner', 'normal', 'expert'];
+const MODE_OVERLAYS = {
+  beginner: { two_stage: false, reg: false, set_play: false, set_hold: false, biz_combine: false, crown_vuln: false,
+              kill_bounty: 0, trap_max: 0, austerity_n: 0, shed_cap: 3 },
+  normal:   { reg: false, crown_vuln: false, austerity_n: 2 },
+  expert:   {},
+};
+const MODE_BLURB = {
+  beginner: 'Race to 1 card and survive a lap. No bombs, traps, sets or regulations.',
+  normal: 'Adds sets, traps, merging businesses and two bombs. No regulations.',
+  expert: 'The full ruleset: Regulations, fragile one-card players and three bombs.',
+};
+
+function modeCfg(name) { return { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; }
+function crisisMixFor(cfg) {
+  const mix = Array(cfg.austerity_n).fill('austerity');
+  if (cfg.other_crises) mix.push('revolution', 'revolution', 'leveling', 'leveling', 'bubble', 'boom');
+  return mix;
+}
+function detectMode(cfg) {
+  for (const m of MODE_NAMES) {
+    const ref = modeCfg(m);
+    if (SETTING_KEYS.every(k => cfg[k] === ref[k])) return m;
+  }
+  return 'custom';
+}
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -61,12 +116,18 @@ function removeOne(arr, val) {
 class CardGame {
   constructor(onChange) {
     this.onChange = onChange;
-    this.cfg = { ...DEFAULT_CFG };
+    this.cfg = modeCfg('beginner');                 // BEGINNER is the default mode
     this.phase = 'lobby'; // 'lobby' | 'playing' | 'ended'
-    this.lobby = [];      // [{ id, name, isBot }]
+    this.humans = new Map(); // pid -> { name, seen }
+    this.connected = null;   // set by the server: pid -> is a live connection open
+    this.nextGameAt = null;
+    this.turnSince = Date.now();
+    this.defSince = Date.now();
     this.botCounter = 1;
     this.botTimer = null;
     this.resetState();
+    this.ticker = setInterval(() => { try { this.tick(); } catch (e) { console.error('tick', e); } }, 1000);
+    if (this.ticker.unref) this.ticker.unref();
   }
 
   resetState() {
@@ -87,6 +148,7 @@ class CardGame {
     this.startHand = 0;
     this.winner = null;
     this.how = null;
+    this.acted = false;   // has anyone played a card yet? (rules can only change before that)
     this.pending = null; // { actorIdx, card, eff, par, free, victimsQueue, currentVictim, options }
     this.lastEvent = null; // banner for crises/wins
     this.tablePlays = []; // [{ playerName, isBot, cards, label, kind, ts }]
@@ -114,78 +176,122 @@ class CardGame {
     if (this.onChange) this.onChange();
   }
 
-  // ---- Lobby ----
-  join(pid, name) {
-    const clean = String(name || 'Bureaucrat').trim().slice(0, 18) || 'Bureaucrat';
-    let existing = this.lobby.find(p => p.id === pid);
-    if (existing) {
-      existing.name = clean;
-      const inGame = this.pl.find(p => p.id === pid);
-      if (inGame) inGame.name = clean;
-    } else if (this.phase === 'lobby' && this.lobby.length < 6) {
-      this.lobby.push({ id: pid, name: clean, isBot: false });
+  // ---- One shared table: anyone may join at any time ----
+  // There is exactly one game. A joiner is dealt `cfg.hand` cards (5) straight away and seated at the end of the
+  // turn order. When a game ends, the next one starts automatically with whoever is still around.
+  touch(pid, acted = false) {
+    const h = this.humans.get(pid);
+    if (h) h.seen = Date.now();
+    if (acted) {
+      const p = this.pl.find(x => x.id === pid);
+      if (p) p.auto = false;                     // a human who acts takes their seat back from autopilot
+      if (this.pl[this.cur] && this.pl[this.cur].id === pid) this.turnSince = Date.now();
     }
+  }
+
+  isAuto(p) { return !!p && (p.isBot || p.auto); }
+
+  makePlayer(id, name, isBot, hand) {
+    return {
+      id, name, isBot, auto: false, hand, biz: [], gulag: [], traps: [], mega: 0, alive: true,
+      sh_take: false, sh_gift: false, sh_biz: false, hedged: false,
+      cleanout: !this.cfg.two_stage || this.crises >= this.cfg.cleanout_crises,
+    };
+  }
+
+  // Take n non-Crisis cards for a new hand: from the top of the deck, then from the shuffled discard.
+  dealHand(n) {
+    const out = [];
+    for (let k = this.deck.length - 1; k >= 0 && out.length < n; k--) {
+      if (!this.deck[k].startsWith('CRISIS:')) out.push(this.deck.splice(k, 1)[0]);
+    }
+    if (out.length < n && this.discard.length) {
+      shuffle(this.discard);
+      while (out.length < n && this.discard.length) out.push(this.discard.pop());
+    }
+    return out;
+  }
+
+  join(pid, name) {
+    if (!pid) return { ok: false, error: 'Missing player id' };
+    const clean = String(name || 'Bureaucrat').trim().slice(0, 18) || 'Bureaucrat';
+    this.humans.set(pid, { name: clean, seen: Date.now() });
+    const seat = this.pl.findIndex(p => p.id === pid);
+    if (seat >= 0) this.pl[seat].name = clean;
+
+    if (this.phase === 'lobby') {
+      this.newGame();                                   // first visitor wakes the table up
+    } else if (this.phase === 'playing') {
+      if (seat < 0 || !this.pl[seat].alive) {
+        const r = this.seatLate(pid, clean, seat);
+        if (!r.ok) return r;
+      } else {
+        this.pl[seat].auto = false;
+      }
+    }                                                   // 'ended': they are queued for the next game
     this.emit();
+    this.scheduleBotIfNeeded();
     return { ok: true, id: pid };
   }
 
-  addBot() {
-    if (this.phase !== 'lobby' || this.lobby.length >= 6) return { ok: false, error: 'Cannot add bot' };
+  seatLate(pid, name, deadSeat) {
+    const alive = this.aliveIndices();
+    const seatNo = deadSeat >= 0 ? deadSeat : -1;
+    if (alive.length >= 6) {
+      const busy = new Set([this.cur]);
+      if (this.pending) {
+        busy.add(this.pending.actorIdx);
+        if (this.pending.current) busy.add(this.pending.current.vIdx);
+        for (const [v] of this.pending.vq) busy.add(v);
+      }
+      const i = alive.find(k => this.pl[k].isBot && !busy.has(k));
+      if (i === undefined) return { ok: false, error: 'The table is full (6 live players). Try again in a moment.' };
+      const old = this.pl[i];
+      this.discard.push(...old.hand, ...old.biz, ...old.gulag, ...old.traps);
+      delete this.struck[i];
+      for (const k of Object.keys(this.struck)) if (this.struck[k] === i) delete this.struck[k];
+      this.pl[i] = this.makePlayer(pid, name, false, this.dealHand(this.cfg.hand));
+      this.addLog(`${name} joins the table and takes over ${old.name}'s seat with ${this.cfg.hand} cards.`, 'phase');
+      if (seatNo >= 0 && seatNo !== i) this.pl[seatNo].id = `gone_${pid}_${Date.now()}`;
+      return { ok: true };
+    }
+    const fresh = this.makePlayer(pid, name, false, this.dealHand(this.cfg.hand));
+    if (seatNo >= 0) {
+      this.pl[seatNo] = fresh;
+      delete this.struck[seatNo];
+    } else {
+      this.pl.push(fresh);
+    }
+    this.addLog(`${name} joins the table with ${fresh.hand.length} cards.`, 'phase');
+    return { ok: true };
+  }
+
+  // Start a fresh game with every human who is still around, topped up with house bots to 3 seats.
+  newGame() {
+    const now = Date.now();
+    for (const [id, h] of this.humans) {
+      const here = this.connected ? this.connected(id) : false;
+      if (!here && now - h.seen > 120000) this.humans.delete(id);
+    }
+    const seats = [...this.humans.entries()].sort((x, y) => y[1].seen - x[1].seen).slice(0, 6)
+      .map(([id, h]) => ({ id, name: h.name, isBot: false }));
+    if (!seats.length) { this.phase = 'lobby'; this.cfg = modeCfg('beginner'); this.resetState(); this.emit(); return false; }
     const botNames = ['Comrade Whiskers', 'CEO Barkley', 'Inspector Purr', 'Senator Woof', 'Clerk Mittens', 'Baron Fido'];
-    const used = new Set(this.lobby.map(p => p.name));
-    const name = botNames.find(n => !used.has(n)) || `Bot ${this.botCounter}`;
-    this.lobby.push({ id: `bot_${this.botCounter++}`, name, isBot: true });
-    this.emit();
-    return { ok: true };
-  }
-
-  removeBot(id) {
-    if (this.phase !== 'lobby') return { ok: false, error: 'Game already started' };
-    this.lobby = this.lobby.filter(p => p.id !== id);
-    this.emit();
-    return { ok: true };
-  }
-
-  updateConfig(patch) {
-    if (this.phase !== 'lobby') return { ok: false, error: 'Only editable in lobby' };
-    for (const k of ['two_stage', 'reg', 'set_play', 'set_hold', 'biz_combine', 'crown_vuln', 'lap']) {
-      if (k in patch) this.cfg[k] = Boolean(patch[k]);
+    const used = new Set(seats.map(x => x.name));
+    while (seats.length < 3) {
+      const name = botNames.find(n => !used.has(n)) || `Bot ${this.botCounter}`;
+      used.add(name);
+      seats.push({ id: `bot_${this.botCounter++}`, name, isBot: true });
     }
-    for (const k of ['hand', 'cleanout_biz', 'cleanout_crises', 'max_regs', 'trap_max']) {
-      if (k in patch) this.cfg[k] = Math.max(1, Math.min(10, Number(patch[k]) || this.cfg[k]));
-    }
-    this.emit();
-    return { ok: true };
+    this.beginGame(seats);
+    return true;
   }
 
-  resetToLobby() {
-    this.phase = 'lobby';
-    this.resetState();
-    this.emit();
-    return { ok: true };
-  }
-
-  startGame() {
-    if (this.lobby.length < 2) return { ok: false, error: 'Need at least 2 players (add bots!)' };
+  beginGame(seats) {
     this.resetState();
     this.phase = 'playing';
-
-    this.pl = this.lobby.map(lp => ({
-      id: lp.id,
-      name: lp.name,
-      isBot: lp.isBot,
-      hand: [],
-      biz: [],
-      gulag: [],
-      traps: [],
-      mega: 0,
-      alive: true,
-      sh_take: false,
-      sh_gift: false,
-      sh_biz: false,
-      hedged: false,
-      cleanout: !this.cfg.two_stage,
-    }));
+    this.nextGameAt = null;
+    this.pl = seats.map(lp => this.makePlayer(lp.id, lp.name, lp.isBot, []));
 
     const real = [];
     for (const [name, spec] of Object.entries(CARDS)) {
@@ -201,15 +307,95 @@ class CardGame {
       }
     }
 
-    const cr = this.cfg.crisis_mix.map(t => `CRISIS:${t}`);
+    const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = 0;
-    this.addLog(`Game started! Build an engine or race to 1 card & survive 1 lap (watch out for Austerity Bombs!).`, 'phase');
+    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. Build an engine or race to 1 card & survive 1 lap${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
     this.beginTurn(0);
+    this.emit();
+    this.scheduleBotIfNeeded();
+  }
+
+  // Runs every second: restarts finished games and takes over for players who walked away.
+  tick() {
+    const now = Date.now();
+    if (this.phase === 'ended') {
+      if (!this.nextGameAt) { this.nextGameAt = now + 30000; this.emit(); }
+      else if (now >= this.nextGameAt) this.newGame();
+      return;
+    }
+    if (this.phase !== 'playing') return;
+    if (this.pending && this.pending.current) {
+      const v = this.pl[this.pending.current.vIdx];
+      if (!this.isAuto(v) && now - this.defSince > 45000) {
+        v.auto = true;
+        const { vIdx, cat, opts } = this.pending.current;
+        const choice = this.botChooseDefense(vIdx, this.pending.eff, opts);
+        if (choice) this.applyDefenseChoice(vIdx, cat, choice);
+        this.pending.current = null;
+        this.addLog(`${v.name} is away; autopilot answers for them.`, 'info');
+        this.continueResolution();
+      }
+    } else if (!this.pending) {
+      const p = this.pl[this.cur];
+      if (p && !this.isAuto(p) && now - this.turnSince > 60000) {
+        p.auto = true;
+        this.addLog(`${p.name} is away; autopilot plays their turn.`, 'info');
+        this.emit();
+        this.scheduleBotIfNeeded();
+      }
+    }
+  }
+
+  // Rules can change while nobody has played yet: on the empty table, in the gap between games, and at the very
+  // start of a game (before the first card is played). Any seated or queued player may change them.
+  setupOpen() {
+    return this.phase === 'lobby' || this.phase === 'ended' || (this.phase === 'playing' && !this.acted && this.turn === 0);
+  }
+
+  setSettings(pid, req) {
+    if (!this.setupOpen()) return { ok: false, error: 'Rules are locked once the first card is played. They can change between games.' };
+    const who = (this.humans.get(pid) || {}).name;
+    if (!who) return { ok: false, error: 'Join the table first' };
+    const next = { ...this.cfg };
+    let label = '';
+    if (req.mode !== undefined) {
+      if (!MODE_NAMES.includes(req.mode)) return { ok: false, error: 'Unknown mode' };
+      Object.assign(next, modeCfg(req.mode));
+      label = `${req.mode.toUpperCase()} mode`;
+    }
+    const patch = req.settings || {};
+    for (const [k, v] of Object.entries(patch)) {
+      const spec = SETTINGS.find(x => x.key === k);
+      if (!spec) return { ok: false, error: `Unknown setting ${k}` };
+      if (spec.type === 'bool') next[k] = Boolean(v);
+      else {
+        const n = Math.round(Number(v));
+        if (!Number.isFinite(n)) return { ok: false, error: `Bad value for ${spec.label}` };
+        next[k] = Math.max(spec.min, Math.min(spec.max, n));
+      }
+      label = label || spec.label;
+    }
+    if (!label) return { ok: false, error: 'Nothing to change' };
+    this.cfg = next;
+    const mode = detectMode(next).toUpperCase();
+    if (this.phase === 'playing') {                         // nobody has played: re-deal the same seats under the new rules
+      const seats = this.pl.map(p => ({ id: p.id, name: p.name, isBot: p.isBot }));
+      this.beginGame(seats);
+      this.addLog(`${who} changed the rules (${label}); fresh deal. Mode: ${mode}.`, 'phase');
+    } else {
+      this.addLog(`${who} set the rules for the next game (${label}). Mode: ${mode}.`, 'phase');
+    }
     this.emit();
     this.scheduleBotIfNeeded();
     return { ok: true };
   }
+
+  addBot() { return { ok: false, error: 'Disabled: there is one shared table' }; }
+  removeBot() { return { ok: false, error: 'Disabled: there is one shared table' }; }
+  updateConfig() { return { ok: false, error: 'Disabled: there is one shared table' }; }
+  resetToLobby() { return { ok: false, error: 'Disabled: there is one shared table' }; }
+  startGame() { return { ok: false, error: 'Disabled: the game starts by itself' }; }
 
   // ---- Helpers ----
   aliveIndices() {
@@ -397,6 +583,7 @@ class CardGame {
   beginTurn(i) {
     if (this.phase !== 'playing') return;
     this.cur = i;
+    this.turnSince = Date.now();
     const p = this.pl[i];
     for (const [k, v] of Object.entries(this.struck)) {
       if (v === i) delete this.struck[k];
@@ -528,6 +715,12 @@ class CardGame {
 
   // ---- Player Action ----
   handleAction(pid, req) {
+    const r = this._handleAction(pid, req);
+    if (r && r.ok) this.acted = true;
+    return r;
+  }
+
+  _handleAction(pid, req) {
     if (this.phase !== 'playing') return { ok: false, error: 'Game not active' };
     if (this.pending) return { ok: false, error: 'Waiting for counter decision' };
     const i = this.cur;
@@ -714,7 +907,7 @@ class CardGame {
       const opts = this.getDefenseOptions(pend.actorIdx, vIdx, cat, pend.eff);
       if (opts.length === 0) continue;
 
-      if (this.pl[vIdx].isBot) {
+      if (this.isAuto(this.pl[vIdx])) {
         // Bot decides immediately
         const choice = this.botChooseDefense(vIdx, pend.eff, opts);
         if (choice) {
@@ -726,6 +919,7 @@ class CardGame {
 
       // Pause for human victim to choose Counter / Redirect / Pass!
       pend.current = { vIdx, cat, opts };
+      this.defSince = Date.now();
       this.emit();
       return;
     }
@@ -926,7 +1120,7 @@ class CardGame {
     if (this.botTimer) { clearTimeout(this.botTimer); this.botTimer = null; }
     if (this.phase !== 'playing' || this.pending) return;
     const p = this.pl[this.cur];
-    if (!p || !p.isBot) return;
+    if (!this.isAuto(p)) return;
     this.botTimer = setTimeout(() => {
       this.botTimer = null;
       this.botStep();
@@ -937,7 +1131,7 @@ class CardGame {
     if (this.phase !== 'playing' || this.pending) return;
     const i = this.cur;
     const p = this.pl[i];
-    if (!p || !p.isBot) return;
+    if (!this.isAuto(p)) return;
 
     const rv = this.rivals(i);
     if (this.playsLeft <= 0 && !p.hand.some(c => this.isFreeCombo(i, c))) {
@@ -1051,7 +1245,14 @@ class CardGame {
       lanUrl,
       phase: this.phase,
       cfg: this.cfg,
-      lobby: this.lobby,
+      lobby: [],
+      mode: detectMode(this.cfg),
+      setupOpen: this.setupOpen(),
+      schema: SETTINGS,
+      modeBlurb: MODE_BLURB,
+      nextGameAt: this.nextGameAt,
+      meQueued: meIdx < 0 && this.humans.has(pid),
+      waitingNames: [...this.humans.values()].map(h => h.name),
       meIdx,
       cur: this.cur,
       turn: this.turn,
@@ -1084,6 +1285,7 @@ class CardGame {
         id: p.id,
         name: p.name,
         isBot: p.isBot,
+        away: !!p.auto && !p.isBot,
         alive: p.alive,
         cleanout: p.cleanout,
         handCount: p.hand.length,
@@ -1101,4 +1303,4 @@ class CardGame {
   }
 }
 
-module.exports = { CardGame, DEFAULT_CFG };
+module.exports = { CardGame, DEFAULT_CFG, SETTINGS, MODE_NAMES, modeCfg, detectMode };

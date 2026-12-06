@@ -139,9 +139,20 @@
       info.textContent = `Game Over! ${state.players[state.winner]?.name || ''} won (${state.how}).`;
       const b = document.createElement('button');
       b.className = 'btn btn-go';
-      b.textContent = 'Back to Lobby';
-      b.onclick = () => api('/api/reset', {});
+      const secs = state.nextGameAt ? Math.max(0, Math.ceil((state.nextGameAt - Date.now()) / 1000)) : null;
+      b.textContent = `Next game starts in ${secs ?? '…'}s (play now: it starts by itself)`;
+      b.disabled = true;
       btns.appendChild(b);
+      return;
+    }
+
+    if (!me.alive) {
+      info.textContent = 'You are eliminated. Rejoin with 5 fresh cards any time.';
+      const rj = document.createElement('button');
+      rj.className = 'btn btn-go';
+      rj.textContent = 'Rejoin with 5 cards';
+      rj.onclick = () => api('/api/join', { name: localStorage.getItem('mopc_name') || me.name });
+      btns.appendChild(rj);
       return;
     }
 
@@ -317,31 +328,28 @@
     if (!state) return;
     $('lanBadge').textContent = `LAN: ${state.lanUrl}`;
 
-    if (state.phase === 'lobby') {
+    if (state.phase === 'lobby' || state.meIdx < 0) {
       $('lobbyView').classList.remove('hidden');
       $('gameView').classList.add('hidden');
       $('resetBtn').classList.add('hidden');
 
-      $('cfgReg').checked = state.cfg.reg;
-      $('cfgSetPlay').checked = state.cfg.set_play;
-      $('cfgCombine').checked = state.cfg.biz_combine;
+      const secs = state.nextGameAt ? Math.max(0, Math.ceil((state.nextGameAt - Date.now()) / 1000)) : null;
+      $('tableStatus').textContent = state.meQueued
+        ? `You're in. ${state.phase === 'ended' ? `Next game starts in ${secs ?? '…'}s.` : 'Dealing you in…'}`
+        : state.phase === 'playing' ? `A game is in progress (${state.players.filter(p => p.alive).length} alive). Join to be dealt 5 cards now.`
+        : state.phase === 'ended' ? `Game over. The next game starts in ${secs ?? '…'}s and you can join it.`
+        : 'Nobody is at the table yet. Join to start a game.';
 
       const ul = $('rosterList');
       ul.innerHTML = '';
-      if (!state.lobby.length) {
+      const roster = state.phase === 'lobby' ? [] : state.players;
+      if (!roster.length) {
         ul.innerHTML = '<li class="roster-item">No bureaucrats yet. Enter your name & click Join Table!</li>';
       }
-      for (const lp of state.lobby) {
+      for (const lp of roster) {
         const li = document.createElement('li');
         li.className = 'roster-item';
         li.innerHTML = `<span>${lp.isBot ? '🤖' : '🧑'} ${lp.name}${lp.id === pid ? ' (YOU)' : ''}</span>`;
-        if (lp.isBot) {
-          const rm = document.createElement('button');
-          rm.className = 'btn btn-sm btn-danger';
-          rm.textContent = 'Remove';
-          rm.onclick = () => api('/api/remove-bot', { id: lp.id });
-          li.appendChild(rm);
-        }
         ul.appendChild(li);
       }
       return;
@@ -349,7 +357,7 @@
 
     $('lobbyView').classList.add('hidden');
     $('gameView').classList.remove('hidden');
-    $('resetBtn').classList.remove('hidden');
+    $('resetBtn').classList.add('hidden');
 
     // Event banner
     if (state.lastEvent && JSON.stringify(state.lastEvent) !== lastDismissedEvent) {
@@ -460,7 +468,8 @@
       });
     }
 
-    // Active Regulations
+    // Active Regulations (the panel only exists when Regulations are switched on)
+    document.querySelector('.zone-regs')?.classList.toggle('hidden', !state.cfg.reg);
     const regsRow = $('regsRow');
     regsRow.innerHTML = '';
     if (!state.regs.length) {
@@ -577,8 +586,10 @@
         el.onclick = () => {
           if (selectedIndices.includes(idx)) {
             selectedIndices = selectedIndices.filter(i => i !== idx);
-          } else {
+          } else if (state.cfg.set_play) {
             selectedIndices.push(idx);
+          } else {
+            selectedIndices = [idx];
           }
           render();
         };
@@ -620,15 +631,10 @@
   $('joinBtn').onclick = async () => {
     const name = $('nameInput').value.trim() || 'Bureaucrat';
     localStorage.setItem('mopc_name', name);
-    await api('/api/join', { name });
-  };
-  $('addBotBtn').onclick = () => api('/api/add-bot', {});
-  $('startBtn').onclick = async () => {
     $('lobbyError').textContent = '';
-    const r = await api('/api/start', {});
-    if (!r.ok) $('lobbyError').textContent = r.error || 'Could not start';
+    const r = await api('/api/join', { name });
+    if (r && r.ok === false) $('lobbyError').textContent = r.error || 'Could not join';
   };
-  $('resetBtn').onclick = () => api('/api/reset', {});
   $('dismissBanner').onclick = () => {
     if (state && state.lastEvent) lastDismissedEvent = JSON.stringify(state.lastEvent);
     $('eventBanner').classList.add('hidden');
@@ -637,13 +643,75 @@
   $('inlineRulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
 
-  for (const [id, key] of [
-    ['cfgReg', 'reg'],
-    ['cfgSetPlay', 'set_play'],
-    ['cfgCombine', 'biz_combine'],
-  ]) {
-    $(id).onchange = () => api('/api/config', { [key]: $(id).checked });
+  setInterval(() => { if (state && state.nextGameAt) render(); }, 1000);
+
+  // ---- Modes & settings panel ----
+  let settingsKey = '';
+  function renderSettings() {
+    if (!state) return;
+    const open = state.setupOpen, mode = state.mode;
+    $('modePill').textContent = mode.toUpperCase();
+    if ($('settingsOverlay').classList.contains('hidden')) return;
+    const key = JSON.stringify([state.cfg, open, state.meIdx, state.meQueued]);
+    if (key === settingsKey) return;
+    settingsKey = key;
+    const canEdit = open && (state.meIdx >= 0 || state.meQueued);
+    $('settingsNote').textContent = !open ? 'Rules are locked because play has started. They can change between games.'
+      : canEdit ? 'Anyone at the table can change these until the first card is played. Changing them re-deals a game that has just started.'
+      : 'Join the table to change the rules.';
+    const mr = $('modeRow'); mr.innerHTML = '';
+    for (const m of ['beginner', 'normal', 'expert']) {
+      const b = document.createElement('button');
+      b.className = 'btn' + (mode === m ? ' active' : '');
+      b.textContent = m.toUpperCase();
+      b.disabled = !canEdit;
+      b.onclick = () => api('/api/settings', { mode: m });
+      mr.appendChild(b);
+    }
+    if (mode === 'custom') { const c = document.createElement('button'); c.className = 'btn active'; c.textContent = 'CUSTOM'; c.disabled = true; mr.appendChild(c); }
+    $('modeBlurb').textContent = state.modeBlurb[mode] || 'Your own mix of settings.';
+    const list = $('settingsList'); list.innerHTML = '';
+    let group = '';
+    for (const s of state.schema) {
+      if (s.group !== group) { group = s.group; const h4 = document.createElement('h4'); h4.textContent = group; list.appendChild(h4); }
+      const row = document.createElement('div'); row.className = 'set-row';
+      row.innerHTML = `<span class="set-text">${s.label}<small>${s.desc}</small></span>`;
+      const inp = document.createElement('input');
+      if (s.type === 'bool') { inp.type = 'checkbox'; inp.checked = !!state.cfg[s.key]; }
+      else { inp.type = 'number'; inp.min = s.min; inp.max = s.max; inp.value = state.cfg[s.key]; }
+      inp.disabled = !canEdit;
+      inp.onchange = () => api('/api/settings', { settings: { [s.key]: s.type === 'bool' ? inp.checked : Number(inp.value) } });
+      row.appendChild(inp); list.appendChild(row);
+    }
   }
+  const origRender = render;
+  render = function () { origRender(); renderSettings(); };
+  $('settingsBtn').onclick = () => { settingsKey = ''; $('settingsOverlay').classList.remove('hidden'); renderSettings(); };
+  $('closeSettings').onclick = () => $('settingsOverlay').classList.add('hidden');
+
+  function buildRules(c) {
+    const L = [];
+    L.push(c.two_stage
+      ? `<b>Stage 1 - HOARDING:</b> draw ${c.draw_n} cards a turn. Found <b>Businesses</b> (costs ${c.found_cost ? '1 extra discard' : 'nothing extra'})${c.biz_combine ? ', merge two into a <b>Conglomerate</b> (+1 play, counts as 2)' : ''}${c.reg ? ', enact table-wide <b>Regulations</b>' : ''}${c.set_play ? ' and collect matching sets' : ''}.`
+      : `<b>The race:</b> draw ${c.draw_n} cards a turn, play up to ${c.max_plays}, and shed your hand down to <b>1 card</b>. You may shed at most ${c.shed_cap} cards a turn.`);
+    if (c.two_stage) L.push(`<b>Stage 2 - CLEANOUT:</b> you enter it with ${c.cleanout_biz}+ businesses, or everyone enters after ${c.cleanout_crises} Crises. In Cleanout you may shed at most ${c.shed_cap} cards a turn.`);
+    L.push(c.lap ? `<b>Winning:</b> be on exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} and still on 1 card when your next turn begins. Or be the last player standing. At 0 cards you are out.`
+      : `<b>Winning:</b> the moment you reach exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} you win. Or be the last player standing. At 0 cards you are out.`);
+    L.push(`<b>Counters:</b> when a card targets you, answer with a matching counter from your hand${c.trap_max ? ' or flip a face-down Trap (up to ' + c.trap_max + ')' : ''}. Purge cannot be stopped by traps.${c.crown_vuln ? ' A one-card player loses business shields.' : ''}`);
+    if (c.combo_max) L.push(`<b>Combos:</b> ${c.combo_max} free extra play${c.combo_max > 1 ? 's' : ''} a turn if the card shares the previous card's tag.`);
+    if (c.set_play) L.push(`<b>Sets:</b> play 2-4 cards that share a <b>Ministry</b> colour or an <b>Affiliation</b> shape together. 2: shed both. 3: shed 3 and a rival draws 1. 4: shed 4 and all rivals draw 1.${c.set_hold ? ' Holding 3 matching cards also shields you from Takes.' : ''}`);
+    L.push(c.austerity_n ? `<b>Austerity Bombs (${c.austerity_n} in the deck):</b> drawing one eliminates you unless you defuse it with a Hedge, a face-down Trap or a Take-counter. A defused bomb goes back into the deck.` : `<b>No bombs:</b> nobody is eliminated by drawing a card.`);
+    if (c.other_crises) L.push(`<b>Crises</b> also reshuffle cards: Revolution, Leveling, Bubble and Boom.`);
+    L.push(`<b>If the deck runs out,</b> whoever holds the fewest cards wins.`);
+    return L.map(x => `<li>${x}</li>`).join('');
+  }
+  const openRules = () => {
+    $('rulesTitle').textContent = `HOW TO PLAY (${state ? state.mode.toUpperCase() : ''} MODE)`;
+    $('rulesList').innerHTML = state ? buildRules(state.cfg) : '';
+    $('rulesOverlay').classList.remove('hidden');
+  };
+  $('rulesBtn').onclick = openRules;
+  if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
 
   // ---- Connect SSE ----
   function connect() {

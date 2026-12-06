@@ -444,3 +444,12 @@ body {
 .rules-box li { margin-bottom: 8px; font-size: 0.9rem; line-height: 1.35; }
 .modal-body { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .modal-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+.mode-pill { background:#222; color:#ffd966; border-radius:999px; padding:3px 10px; font-size:.75rem; font-weight:700; letter-spacing:.06em; }
+.mode-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 6px; }
+.mode-row .btn.active { outline:3px solid #ffd966; background:#222; color:#ffd966; }
+.settings-list { max-height:48vh; overflow:auto; margin-top:8px; }
+.settings-list h4 { margin:12px 0 4px; font-size:.8rem; letter-spacing:.08em; text-transform:uppercase; opacity:.7; }
+.set-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,.15); }
+.set-row .set-text small { display:block; opacity:.7; line-height:1.25; }
+.set-row input[type=number] { width:56px; }
