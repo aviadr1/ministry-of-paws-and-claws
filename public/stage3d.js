@@ -339,13 +339,23 @@ class Stage3D {
     aura.position.y = 1.6;
     group.add(aura);
 
-    // Hand-drawn Oatmeal/Exploding Kittens 2.5D Comic Character (100% matching card art style, NO pothole shadow!)
-    const standeeSize = 3.05;
-    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide });
-    const standee = new THREE.Mesh(new THREE.PlaneGeometry(standeeSize, standeeSize), faceMat);
-    standee.position.set(0, standeeSize * 0.48, 0);
-    // Angle to face the camera cleanly without foreshortening distortion
-    standee.rotation.x = -0.58;
+    // 3D-Extruded Cel-Shaded Figurine (multi-layer silhouette thickness so it has real 3D volume when turning/bobbing!)
+    const standeeSize = 3.1;
+    const standee = new THREE.Group();
+    standee.position.set(0, standeeSize * 0.47, 0);
+    standee.rotation.x = -0.54;
+    const planeGeo = new THREE.PlaneGeometry(standeeSize, standeeSize);
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide });
+    const depthMat = new THREE.MeshBasicMaterial({ map: tex, color: 0x1a1512, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide });
+    // 4 extruded dark-ink depth slices behind the front 3D figurine face
+    for (let s = 4; s >= 1; s--) {
+      const slice = new THREE.Mesh(planeGeo, depthMat);
+      slice.position.z = -s * 0.045;
+      standee.add(slice);
+    }
+    const front = new THREE.Mesh(planeGeo, faceMat);
+    front.position.z = 0;
+    standee.add(front);
     group.add(standee);
 
     // 3D Fanned Hand of Red Cards held right in front of the character (just like Exploding Kittens 2!)
@@ -621,10 +631,11 @@ class Stage3D {
       const isCur = this.lastState && this.lastState.cur === av.idx;
       const bob = Math.sin(t * (isCur ? 5.5 : 2.2) + av.idx * 1.7) * (isCur ? 0.14 : 0.04);
       av.group.position.y = Math.max(0, bob);
-      // Lively Exploding Kittens 2 squash-and-stretch comic wobble
+      // Lively Exploding Kittens 2 squash-and-stretch + 3D turn showing extruded figurine depth
       const squash = 1 + Math.sin(t * (isCur ? 5.5 : 2.2) + av.idx * 1.7) * (isCur ? 0.045 : 0.015);
       av.standee.scale.set(2 - squash, squash, 1);
-      av.standee.rotation.z = Math.sin(t * (isCur ? 3.8 : 1.4) + av.idx) * (isCur ? 0.06 : 0.02);
+      av.standee.rotation.y = Math.sin(t * (isCur ? 2.6 : 1.1) + av.idx * 1.3) * (isCur ? 0.22 : 0.12);
+      av.standee.rotation.z = Math.sin(t * (isCur ? 3.8 : 1.4) + av.idx) * (isCur ? 0.05 : 0.02);
 
       if (av.lunge > 0) {
         av.lunge = Math.max(0, av.lunge - dt);
