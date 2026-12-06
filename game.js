@@ -534,7 +534,15 @@ class CardGame {
   }
 
   // ---- Drawing & Crises ----
+  refillDeckIfEmpty() {
+    if (this.deck.length === 0 && this.discard.length > 0) {
+      this.deck = shuffle(this.discard.splice(0));
+      this.addLog(`Deck reshuffled from discard pile (${this.deck.length} cards)!`, 'phase');
+    }
+  }
+
   drawCard(i) {
+    this.refillDeckIfEmpty();
     if (!this.deck.length) return false;
     const c = this.deck.pop();
     const p = this.pl[i];
@@ -671,7 +679,8 @@ class CardGame {
       return;
     }
 
-    // Empty deck reckon
+    // Refill deck from discard pile so every game reaches a true 1-card climax!
+    this.refillDeckIfEmpty();
     if (!this.deck.length) {
       const al = this.aliveIndices();
       const mn = Math.min(...al.map(k => this.pl[k].hand.length));
@@ -894,8 +903,7 @@ class CardGame {
         if (!removeOne(copy, x)) return { ok: false, error: 'Missing card in hand' };
       }
       const sameMin = cards.every(x => CARDS[x].ministry === CARDS[cards[0]].ministry);
-      const sameAff = cards.every(x => CARDS[x].affil === CARDS[cards[0]].affil);
-      if (!sameMin && !sameAff) return { ok: false, error: 'Cards must share a Ministry or Affiliation!' };
+      if (!sameMin) return { ok: false, error: 'Set cards must share the same Ministry color!' };
 
       for (const x of cards) { removeOne(p.hand, x); this.discard.push(x); }
       this.playsLeft -= 1;
@@ -1239,18 +1247,15 @@ class CardGame {
     } else if (eff === 'meld') {
       const k = (par.cards || []).length;
       if (k === 2) {
-        const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
-        if (leader !== undefined && this.deck.length) {
-          this.drawCard(leader);
-          this.addLog(`2-of-a-Kind! ${me.name} dumped 2 cards and forced ${this.pl[leader].name} to draw 1!`, 'good');
-        } else {
-          this.addLog(`${me.name} shed 2 cards with a Pair!`, 'good');
-        }
+        this.addLog(`2-of-a-Kind! ${me.name} dumped 2 matching Ministry cards!`, 'good');
       } else if (k >= 3) {
-        for (const r of this.rivals(i)) {
-          if (this.pl[r].alive && this.deck.length) this.drawCard(r);
+        const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
+        if (leader !== undefined) {
+          this.drawCard(leader);
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards and forced leader ${this.pl[leader].name} to draw 1!`, 'good');
+        } else {
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} matching Ministry cards!`, 'good');
         }
-        this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards — ALL rivals draw 1!`, 'good');
       }
     }
   }
@@ -1343,14 +1348,13 @@ class CardGame {
       }
     }
 
-    // 4. Play a 3-of-a-kind or 2-of-a-kind set!
+    // 4. Play a 3-of-a-kind or 2-of-a-kind Ministry color set!
     if (this.cfg.set_play && this.playsLeft > 0) {
-      const byM = {}, byA = {};
+      const byM = {};
       for (const c of p.hand) {
         (byM[CARDS[c].ministry] = byM[CARDS[c].ministry] || []).push(c);
-        (byA[CARDS[c].affil] = byA[CARDS[c].affil] || []).push(c);
       }
-      const groups = [...Object.values(byM), ...Object.values(byA)].sort((a, b) => b.length - a.length);
+      const groups = Object.values(byM).sort((a, b) => b.length - a.length);
       for (const g of groups) {
         const k = Math.min(g.length, 3);
         if (k >= 2 && p.hand.length - k >= 1) {
