@@ -1128,6 +1128,7 @@
       // Update bottom-left foreground 2.5D transparent cutout for YOUR avatar!
       if ($('meCorner') && $('meCutoutImg') && $('meCornerName')) {
         $('meCorner').classList.remove('hidden');
+        $('meCorner').classList.toggle('my-turn', isMyTurn() && me.alive);
         const avUrl = avatarFor(me.name, me.idx);
         if ($('meCutoutImg').dataset.src !== avUrl) {
           $('meCutoutImg').dataset.src = avUrl;
@@ -1137,7 +1138,31 @@
             $('meCutoutImg').src = avUrl;
           }
         }
-        $('meCornerName').innerHTML = `<span class="ek-name">${me.name.toUpperCase()}</span><span class="ek-meta">🃏 ${me.handCount}${me.handCount === 1 && me.alive ? ' 👑' : ''}</span>`;
+        $('meCornerName').innerHTML = `<span class="ek-name">${me.name.toUpperCase()}</span><span class="ek-meta"><span class="ek-count-pill${!me.alive ? ' dead' : ''}">${me.alive ? me.handCount : '💀'}</span>${me.handCount === 1 && me.alive ? ' 👑' : ''}</span>`;
+      }
+
+      // Exploding Kittens 2 centered tabletop status ribbon ("WAITING FOR ..." / "YOUR TURN")
+      if ($('ekTableStatus')) {
+        const ts = $('ekTableStatus');
+        if (state.phase === 'playing') {
+          ts.classList.remove('hidden');
+          const curP = state.players[state.cur];
+          if (state.pendingDefense) {
+            ts.className = 'ek-table-status alert';
+            ts.textContent = `COUNTER ${state.pendingDefense.actorName.toUpperCase()}'S ${state.pendingDefense.card.toUpperCase()}?`;
+          } else if (state.waitingOnDefense) {
+            ts.className = 'ek-table-status';
+            ts.textContent = `WAITING FOR ${state.waitingOnDefense.toUpperCase()}`;
+          } else if (isMyTurn()) {
+            ts.className = 'ek-table-status my-turn';
+            ts.textContent = `YOUR TURN • PLAY A CARD OR END TURN`;
+          } else {
+            ts.className = 'ek-table-status';
+            ts.textContent = `WAITING FOR ${(curP ? curP.name : 'RIVAL').toUpperCase()}`;
+          }
+        } else {
+          ts.classList.add('hidden');
+        }
       }
 
       $('myStatus').innerHTML = `

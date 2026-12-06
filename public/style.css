@@ -1308,3 +1308,53 @@ body {
   100% { opacity: 0; transform: translate(0, 46vh) scale(.45) rotate(0deg); }
 }
 @keyframes drLabel { 0% { opacity: 0; } 20%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* =====================================================================
+   EXPLODING KITTENS 2 ONLINE MATCH: STATUS RIBBON & ACTIVE TURN HALO
+   ===================================================================== */
+.ek-table-status {
+  position: fixed;
+  left: 50%;
+  top: 59%;
+  transform: translateX(-50%);
+  z-index: 36;
+  pointer-events: none;
+  background: linear-gradient(180deg, #3b1e10 0%, #241007 100%);
+  color: #fff6e5;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 1.5px;
+  padding: 5px 28px;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+  border-bottom: 3px solid rgba(255, 224, 130, 0.35);
+}
+.ek-table-status.my-turn {
+  background: linear-gradient(180deg, #ffd447 0%, #e69500 100%);
+  color: #1a1108;
+  text-shadow: none;
+  border-bottom: 3px solid #14110f;
+}
+.ek-table-status.alert {
+  background: linear-gradient(180deg, #ef233c 0%, #a80d22 100%);
+  color: #ffffff;
+  border-bottom: 3px solid #ffe047;
+}
+
+/* Warm cream-gold vertical spotlight halo behind your bottom-left avatar on YOUR TURN (EK2!) */
+.me-corner.my-turn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: 124px;
+  height: 158px;
+  border-radius: 18px 18px 8px 8px;
+  background: linear-gradient(180deg, rgba(255, 244, 198, 0.92) 0%, rgba(255, 219, 118, 0.45) 75%, rgba(255, 219, 118, 0) 100%);
+  box-shadow: 0 0 32px rgba(255, 228, 128, 0.75);
+  z-index: -1;
+  pointer-events: none;
+}

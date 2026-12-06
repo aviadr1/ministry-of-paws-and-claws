@@ -91,6 +91,43 @@ function makeDeckBackTexture() {
   return tex;
 }
 
+function makeDropZoneTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 700;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 512, 700);
+  // Crisp Exploding Kittens 2 white dashed-outline "PLACE CARD HERE" drop zone!
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 250, 238, 0.88)';
+  ctx.lineWidth = 10;
+  ctx.setLineDash([28, 18]);
+  ctx.lineJoin = 'round';
+  const r = 34, x = 22, y = 22, w = 468, h = 656;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 240, 200, 0.07)';
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255, 250, 238, 0.92)';
+  ctx.font = '900 44px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('PLACE CARD HERE', 256, 350);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Flood-fill remove the solid flat comic background so each avatar is a true transparent 2.5D character cutout!
 function makeCutoutTexture(url, onReady) {
   const cv = document.createElement('canvas');
@@ -287,6 +324,33 @@ class Stage3D {
     }
     this.scene.add(bowl);
 
+    // 1c. Cozy Living-Room TV Remote + 2 White Dice (top-right edge — EK2 online match props!)
+    const remote = new THREE.Group();
+    remote.position.set(5.4, 0.08, -4.5);
+    remote.rotation.y = -0.35;
+    const remBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.16, 0.56),
+      new THREE.MeshStandardMaterial({ color: 0x3b3d64, roughness: 0.45 })
+    );
+    remBody.castShadow = true;
+    remote.add(remBody);
+    const btnMat = new THREE.MeshStandardMaterial({ color: 0x7b7fa8, roughness: 0.4 });
+    for (let bx = -0.58; bx <= 0.58; bx += 0.24) {
+      for (let bz = -0.14; bz <= 0.14; bz += 0.14) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.09), btnMat);
+        b.position.set(bx, 0.1, bz);
+        remote.add(b);
+      }
+    }
+    this.scene.add(remote);
+
+    const dieMat = new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.35 });
+    const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), dieMat);
+    d1.position.set(5.1, 0.18, -3.55); d1.rotation.y = 0.4; d1.castShadow = true;
+    const d2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), dieMat);
+    d2.position.set(5.55, 0.18, -3.85); d2.rotation.y = -0.25; d2.castShadow = true;
+    this.scene.add(d1, d2);
+
     // 2. Bureaucratic Red Rubber Stamp (top-left corner)
     const stamp = new THREE.Group();
     stamp.position.set(-6.4, 0.02, -3.0);
@@ -315,15 +379,16 @@ class Stage3D {
     this.deckGroup.add(this.deckTrim);
     this.scene.add(this.deckGroup);
 
-    // 3D Play / Discard Pile (center-right of the wood table)
+    // 3D Play / Discard Pile (center-right of the wood table — EK2 dashed "PLACE CARD HERE" drop zone!)
     this.pileGroup = new THREE.Group();
     this.pileGroup.position.set(1.35, 0.02, -0.35);
+    this.pileGroup.rotation.y = 0.08;
     const pileMat = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.8, 2.4),
-      new THREE.MeshBasicMaterial({ color: 0x3b1e0c, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(1.86, 2.52),
+      new THREE.MeshBasicMaterial({ map: makeDropZoneTexture(), transparent: true, opacity: 0.92, side: THREE.DoubleSide })
     );
     pileMat.rotation.x = -Math.PI / 2;
-    pileMat.position.y = 0.01;
+    pileMat.position.y = 0.015;
     this.pileGroup.add(pileMat);
     this.scene.add(this.pileGroup);
   }
