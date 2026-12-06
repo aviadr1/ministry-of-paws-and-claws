@@ -235,6 +235,34 @@
     return PAW_URLS[k];
   }
   const pawCutoutCache = new Map();
+  // Paw cutout: flood-fill the backdrop from the edges to transparent, then trim.
+  function flatCutout(url, onReady) {
+    const img = new Image();
+    img.onload = () => {
+      const M = 420, iw = img.naturalWidth || 384, ih = img.naturalHeight || 384;
+      const w = iw >= ih ? M : Math.max(64, Math.round(M * iw / ih)), h = ih >= iw ? M : Math.max(64, Math.round(M * ih / iw));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+      const id = ctx.getImageData(0, 0, w, h), d = id.data, at = (x, y) => (y * w + x) * 4;
+      const cs = [at(2, 2), at(w - 3, 2), at(2, h - 3), at(w - 3, h - 3)];
+      const bg = [0, 1, 2].map(k => cs.map(p => d[p + k]).sort((x, y) => x - y)[1]);
+      const dist = p => Math.hypot(d[p] - bg[0], d[p + 1] - bg[1], d[p + 2] - bg[2]);
+      const vis = new Uint8Array(w * h), q = new Int32Array(w * h); let head = 0, tail = 0;
+      const push = (x, y) => { const k = y * w + x; if (!vis[k] && dist(k * 4) < 64) { vis[k] = 1; q[tail++] = k; } };
+      for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+      for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+      while (head < tail) { const k = q[head++]; d[k * 4 + 3] = 0; const x = k % w, y = (k - x) / w; if (x > 0) push(x - 1, y); if (x < w - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < h - 1) push(x, y + 1); }
+      ctx.putImageData(id, 0, 0);
+      let x0 = w, x1 = 0, y0 = h, y1 = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[at(x, y) + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 <= x0 || y1 <= y0) return onReady(cv.toDataURL('image/png'));
+      const sw = x1 - x0 + 1, sh = y1 - y0 + 1, out = document.createElement('canvas'); out.width = sw; out.height = sh;
+      out.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, sw, sh);
+      onReady(out.toDataURL('image/png'));
+    };
+    img.src = url;
+  }
+  // Paw cutouts are made here, with flatCutout, so they never depend on the 3D module's load order.
   function getPawCutout(url, cb) {
     if (pawCutoutCache.has(url)) {
       const val = pawCutoutCache.get(url);
@@ -244,15 +272,10 @@
     }
     const waiters = [cb];
     pawCutoutCache.set(url, waiters);
-    const finish = dataUrl => {
+    flatCutout(url, dataUrl => {
       pawCutoutCache.set(url, dataUrl);
       waiters.forEach(fn => fn(dataUrl));
-    };
-    if (typeof window.makeAvatarCutout === 'function') {
-      window.makeAvatarCutout(url, finish);
-    } else {
-      finish(url);
-    }
+    });
   }
   setTimeout(() => PAW_URLS.forEach(u => getPawCutout(u, () => {})), 800);
 
@@ -274,7 +297,8 @@
     const face = cardName && cardName !== '__TRAP__' ? CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true }) : '<div class="gh-trap">🪤</div>';
     el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><i></i></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><img class="gh-paw-img" alt="" />`;
     const pawImg = el.querySelector('.gh-paw-img');
-    getPawCutout(pawUrl, src => { pawImg.src = src; });
+    pawImg.style.visibility = 'hidden';                              // never show the raw picture while the cutout is pending
+    getPawCutout(pawUrl, src => { pawImg.src = src; pawImg.style.visibility = ''; });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
     el.style.left = (target.x - 155) + 'px';
     el.style.top = (target.y - 45) + 'px';
