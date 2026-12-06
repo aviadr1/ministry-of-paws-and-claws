@@ -331,8 +331,17 @@
   setTimeout(() => PAW_URLS.forEach(u => getPawCutout(u, () => {})), 800);
 
   // kind 'draw' | 'play'. cardName: draw -> the real card to flip face-up (own draw only); play -> the card carried.
-  function reachHand({ kind, seat, seatIdx, target, cardName, onSlap }) {
-    const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return; }
+  // One paw on the table at a time: the next one starts when the previous is about to withdraw.
+  let handFreeAt = 0;
+  function reachHand(opts) {
+    const now = performance.now(), start = Math.max(now, handFreeAt);
+    if (start - now > 3500) { if (opts.onSlap) opts.onSlap(opts.target); return; }   // a long backlog: skip the picture, keep the effect
+    const run = () => { handFreeAt = performance.now() + (reachHandNow(opts) || 0) * 0.7; };
+    if (start > now) setTimeout(run, start - now); else run();
+    handFreeAt = start + 2000;
+  }
+  function reachHandNow({ kind, seat, seatIdx, target, cardName, onSlap }) {
+    const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return 0; }
     const mine = state && seatIdx === state.meIdx;
     const dx = target.x - seat.x, dy = target.y - seat.y;
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
@@ -341,12 +350,13 @@
     const rot = Math.atan2(ux, -uy) * 180 / Math.PI;
     const Lold = Math.max(len, 340) + 460;
     const L = Math.hypot(window.innerWidth, window.innerHeight) * .8 + 700;   // starts fully off stage
-    const SC = mine ? 1.9 : 1.4;
+    const vk = Math.min(1, window.innerWidth / 1700, window.innerHeight / 950);   // paws scale with the window, not a fixed size
+    const SC = (mine ? 1.9 : 1.4) * vk;
     const el = document.createElement('div');
     el.className = 'grab-hand illustrated-paw';
     const pawUrl = pawUrlForSeat(seatIdx == null ? 0 : seatIdx);
     const face = cardName && cardName !== '__TRAP__' ? CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true }) : '<div class="gh-trap">🪤</div>';
-    el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><i></i></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><img class="gh-paw-img" alt="" />`;
+    el.innerHTML = `<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><b>PAWS &amp; CLAWS</b></div><div class="gh-face front">${cardName ? face : ''}</div></div></div><img class="gh-paw-img" alt="" />`;
     const pawImg = el.querySelector('.gh-paw-img');
     pawImg.style.visibility = 'hidden';                              // never show the raw picture while the cutout is pending
     getPawCutout(pawUrl, src => { pawImg.src = src; pawImg.style.visibility = ''; });
@@ -448,6 +458,7 @@
     };
     requestAnimationFrame(tick);
     setTimeout(() => { if (onSlap) onSlap(target); }, dur * slap);
+    return dur;
   }
   function ensureBoil() {
     if (document.getElementById('boilSvg')) return;
