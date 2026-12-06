@@ -3,6 +3,5 @@ services:
     name: ministry-of-paws-and-claws
     runtime: node
     plan: free
-    buildCommand: ""
+    buildCommand: npm install
     startCommand: node server.js
-    autoDeploy: true
