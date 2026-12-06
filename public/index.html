@@ -56,6 +56,16 @@
       <button id="dismissBanner" class="btn btn-sm">OK</button>
     </div>
 
+    <!-- Inline Incoming Attack Banner (no modal — pick Counter directly from your hand or traps!) -->
+    <div id="defendBanner" class="defend-banner hidden">
+      <img id="defendAttackThumb" class="defend-thumb" src="" alt="" />
+      <div class="defend-banner-info">
+        <div id="defendHeader" class="defend-banner-title">⚔️ INCOMING ATTACK!</div>
+        <div id="defendDesc" class="defend-banner-sub"></div>
+      </div>
+      <div id="defendPassRow" class="defend-banner-actions"></div>
+    </div>
+
     <!-- Direct-Pick Prompt Banner (when choosing a rival or card directly on board/hand) -->
     <div id="pickBanner" class="pick-banner hidden">
       <span id="pickBannerText"></span>
@@ -144,23 +154,6 @@
       <div class="modal-footer">
         <button id="modalCancel" class="btn btn-sm">Cancel</button>
       </div>
-    </div>
-  </div>
-
-  <!-- INCOMING ATTACK / COUNTER STAGE (Exploding Kittens "NOPE!" style) -->
-  <div id="defendOverlay" class="modal-overlay hidden">
-    <div class="attack-stage">
-      <div id="defendHeader" class="attack-header">⚔️ INCOMING ATTACK!</div>
-      <div class="attack-showcase">
-        <div id="defendAttackCard" class="attack-card-slot"></div>
-        <div class="attack-vs">
-          <div class="vs-badge">VS</div>
-          <div id="defendDesc" class="attack-sub"></div>
-        </div>
-      </div>
-      <div class="defend-pick-label">Click a Counter card below to block/redirect, or take the hit:</div>
-      <div id="defendOpts" class="defend-cards-row"></div>
-      <div id="defendPassRow" class="defend-pass-row"></div>
     </div>
   </div>
 

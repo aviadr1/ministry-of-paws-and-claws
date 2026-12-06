@@ -623,8 +623,8 @@
       return CardKit.html(name, 'tile', { struck, note: `${ownerLabel || ''}${struck ? ' (STRUCK — powers disabled)' : ''}` });
     }
 
-    // Direct-pick banner visibility
-    if (pickMode && (!isMyTurn() || state.phase !== 'playing')) clearPickMode();
+    // Direct-pick banner visibility (allow rival pick during redirect defense too!)
+    if (pickMode && !state.pendingDefense && (!isMyTurn() || state.phase !== 'playing')) clearPickMode();
     if (pickMode) {
       $('pickBannerText').textContent = pickMode.prompt;
       $('pickBanner').classList.remove('hidden');
@@ -767,15 +767,28 @@
         ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${me.gulagCount}</span>` : ''}
       `;
 
-      // Visual Business & Trap Slots (filled with illustrated mini-cards, or clean dotted slots!)
+      // Visual Business & Trap Slots (traps glow green when usable as Counter during pendingDefense!)
+      const pd = state.pendingDefense;
+      const trapDefendOpts = pd ? pd.opts.filter(o => o.src === 'trap') : [];
       const bizItems = [
         ...Array(me.mega).fill(`<div class="mini-biz mega"><div class="mini-biz-info"><span class="mini-biz-name">★ Conglomerate</span><span class="mini-biz-sub">+1 play • 2 biz</span></div></div>`),
         ...me.biz.map(b => renderMiniBizTile(b, me.struck, 'Your Business')),
-        ...(me.traps || []).map(t => CardKit.html(t, 'tile', { variant: 'trap', note: `Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})` })),
+        ...(me.traps || []).map(t => {
+          const tOpts = trapDefendOpts.filter(o => o.card === t);
+          if (tOpts.length > 0) {
+            return `<div class="mini-biz trap-defend" data-trap-defend="${t}" title="Click to fire this Trap as a Counter!"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🛡 FIRE TRAP: ${t}</span><span class="mini-biz-sub">${tOpts[0].kind === 'cancel' ? 'Click to CANCEL attack' : 'Click to REDIRECT attack'}</span></div></div>`;
+          }
+          return CardKit.html(t, 'tile', { variant: 'trap', note: `Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})` });
+        }),
       ];
       if (state.cfg.biz_cards && me.biz.length === 0 && me.mega === 0) bizItems.push('<span class="empty-slot">🏢 Business Slot</span>');
       if (state.cfg.trap_max > 0 && (me.traps || []).length === 0) bizItems.push('<span class="empty-slot">🪤 Trap Slot</span>');
       $('myBoard').innerHTML = bizItems.join('');
+
+      $('myBoard').querySelectorAll('[data-trap-defend]').forEach(el => {
+        const tName = el.getAttribute('data-trap-defend');
+        el.onclick = () => triggerDefendCard('trap', tName);
+      });
 
       // Clamp selectedIndices if hand shrank
       selectedIndices = selectedIndices.filter(idx => idx < (me.hand ? me.hand.length : 0));
@@ -822,15 +835,46 @@
         if (allSameAff) reqAff = CARDS[selCards[0]].affil;
       }
 
+      function triggerDefendCard(src, cardName) {
+        if (!state.pendingDefense) return;
+        const matching = state.pendingDefense.opts.filter(o => o.src === src && o.card === cardName);
+        if (!matching.length) return;
+        const cancelOpt = matching.find(o => o.kind === 'cancel');
+        if (cancelOpt) { api('/api/defend', cancelOpt); return; }
+        if (matching.length === 1) { api('/api/defend', matching[0]); return; }
+        const allowedTargets = new Set(matching.map(o => o.newTarget));
+        pickMode = {
+          type: 'rival',
+          prompt: `↩ REDIRECT ${state.pendingDefense.card} with ${cardName}: Click which rival gets hit instead!`,
+          filterFn: r => allowedTargets.has(r.idx),
+          onPick: targetIdx => {
+            const chosen = matching.find(o => o.newTarget === targetIdx);
+            if (chosen) api('/api/defend', chosen);
+          },
+        };
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        render();
+      }
+
       const handEl = $('myHand');
       handEl.innerHTML = '';
+      const handDefendOpts = pd ? pd.opts.filter(o => o.src === 'hand') : [];
       hand.forEach((cardName, idx) => {
         const isSel = selectedIndices.includes(idx);
-        const isHandPick = pickMode && pickMode.type === 'handCard';
+        const isDefendMode = Boolean(pd) && !(pickMode && pickMode.type === 'rival');
+        const defOptsForCard = isDefendMode ? handDefendOpts.filter(o => o.card === cardName) : [];
+        const canDefendWithCard = defOptsForCard.length > 0;
+        const isHandPick = !isDefendMode && pickMode && pickMode.type === 'handCard';
         const canPickCard = isHandPick && idx !== pickMode.excludeIdx && (!pickMode.filterFn || pickMode.filterFn(cardName));
         let matchHint = null;
         let dimmed = false;
-        if (isHandPick) {
+        let pickLabel = '✓ CLICK TO PICK';
+        if (isDefendMode) {
+          dimmed = !canDefendWithCard;
+          if (canDefendWithCard) {
+            pickLabel = defOptsForCard[0].kind === 'cancel' ? '🛡 CLICK TO CANCEL' : '↩ CLICK TO REDIRECT';
+          }
+        } else if (isHandPick) {
           dimmed = !canPickCard;
         } else if (!isSel && selCards.length >= 1 && selCards.length < 4) {
           const c = CARDS[cardName];
@@ -842,14 +886,18 @@
           else dimmed = true;
         }
         const el = renderCardEl(cardName, {
-          selected: isSel && !isHandPick,
-          freeCombo: !isHandPick && isFreeComboClient(cardName),
-          pickable: canPickCard,
-          pickLabel: '✓ CLICK TO PICK',
+          selected: isSel && !isHandPick && !isDefendMode,
+          freeCombo: !isHandPick && !isDefendMode && isFreeComboClient(cardName),
+          pickable: canPickCard || canDefendWithCard,
+          pickLabel,
           matchHint,
           dimmed,
         });
         el.onclick = () => {
+          if (isDefendMode) {
+            if (canDefendWithCard) triggerDefendCard('hand', cardName);
+            return;
+          }
           if (isHandPick) {
             if (!canPickCard) return;
             const cb = pickMode.onPick;
@@ -872,47 +920,27 @@
 
     renderActions();
 
-    // Incoming Attack / Counter Stage (Exploding Kittens "NOPE!" visual style)
+    // Inline Incoming Attack Banner (select Counter directly from your hand or traps — no modal!)
     if (state.pendingDefense) {
       const pd = state.pendingDefense;
-      $('defendHeader').textContent = `⚔️ ${pd.actorName} ATTACKED YOU!`;
-      const atkSlot = $('defendAttackCard');
-      atkSlot.innerHTML = '';
-      if (CARDS[pd.card]) atkSlot.appendChild(renderCardEl(pd.card));
-      $('defendDesc').textContent = `${pd.actorName} played ${pd.card} targeting YOU! Play a matching Counter card to stop or redirect it.`;
-
-      const box = $('defendOpts');
-      box.innerHTML = '';
-      for (const opt of pd.opts) {
-        const wrap = document.createElement('div');
-        wrap.className = 'defend-choice-wrap';
-        const cardEl = renderCardEl(opt.card);
-        const cap = document.createElement('div');
-        cap.className = 'defend-choice-cap';
-        if (opt.kind === 'cancel') {
-          cap.textContent = `🛡 CANCEL${opt.src === 'trap' ? ' (FROM TRAP)' : ''}`;
-        } else {
-          cap.textContent = `↩ REDIRECT → ${state.players[opt.newTarget].name}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
-        }
-        const fire = () => api('/api/defend', opt);
-        cardEl.onclick = fire;
-        cap.onclick = fire;
-        wrap.appendChild(cardEl);
-        wrap.appendChild(cap);
-        box.appendChild(wrap);
+      $('defendHeader').textContent = `⚔️ ${pd.actorName} ATTACKED YOU WITH ${pd.card.toUpperCase()}!`;
+      $('defendDesc').textContent = `Click a glowing green Counter card directly in your hand (or Trap on your shelf) to stop/redirect it, or take the hit.`;
+      const thumb = $('defendAttackThumb');
+      if (CARDS[pd.card]) {
+        thumb.src = CARDS[pd.card].art;
+        thumb.alt = pd.card;
+        thumb.onclick = () => openInspect(pd.card, `${pd.actorName} attacked you with ${pd.card}`);
       }
-
       const passRow = $('defendPassRow');
       passRow.innerHTML = '';
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-danger';
-      passBtn.textContent = 'Take the Hit (Do Not Counter)';
-      passBtn.onclick = () => api('/api/defend', { pass: true });
+      passBtn.textContent = 'Take the Hit';
+      passBtn.onclick = () => { clearPickMode(); api('/api/defend', { pass: true }); };
       passRow.appendChild(passBtn);
-
-      $('defendOverlay').classList.remove('hidden');
+      $('defendBanner').classList.remove('hidden');
     } else {
-      $('defendOverlay').classList.add('hidden');
+      $('defendBanner').classList.add('hidden');
     }
   }
 
