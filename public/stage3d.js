@@ -230,6 +230,14 @@ class Stage3D {
     pointer.visible = false;
     group.add(pointer);
 
+    // Golden vertical spotlight column behind the standee (glows on active turn — just like DOOLEYNOTED!)
+    const aura = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.38, 1.55, 3.3, 24, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
+    );
+    aura.position.y = 1.65;
+    group.add(aura);
+
     // Chunky 3D Character Standee (textured with real Oatmeal kooky costume art!)
     const standeeSize = isMe ? 2.1 : 2.35;
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.4 });
@@ -253,7 +261,7 @@ class Stage3D {
     ped.castShadow = true;
     group.add(ped);
 
-    // 3D Fanned Hand of Cards held in front of opponent on the wood table
+    // 3D Fanned Hand of Cards held in front of opponent on the wood table (classic red card backs!)
     const fanGroup = new THREE.Group();
     fanGroup.position.set(0, 0.35, 1.35);
     group.add(fanGroup);
@@ -281,7 +289,7 @@ class Stage3D {
     return {
       idx: player.idx,
       isMe,
-      group, standee, fanGroup, ring, pointer, hit, labelEl,
+      group, standee, faceMat, aura, fanGroup, ring, pointer, hit, labelEl,
       basePos: pos.clone(),
       recoil: 0,
       lunge: 0,
@@ -294,8 +302,8 @@ class Stage3D {
     av.lastHandCount = count;
     while (av.fanGroup.children.length) av.fanGroup.remove(av.fanGroup.children[0]);
     const n = Math.min(count, 9);
-    const cardMat = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.5 });
-    const backMat = new THREE.MeshStandardMaterial({ color: 0x1d242c, roughness: 0.5 });
+    const cardMat = new THREE.MeshStandardMaterial({ color: 0x1a1414, roughness: 0.5 });
+    const backMat = new THREE.MeshStandardMaterial({ color: 0xb81d24, roughness: 0.45 });
     const cardGeo = new THREE.BoxGeometry(0.55, 0.78, 0.03);
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(cardGeo, [cardMat, cardMat, cardMat, cardMat, backMat, backMat]);
@@ -353,12 +361,14 @@ class Stage3D {
     for (const p of players) {
       const av = this.avatars.get(p.idx);
       if (!av) continue;
-      av.group.scale.setScalar(p.alive ? 1 : 0.65);
+      av.group.scale.setScalar(p.alive ? 1 : 0.72);
+      av.faceMat.color.setHex(p.alive ? 0xffffff : 0x2a2424);
       this.updateFan(av, p.alive ? p.handCount : 0);
 
       const isCur = state.cur === p.idx && state.phase === 'playing';
       const canPick = this.pickAllowed.has(p.idx);
       av.pointer.visible = canPick;
+      av.aura.material.opacity = isCur && p.alive ? 0.28 : 0;
       if (canPick) {
         av.ring.material.color.setHex(this.hoveredIdx === p.idx ? 0x4cd97b : 0xff5733);
         av.ring.material.opacity = 0.95;

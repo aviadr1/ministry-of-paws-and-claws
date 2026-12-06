@@ -14,6 +14,7 @@
   let pickMode = null; // { type: 'rival'|'handCard', prompt, excludeIdx, filterFn, onPick }
   let lastDismissedEvent = null;
   let lastAnimSeq = null;
+  let lastTurnNotified = -1;
   let seenBuildId = null;
   let sfxEnabled = localStorage.getItem('mopc_sfx') !== '0';
 
@@ -891,11 +892,32 @@
       oppRow.appendChild(div);
     }
 
-    // Center table
+    // Center table + Exploding Kittens 2 Bomb Odds Gauge
     $('deckCount').textContent = state.deckCount;
     $('crisisMeter').textContent = `💣 ${state.crises} Crises`;
     $('crisisMeter').classList.toggle('hidden', !state.cfg.austerity_n && !state.cfg.other_crises);
     $('deckBox').classList.toggle('tense', state.deckCount <= 18 || state.crises >= 3);
+    if ($('bombPct') && $('gaugeNeedle')) {
+      const bombsInDeck = state.cfg.austerity_n || 0;
+      const pct = state.deckCount > 0 ? Math.min(100, Math.round((bombsInDeck / state.deckCount) * 100)) : 0;
+      $('bombPct').textContent = bombsInDeck ? `${pct}% BOMB` : 'SAFE';
+      $('gaugeNeedle').style.left = `${Math.min(96, Math.max(4, pct))}%`;
+    }
+
+    // Trigger dramatic "YOUR TURN" golden sweep banner once when it becomes your turn!
+    if (state.phase === 'playing' && state.meIdx >= 0 && state.cur === state.meIdx && state.turn !== lastTurnNotified) {
+      lastTurnNotified = state.turn;
+      const sweep = $('yourTurnSweep');
+      if (sweep) {
+        const meP = state.players[state.meIdx];
+        $('yourTurnAvatar').src = avatarFor(meP.name, meP.idx);
+        sweep.classList.remove('hidden');
+        sweep.style.animation = 'none';
+        void sweep.offsetWidth;
+        sweep.style.animation = '';
+        setTimeout(() => sweep.classList.add('hidden'), 1380);
+      }
+    }
     $('discardCount').textContent = state.discardCount;
     if (state.discardTop && CARDS[state.discardTop]) {
       $('discardSlot').innerHTML = `${CardKit.html(state.discardTop, 'thumb', { cls: 'discard-thumb', plain: true })}<span>${CARDS[state.discardTop].name}</span>`;

@@ -76,16 +76,29 @@
       </div>
     </div>
 
-    <!-- Floating Left Pill: Deck Count + Crises + Active Regulations -->
+    <!-- Floating Left Pill: Exploding Kittens 2 Bomb Odds Gauge + Deck Count + Active Regulations -->
     <aside class="floating-left-hud">
-      <div id="loomCard" class="loom-card hidden"></div>
-      <div id="deckBox" class="mini-deck-pill" title="Draw Deck">
-        <span>🐾 Deck: <b id="deckCount">0</b></span>
-        <span id="crisisMeter" class="crisis-meter">💣 0</span>
-        <span id="discardBox" class="mini-discard-pill" title="Click to inspect last played card">Discard (<span id="discardCount">0</span>): <b id="discardSlot">Empty</b></span>
+      <div id="deckBox" class="ek-danger-gauge" title="Draw Deck &amp; Austerity Bomb odds">
+        <div class="gauge-top">
+          <span id="bombPct" class="gauge-pct">0%</span>
+          <span class="gauge-deck">🃏 <b id="deckCount">0</b></span>
+        </div>
+        <div class="gauge-bar">
+          <div id="gaugeNeedle" class="gauge-needle" style="left:0%"></div>
+        </div>
+        <div class="gauge-foot">
+          <span id="crisisMeter" class="crisis-meter">💣 0</span>
+          <span id="discardBox" class="mini-discard-pill" title="Click to inspect last played card">Discard (<span id="discardCount">0</span>): <b id="discardSlot">Empty</b></span>
+        </div>
       </div>
       <div id="regsRow" class="floating-regs"></div>
     </aside>
+
+    <!-- Exploding Kittens 2 Dramatic "YOUR TURN" Golden Sweep Banner -->
+    <div id="yourTurnSweep" class="your-turn-sweep hidden">
+      <div class="sweep-text">YOUR TURN</div>
+      <img id="yourTurnAvatar" class="sweep-avatar" src="" alt="" />
+    </div>
 
     <!-- Collapsible Floating Log Drawer (hidden by default so table stays clean!) -->
     <aside id="logDrawer" class="floating-log hidden">
