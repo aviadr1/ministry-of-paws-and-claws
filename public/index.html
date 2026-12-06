@@ -61,7 +61,7 @@
     <!-- Opponents Row -->
     <section id="opponentsRow" class="opponents-row"></section>
 
-    <!-- Center Board: Deck + Policy Board + Log -->
+    <!-- Center Board: Deck + Discard Pile + Policy Board + Log -->
     <section class="center-board">
       <div class="table-pile">
         <div class="deck-box">
@@ -69,8 +69,8 @@
           <div id="deckCount" class="deck-num">0</div>
           <div id="crisisMeter" class="crisis-meter">Crises: 0 / 5</div>
         </div>
-        <div class="discard-box">
-          <div class="deck-label">LAST DISCARD</div>
+        <div id="discardBox" class="discard-box" title="Discard pile (top card)">
+          <div class="deck-label">DISCARD PILE (<span id="discardCount">0</span>)</div>
           <div id="discardSlot" class="discard-slot">Empty</div>
         </div>
       </div>
@@ -86,12 +86,24 @@
       </div>
     </section>
 
-    <!-- My Board + Action Bar + Hand -->
+    <!-- My Board + Stage Rules + Quick Sets + Action Bar + Hand -->
     <section class="my-zone">
       <div class="my-status-bar">
         <div id="myStatus" class="my-status"></div>
+        <button id="inlineRulesBtn" class="btn btn-sm">? Full Rules</button>
+      </div>
+
+      <!-- Live Stage Rules Banner -->
+      <div id="stageGuide" class="stage-guide"></div>
+
+      <!-- Dedicated My Businesses & Traps Shelf -->
+      <div class="my-board-shelf">
+        <div class="shelf-label">MY BUSINESSES &amp; TRAPS</div>
         <div id="myBoard" class="my-board"></div>
       </div>
+
+      <!-- Quick Valid Sets Detected in Hand -->
+      <div id="quickSetsBar" class="quick-sets-bar hidden"></div>
 
       <div class="action-bar">
         <div id="selectionInfo" class="selection-info">Select 1 card to play, or 2–4 matching Ministry/Affiliation cards for a Set.</div>

@@ -30,7 +30,12 @@
     const min = MINISTRIES[c.ministry];
     const aff = AFFILS[c.affil];
     const el = document.createElement('div');
-    el.className = 'card' + (opts.selected ? ' selected' : '') + (opts.freeCombo ? ' free-combo' : '') + (opts.mini ? ' mini' : '');
+    el.className = 'card'
+      + (opts.selected ? ' selected' : '')
+      + (opts.freeCombo ? ' free-combo' : '')
+      + (opts.matchHint ? ' match-hint' : '')
+      + (opts.dimmed ? ' dimmed' : '')
+      + (opts.mini ? ' mini' : '');
     const kindLabel = c.kind === 'biz' ? 'BUSINESS' : c.kind === 'reg' ? 'REGULATION' : 'ACTION';
     const facLabel = c.fac === 'C' ? '🐱 CAT' : '🐶 DOG';
     el.innerHTML = `
@@ -38,6 +43,7 @@
         <img src="${c.art}" alt="${c.name}" loading="lazy" />
         <div class="card-ribbon" style="background:${min.color}">${min.short} • ${kindLabel}</div>
         <div class="card-badge">${aff.icon} ${c.tag}${c.combo ? ' ⚡' : ''}</div>
+        ${opts.matchHint ? `<div class="card-match-tag">+ ${opts.matchHint}</div>` : ''}
         <div class="card-title-bar">
           <div class="card-name">${c.name}</div>
           <div class="card-motto">${aff.icon} ${aff.name}</div>
@@ -385,7 +391,13 @@
     // Center table
     $('deckCount').textContent = state.deckCount;
     $('crisisMeter').textContent = `Crises: ${state.crises} / ${state.cfg.cleanout_crises} (Cleanout)`;
-    $('discardSlot').textContent = state.discardTop ? `${state.discardTop} (${state.discardCount})` : 'Empty';
+    $('discardCount').textContent = state.discardCount;
+    if (state.discardTop && CARDS[state.discardTop]) {
+      const dc = CARDS[state.discardTop];
+      $('discardSlot').innerHTML = `<img class="discard-thumb" src="${dc.art}" alt="${dc.name}" /><span>${dc.name}</span>`;
+    } else {
+      $('discardSlot').textContent = 'Empty';
+    }
 
     // Active Regulations
     const regsRow = $('regsRow');
@@ -418,21 +430,98 @@
         ${me.hasSetHold ? '<span class="stat-chip" style="color:#000;background:#d5f2e1">🛡 3-of-a-Kind Shield</span>' : ''}
         <span class="stat-chip" style="color:#000">Gulag: ${me.gulagCount}</span>
       `;
-      $('myBoard').innerHTML = [
-        ...Array(me.mega).fill('<span class="biz-chip mega">★ Conglomerate (+1 play)</span>'),
-        ...me.biz.map(b => `<span class="biz-chip${me.struck ? ' struck' : ''}" title="${CARDS[b].desc}">${b}</span>`),
-        ...(me.traps || []).map(t => `<span class="biz-chip" style="background:#f8d7da" title="Face-down Trap (${CTR_DESC[CARDS[t].ctr]})">🪤 Trap: ${t}</span>`),
-      ].join('');
+      // Live Stage Rules Banner
+      const guide = $('stageGuide');
+      if (me.cleanout) {
+        guide.className = 'stage-guide cleanout';
+        guide.innerHTML = `<b>STAGE 2: CLEANOUT</b> — Shed your hand down to <b>1 card</b> and survive 1 full lap to win! (Max shed <b>${state.cfg.shed_cap}</b>/turn; passive shields turn OFF at 1 card.) &nbsp;|&nbsp; <b>Sets:</b> 2-of-a-kind = Shed 2 • 3-of-a-kind = Shed 3 + rival draws 1 • 4-of-a-kind = Shed 4 + all draw 1.`;
+      } else {
+        const bizCount = me.biz.length + 2 * me.mega;
+        guide.className = 'stage-guide';
+        guide.innerHTML = `<b>STAGE 1: HOARDING</b> — Build <b>${state.cfg.cleanout_biz} Businesses</b> (${bizCount}/${state.cfg.cleanout_biz}) or wait for <b>${state.cfg.cleanout_crises} Crises</b> (${state.crises}/${state.cfg.cleanout_crises}) to enter Cleanout! &nbsp;|&nbsp; <b>Sets (same Ministry color OR Affiliation shape):</b> 2-Set = Draw 1 + Steal 1 • 3-Set = Shed 3 + rival draws 1 • 4-Set = Instant Cleanout!`;
+      }
+
+      // Dedicated Businesses & Traps Shelf
+      const bizItems = [
+        ...Array(me.mega).fill('<span class="biz-card-chip mega">★ Conglomerate <span class="sub">(+1 play/turn, counts as 2 biz)</span></span>'),
+        ...me.biz.map(b => `<span class="biz-card-chip${me.struck ? ' struck' : ''}" title="${CARDS[b].desc}">🏢 ${b} <span class="sub">— ${CARDS[b].desc.replace(/^BUSINESS \([^)]+\):\s*/, '')}</span></span>`),
+        ...(me.traps || []).map(t => `<span class="biz-card-chip trap-chip" title="Face-down Trap">🪤 Trap: ${t} <span class="sub">(${CTR_DESC[CARDS[t].ctr]})</span></span>`),
+      ];
+      $('myBoard').innerHTML = bizItems.length
+        ? bizItems.join('')
+        : '<span style="color:#8c96a0;font-size:.82rem;font-style:italic">None yet — click a BUSINESS card (e.g. Franchise, Hedge, ShieldCo) in your hand to found one, or set any card as a Face-Down Trap!</span>';
 
       // Clamp selectedIndices if hand shrank
       selectedIndices = selectedIndices.filter(idx => idx < (me.hand ? me.hand.length : 0));
 
+      // Compute Quick Sets in hand
+      const hand = me.hand || [];
+      const byMin = {}, byAff = {};
+      hand.forEach((c, idx) => {
+        (byMin[CARDS[c].ministry] = byMin[CARDS[c].ministry] || []).push(idx);
+        (byAff[CARDS[c].affil] = byAff[CARDS[c].affil] || []).push(idx);
+      });
+      const qsBar = $('quickSetsBar');
+      qsBar.innerHTML = '';
+      const quickSets = [];
+      for (const [m, idxs] of Object.entries(byMin)) {
+        if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
+          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${MINISTRIES[m].short} (Ministry)`, idxs: idxs.slice(0, 4), color: MINISTRIES[m].color });
+        }
+      }
+      for (const [a, idxs] of Object.entries(byAff)) {
+        if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
+          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${AFFILS[a].icon} ${AFFILS[a].name}`, idxs: idxs.slice(0, 4), color: '#3b4958' });
+        }
+      }
+      if (quickSets.length && isMyTurn()) {
+        qsBar.classList.remove('hidden');
+        const lbl = document.createElement('span');
+        lbl.className = 'quick-sets-label';
+        lbl.textContent = 'Sets in hand (click to select):';
+        qsBar.appendChild(lbl);
+        for (const qs of quickSets) {
+          const btn = document.createElement('button');
+          btn.className = 'set-chip-btn';
+          btn.style.borderLeft = `6px solid ${qs.color}`;
+          btn.textContent = qs.label;
+          btn.onclick = () => { selectedIndices = [...qs.idxs]; render(); };
+          qsBar.appendChild(btn);
+        }
+      } else {
+        qsBar.classList.add('hidden');
+      }
+
+      // Determine which unselected cards can combine into a Set with current selection
+      const selCards = selectedIndices.map(i => hand[i]).filter(Boolean);
+      let reqMin = null, reqAff = null;
+      if (selCards.length >= 1 && selCards.length < 4) {
+        const allSameMin = selCards.every(x => CARDS[x].ministry === CARDS[selCards[0]].ministry);
+        const allSameAff = selCards.every(x => CARDS[x].affil === CARDS[selCards[0]].affil);
+        if (allSameMin) reqMin = CARDS[selCards[0]].ministry;
+        if (allSameAff) reqAff = CARDS[selCards[0]].affil;
+      }
+
       const handEl = $('myHand');
       handEl.innerHTML = '';
-      (me.hand || []).forEach((cardName, idx) => {
+      hand.forEach((cardName, idx) => {
+        const isSel = selectedIndices.includes(idx);
+        let matchHint = null;
+        let dimmed = false;
+        if (!isSel && selCards.length >= 1 && selCards.length < 4) {
+          const c = CARDS[cardName];
+          const mOk = reqMin && c.ministry === reqMin;
+          const aOk = reqAff && c.affil === reqAff;
+          if (mOk && aOk) matchHint = `${MINISTRIES[reqMin].short} & ${AFFILS[reqAff].icon}`;
+          else if (mOk) matchHint = MINISTRIES[reqMin].short;
+          else if (aOk) matchHint = `${AFFILS[reqAff].icon} ${AFFILS[reqAff].name}`;
+          else dimmed = true;
+        }
         const el = renderCardEl(cardName, {
-          selected: selectedIndices.includes(idx),
+          selected: isSel,
           freeCombo: isFreeComboClient(cardName),
+          matchHint,
+          dimmed,
         });
         el.onclick = () => {
           if (selectedIndices.includes(idx)) {
@@ -494,6 +583,7 @@
     $('eventBanner').classList.add('hidden');
   };
   $('rulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
+  $('inlineRulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
 
   for (const [id, key] of [
