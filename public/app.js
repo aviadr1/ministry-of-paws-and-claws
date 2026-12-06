@@ -182,11 +182,11 @@
       el.animate([
         { transform: at(1, .9), opacity: 0 },
         { transform: at(0.3, 1), opacity: 1, offset: .28 },
-        { transform: at(0, 1.1), opacity: 1, offset: .46 },            // lay it down
+        { transform: at(-0.05, 1.12), opacity: 1, offset: .46 },       // lay it down, overshooting a little
         { transform: at(0, 1), opacity: 1, offset: .56 },
         { transform: at(0.25, 1), opacity: 1, offset: .8 },
         { transform: at(1, .9), opacity: 0 },
-      ], { duration: dur, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).onfinish = () => el.remove();
+      ], { duration: dur, easing: 'cubic-bezier(.12,.85,.25,1)', fill: 'forwards' })
       card.animate([
         { transform: up(0, 6, 1.5), opacity: 1 },
         { transform: up(0, -3, 1.0), opacity: 1, offset: .46 },
@@ -200,7 +200,7 @@
       el.animate(flipsUp ? [
         { transform: at(1, .9), opacity: 0 },
         { transform: at(0.32, 1), opacity: 1, offset: .15 },          // reach
-        { transform: at(0, 1.02), opacity: 1, offset: .27 },          // hand flat on the deck
+        { transform: at(-0.05, 1.04), opacity: 1, offset: .27 },      // hand flat on the deck (overshoots, settles)
         { transform: at(0, .97), opacity: 1, offset: .36 },           // press
         { transform: at(0.3, 1.04), opacity: 1, offset: .6 },         // drag the card toward you
         { transform: at(0.3, 1.04), opacity: 1, offset: .84 },        // hold it up
@@ -208,11 +208,11 @@
       ] : [
         { transform: at(1, .9), opacity: 0 },
         { transform: at(0.3, 1), opacity: 1, offset: .2 },
-        { transform: at(0, 1.02), opacity: 1, offset: .38 },
+        { transform: at(-0.05, 1.04), opacity: 1, offset: .38 },
         { transform: at(0, .97), opacity: 1, offset: .48 },
         { transform: at(0.35, 1), opacity: 1, offset: .75 },
         { transform: at(1, .9), opacity: 0 },
-      ], { duration: dur, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).onfinish = () => el.remove();
+      ], { duration: dur, easing: 'cubic-bezier(.12,.85,.25,1)', fill: 'forwards' })
       card.animate(flipsUp ? [
         { transform: up(0, 0, 1), opacity: 0 },
         { transform: up(0, 0, 1), opacity: 1, offset: .26 },
@@ -234,7 +234,34 @@
         ], { duration: dur, fill: 'forwards' });
       }
     }
+    // Stop-motion feel: sample the timeline on twos (~12 fps), jitter each step, and re-roll the outline wobble.
+    const anims = el.getAnimations({ subtree: true });
+    anims.forEach(an => an.pause());
+    ensureBoil();
+    const STEP = 1000 / 12, t0 = performance.now();
+    let last = -1;
+    const tick = now => {
+      const t = now - t0, n = Math.floor(t / STEP);
+      if (t >= dur) { el.remove(); return; }
+      if (n !== last) {
+        last = n;
+        const T = n * STEP;
+        anims.forEach(an => { an.currentTime = T; });
+        const j = (Math.random() - .5);
+        el.style.translate = `${(j * 7).toFixed(1)}px ${((Math.random() - .5) * 7).toFixed(1)}px`;
+        el.style.rotate = `${((Math.random() - .5) * 2.4).toFixed(2)}deg`;
+        const turb = document.getElementById('boilTurb'); if (turb) turb.setAttribute('seed', String(1 + (n % 4)));
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     setTimeout(() => { if (onSlap) onSlap(target); }, dur * slap);
+  }
+  function ensureBoil() {
+    if (document.getElementById('boilSvg')) return;
+    const d = document.createElement('div');
+    d.innerHTML = '<svg id="boilSvg" width="0" height="0" style="position:absolute"><filter id="boil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence id="boilTurb" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter></svg>';
+    document.body.appendChild(d.firstChild);
   }
 
   // ---- Exploding-Kittens-style Flying Card Animations ----
