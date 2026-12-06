@@ -246,19 +246,6 @@
     hand.addEventListener('click', hide);
   }
 
-  // ---- "YOUR TURN" sweep when the turn passes to you ----
-  let wasMyTurn = null;
-  function turnSweep() {
-    const mine = isMyTurn();
-    if (mine && wasMyTurn === false) {
-      let el = $('turnSweep');
-      if (!el) { el = document.createElement('div'); el.id = 'turnSweep'; el.className = 'turn-sweep'; el.innerHTML = '<span>YOUR TURN</span>'; document.body.appendChild(el); }
-      el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 1500);
-    }
-    wasMyTurn = mine;
-  }
-
   function processAnimEvents() {
     if (!state || !state.animEvents) return;
     const evs = state.animEvents;
@@ -1114,7 +1101,7 @@
         let dimmed = false;
         let pickLabel = '✓ CLICK TO PICK';
         if (isDefendMode) {
-          dimmed = !canDefendWithCard;
+          dimmed = !canDefendWithCard || (defSel && defSel.src === 'hand' && !(defSel.card === cardName && idx === hand.indexOf(cardName)));
           if (canDefendWithCard) {
             pickLabel = defOptsForCard[0].kind === 'cancel' ? '🛡 SELECT TO CANCEL' : '↩ SELECT TO REDIRECT';
           }
@@ -1130,7 +1117,7 @@
           else dimmed = true;
         }
         const el = renderCardEl(cardName, {
-          selected: (isSel && !isHandPick && !isDefendMode) || (isDefendMode && defSel && defSel.src === 'hand' && defSel.card === cardName),
+          selected: (isSel && !isHandPick && !isDefendMode) || (isDefendMode && defSel && defSel.src === 'hand' && defSel.card === cardName && idx === hand.indexOf(cardName)),
           freeCombo: !isHandPick && !isDefendMode && isFreeComboClient(cardName),
           pickable: canPickCard || canDefendWithCard,
           pickLabel,
@@ -1165,19 +1152,38 @@
 
     renderActions();
     renderCoach();
-    turnSweep();
 
     // Inline Incoming Attack Banner (select Counter directly from your hand or traps — no modal!)
     if (state.pendingDefense) {
       const pd = state.pendingDefense;
       $('defendHeader').textContent = `⚔️ ${pd.actorName} ATTACKED YOU WITH ${pd.card.toUpperCase()}!`;
-      $('defendDesc').textContent = `1. Click a glowing green counter in your hand (or a trap). 2. Press the Play button. Or take the hit.`;
+      $('defendDesc').textContent = `Choose one answer below, then press Play. It costs that card${state.cfg.counter_draw ? ' (you draw a replacement)' : ''}. Or take the hit.`;
       const thumb = $('defendAttackThumb');
       if (CARDS[pd.card]) {
         thumb.src = CardKit.art(pd.card, 'thumb').src;
         thumb.alt = pd.card;
         thumb.onclick = () => openInspect(pd.card, `${pd.actorName} attacked you with ${pd.card}`);
       }
+      // One tile per distinct counter you can use, so it is clear what your choices are and what each costs.
+      const optsEl = $('defendOpts');
+      optsEl.innerHTML = '';
+      const seen = new Set();
+      const myHandNow = (state.players[state.meIdx] && state.players[state.meIdx].hand) || [];
+      pd.opts.forEach(o => {
+        const k = o.src + '|' + o.card;
+        if (seen.has(k)) return;
+        seen.add(k);
+        const n = o.src === 'hand' ? myHandNow.filter(x => x === o.card).length : 1;
+        const kinds = pd.opts.filter(x => x.src === o.src && x.card === o.card);
+        const cancels = kinds.some(x => x.kind === 'cancel');
+        const tile = document.createElement('button');
+        tile.className = 'defend-opt' + (defSel && defSel.src === o.src && defSel.card === o.card ? ' on' : '');
+        tile.innerHTML = `${CardKit.html(o.card, 'thumb', { cls: 'defend-opt-img', plain: true })}<span class="defend-opt-txt"><b></b><i></i></span>`;
+        tile.querySelector('b').textContent = `${o.card}${n > 1 ? ' ×' + n : ''}${o.src === 'trap' ? ' (trap)' : ''}`;
+        tile.querySelector('i').textContent = cancels ? `Cancels the ${pd.card}` : `Redirects the ${pd.card} to another rival`;
+        tile.onclick = () => selectDefend(o.src, o.card);
+        optsEl.appendChild(tile);
+      });
       const passRow = $('defendPassRow');
       passRow.innerHTML = '';
       if (defSel && !pd.opts.some(o => o.src === defSel.src && o.card === defSel.card)) defSel = null;
