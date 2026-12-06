@@ -309,9 +309,11 @@
       if (x1 <= x0 || y1 <= y0) return onReady(cv.toDataURL('image/png'));
       const sw = x1 - x0 + 1, sh = y1 - y0 + 1, out = document.createElement('canvas'); out.width = sw; out.height = sh;
       out.getContext('2d').drawImage(cv, x0, y0, sw, sh, 0, 0, sw, sh);
-      const strip = document.createElement('canvas'); strip.width = sw; strip.height = 6;       // the cuff's last rows: stretched, they become the sleeve
-      strip.getContext('2d').drawImage(out, 0, Math.max(0, sh - 12), sw, 6, 0, 0, sw, 6);
-      onReady(out.toDataURL('image/png'), strip.toDataURL('image/png'));
+      // The sleeve colour: average of the opaque pixels in the cuff's last rows.
+      const row = out.getContext('2d').getImageData(0, Math.max(0, sh - 14), sw, 10).data; let r = 0, g = 0, b = 0, c = 0;
+      for (let p = 0; p < row.length; p += 4) if (row[p + 3] > 200) { r += row[p]; g += row[p + 1]; b += row[p + 2]; c++; }
+      const col = c ? [Math.round(r / c), Math.round(g / c), Math.round(b / c)] : [90, 30, 40];
+      onReady(out.toDataURL('image/png'), col);
     };
     img.src = url;
   }
@@ -368,7 +370,7 @@
         el.style.width = w + 'px'; pawImg.style.width = w + 'px'; el.style.left = (target.x - w / 2) + 'px';
         pawImg.style.visibility = '';
       };
-      if (strip) sleeve.style.backgroundImage = `url(${strip})`;
+      if (strip) sleeve.style.setProperty('--sleeve', `${strip[0]}, ${strip[1]}, ${strip[2]}`);
       pawImg.src = src;
     });
     const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
