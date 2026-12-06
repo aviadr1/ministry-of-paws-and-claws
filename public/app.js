@@ -338,14 +338,17 @@
   setTimeout(() => PAW_URLS.forEach(u => getPawCutout(u, () => {})), 800);
 
   // kind 'draw' | 'play'. cardName: draw -> the real card to flip face-up (own draw only); play -> the card carried.
-  // One paw on the table at a time: the next one starts when the previous is about to withdraw.
-  let handFreeAt = 0;
+  // One paw on the table at a time: a plain FIFO with a single runner. The next paw starts only after the current one has left.
+  const handQ = []; let handBusy = false;
   function reachHand(opts) {
-    const now = performance.now(), start = Math.max(now, handFreeAt);
-    if (start - now > 3500) { if (opts.onSlap) opts.onSlap(opts.target); return; }   // a long backlog: skip the picture, keep the effect
-    const run = () => { handFreeAt = performance.now() + (reachHandNow(opts) || 0) * 0.85; };
-    if (start > now) setTimeout(run, start - now); else run();
-    handFreeAt = start + 2000;
+    if (handQ.length >= 3) { if (opts.onSlap) opts.onSlap(opts.target); return; }     // backlog: skip the picture, keep the effect
+    handQ.push(opts); pumpHands();
+  }
+  function pumpHands() {
+    if (handBusy || !handQ.length) return;
+    handBusy = true;
+    const dur = reachHandNow(handQ.shift()) || 0;
+    setTimeout(() => { handBusy = false; pumpHands(); }, dur + 150);
   }
   function reachHandNow({ kind, seat, seatIdx, target, cardName, onSlap }) {
     const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return 0; }
@@ -799,7 +802,7 @@
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
           if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
             const targetEl = playerSeatEl(ev.targetIdx);
-            animateAttackHand(seatEl, targetEl);
+            if (!(ev.kind !== 'reg' && stage3d && stage3d.tablePoints)) animateAttackHand(seatEl, targetEl);   // the paw already shows who acts; no second pointer hand
           }
           const useHand = ev.kind !== 'reg' && stage3d && stage3d.tablePoints;
           if (useHand) {
