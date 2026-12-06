@@ -25,6 +25,8 @@ const DEFAULT_CFG = {
   biz_combine: true,
   reg: true,
   biz_cards: true,
+  copies: null,          // per-mode card counts (before deck_mult), e.g. { Jail: 0, Gift: 5 }; null = every card's normal count
+  counter_draw: false,   // playing a counter from your hand draws you a replacement card
   max_regs: 2,
   austerity_n: 3,
   other_crises: true,
@@ -56,6 +58,7 @@ const SETTINGS = [
   { key: 'biz_cards', group: 'Cards and combos', label: 'Businesses in the deck', type: 'bool', desc: 'Business cards (permanent shields and powers) and the cards that attack them. Off removes the whole business layer.' },
   { key: 'biz_combine', group: 'Cards and combos', label: 'Merge businesses (Conglomerates)', type: 'bool', desc: 'Two businesses merge into a Conglomerate: +1 play, counts as 2.' },
   { key: 'reg', group: 'Cards and combos', label: 'Regulations (table-wide rules)', type: 'bool', desc: 'Adds the four Regulation cards that change the rules for everyone.' },
+  { key: 'counter_draw', group: 'Defence and risk', label: 'Counters draw a replacement card', type: 'bool', desc: 'Playing a counter from your hand gives you a new card, so defending does not also shrink your hand for free.' },
   { key: 'trap_max', group: 'Defence and risk', label: 'Face-down traps allowed', type: 'int', min: 0, max: 2, desc: 'Hidden counters. 0 removes traps and the bluffing around them.' },
   { key: 'crown_vuln', group: 'Defence and risk', label: 'Shields fail on one card', type: 'bool', desc: 'A player down to 1 card loses their business shields, so the leader can be caught.' },
   { key: 'austerity_n', group: 'Defence and risk', label: 'Austerity bombs in the deck', type: 'int', min: 0, max: 3, desc: 'Drawing one eliminates you unless you can defuse it. 0 means nobody is eliminated by luck.' },
@@ -68,18 +71,24 @@ const MODE_NAMES = ['beginner', 'normal', 'expert'];
 const MODE_OVERLAYS = {
   // Simplest game: draw 1, play 1 card, first to reach 1 card wins. No businesses, combos, traps, sets, bombs or events.
   beginner: { two_stage: false, biz_cards: false, reg: false, set_play: false, set_hold: false, biz_combine: false,
-              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false, draw_n: 1 },
+              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false, draw_n: 1,
+              counter_draw: true, deck_mult: 3,
+              // Only cards that move the race: shed your own cards (Gift, Layoff), push cards onto the leader
+              // (Redistribute, Bribe) or swap hands (Takeover). Counts are before deck_mult (x3), so 78 cards. Cards that take cards from rivals (Jail, Seize, Purge),
+              // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
+              copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
+                        Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
   // Adds businesses, combos, sets, traps, events and one bomb. No regulations or shield-fail rules.
   normal:   { reg: false, set_hold: false, biz_combine: false, crown_vuln: false, kill_bounty: 0, austerity_n: 1 },
   expert:   {},
 };
 const MODE_BLURB = {
-  beginner: 'Draw 1, play 1 card, first to get down to 1 card wins. Just attack cards and counters.',
+  beginner: 'Draw 1, play 1 card, first to get down to 1 card wins. Dump cards on rivals, swap hands, counter what is thrown at you.',
   normal: 'Adds businesses, combos, sets, traps, events and one bomb. No regulations.',
   expert: 'The full ruleset: Regulations, merging businesses, fragile one-card players and three bombs.',
 };
 
-function modeCfg(name) { return { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; }
+function modeCfg(name) { const c = { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; if (c.copies) c.copies = { ...c.copies }; return c; }
 function crisisMixFor(cfg) {
   const mix = Array(cfg.austerity_n).fill('austerity');
   if (cfg.other_crises) mix.push('revolution', 'revolution', 'leveling', 'leveling', 'bubble', 'boom');
@@ -88,7 +97,7 @@ function crisisMixFor(cfg) {
 function detectMode(cfg) {
   for (const m of MODE_NAMES) {
     const ref = modeCfg(m);
-    if (SETTING_KEYS.every(k => cfg[k] === ref[k])) return m;
+    if (SETTING_KEYS.every(k => cfg[k] === ref[k]) && JSON.stringify(cfg.copies || null) === JSON.stringify(ref.copies || null)) return m;
   }
   return 'custom';
 }
@@ -318,7 +327,8 @@ class CardGame {
     for (const [name, spec] of Object.entries(CARDS)) {
       if (spec.kind === 'reg' && !this.cfg.reg) continue;
       if (!this.cfg.biz_cards && BIZ_RELATED(spec)) continue;
-      const count = spec.copies * this.cfg.deck_mult;
+      const base = this.cfg.copies && name in this.cfg.copies ? this.cfg.copies[name] : spec.copies;
+      const count = base * this.cfg.deck_mult;
       for (let i = 0; i < count; i++) real.push(name);
     }
     shuffle(real);
@@ -623,7 +633,7 @@ class CardGame {
       this.winner = i;
       this.how = this.cfg.lap ? 'lap' : 'one';
       this.phase = 'ended';
-      this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.cfg.lap ? 'Survived a full table lap on 1 card!' : 'Started their turn on 1 card!' };
+      this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.cfg.lap ? 'Survived a full table lap on 1 card!' : `Started their turn on 1 card! ${this.factionEnding(p)}` };
       this.addLog(this.cfg.lap ? `${p.name} survived the lap on 1 card and WINS!` : `${p.name} started their turn on 1 card and WINS!`, 'win');
       return;
     }
@@ -664,6 +674,13 @@ class CardGame {
   }
 
   // Without the lap rule, reaching exactly 1 card on your own turn wins at once (no need to press End Turn).
+  // Dog card = Monopoly, Cat card = Dearest Leader (the satire's two endings).
+  factionEnding(p) {
+    const c = CARDS[p.hand[0]];
+    if (!c) return 'Reached 1 card!';
+    return c.fac === 'D' ? 'MONOPOLY! The last card standing is a Dog.' : 'DEAREST LEADER! The last card standing is a Cat.';
+  }
+
   checkInstantWin() {
     if (this.phase !== 'playing' || this.cfg.lap || this.pending) return false;
     const p = this.pl[this.cur];
@@ -672,8 +689,8 @@ class CardGame {
     this.winner = this.cur;
     this.how = 'one';
     this.phase = 'ended';
-    this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: 'Reached 1 card!' };
-    this.addLog(`${p.name} reached 1 card and WINS!`, 'win');
+    this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.factionEnding(p) };
+    this.addLog(`${p.name} reached 1 card and WINS! ${this.factionEnding(p)}`, 'win');
     return true;
   }
 
@@ -686,8 +703,8 @@ class CardGame {
         this.winner = this.cur;
         this.how = 'one';
         this.phase = 'ended';
-        this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: 'Reached 1 card!' };
-        this.addLog(`${p.name} reached 1 card and WINS!`, 'win');
+        this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.factionEnding(p) };
+        this.addLog(`${p.name} reached 1 card and WINS! ${this.factionEnding(p)}`, 'win');
         return;
       } else {
         this.addLog(`${p.name} is CROWNED on 1 card! Survive 1 lap to win!`, 'phase');
@@ -1029,6 +1046,10 @@ class CardGame {
     if (choice.src === 'hand') removeOne(pv.hand, choice.card);
     else removeOne(pv.traps, choice.card);
     this.discard.push(choice.card);
+    if (choice.src === 'hand' && this.cfg.counter_draw) {
+      const got = this.dealHand(1);
+      if (got.length) { pv.hand.push(...got); this.addLog(`${pv.name} draws a replacement card.`, 'info'); }
+    }
 
     if (choice.kind === 'cancel') {
       this.pending.cancelled = true;
@@ -1291,6 +1312,16 @@ class CardGame {
         if (act === 'strike') {
           const bt = rv.find(r => this.pl[r].biz.length > 0);
           if (bt !== undefined && this.handleAction(p.id, { eff: 'strike', card: c, par: { target: bt } }).ok) return;
+        }
+        if (act === 'redis' && rv.length >= 2) {            // take from the biggest hand, give to the closest-to-1 rival
+          const bySize = [...rv].sort((x, y) => this.pl[y].hand.length - this.pl[x].hand.length);
+          const from = bySize.find(r => this.pl[r].hand.length >= 3);
+          const to = [...rv].sort((x, y) => this.pl[x].hand.length - this.pl[y].hand.length).find(r => r !== from);
+          if (from !== undefined && to !== undefined && this.handleAction(p.id, { eff: 'redis', card: c, par: { from, to } }).ok) return;
+        }
+        if (act === 'swap') {                                // trade my big hand for a clearly smaller one
+          const sw = [...rv].sort((x, y) => this.pl[x].hand.length - this.pl[y].hand.length).find(r => this.pl[r].hand.length >= 2);
+          if (sw !== undefined && p.hand.length - 1 >= this.pl[sw].hand.length + 2 && this.handleAction(p.id, { eff: 'swap', card: c, par: { target: sw } }).ok) return;
         }
         if (act === 'bribe' && p.hand.length >= 3) {
           const other = p.hand.find(x => x !== c);

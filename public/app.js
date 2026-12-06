@@ -1072,7 +1072,9 @@
     // Plain-language strategy, derived from the active rules so it never lies about the mode.
     const net = c.draw_n - 1;
     L.push(`<b>The maths:</b> each turn you draw ${c.draw_n} and a normal play costs 1 card, so a plain play changes your hand by ${net > 0 ? '+' : ''}${net}${net === 0 ? ' (nothing)' : ''}. To really shrink you need cards that remove a second card: <b>Gift</b> (give one to a rival) and <b>Layoff</b> (discard one). Playing a <b>counter</b> from your hand also removes a card.`);
-    L.push(`<b>Strategy:</b> make rivals' hands <i>bigger</i> and yours smaller. Gift cards to whoever is closest to 1. Taking cards from a rival (<b>Jail</b>, <b>Seize</b>) shrinks <i>them</i>, so never cut a rival down to 1 unless you can finish them: a player who starts their turn on 1 card wins. <b>Purge</b> is the only answer to a rival sitting on exactly 1.`);
+    L.push(c.copies && c.copies.Jail === 0
+      ? `<b>Strategy:</b> make rivals' hands <i>bigger</i> and yours smaller. <b>Gift</b> and <b>Redistribute</b> push cards onto whoever is closest to 1, <b>Takeover</b> swaps your big hand for a small one, and a counter replaces itself with a new card, so only counter what really hurts.`
+      : `<b>Strategy:</b> make rivals' hands <i>bigger</i> and yours smaller. Taking cards from a rival (<b>Jail</b>, <b>Seize</b>) shrinks <i>them</i>, so never cut a rival down to 1 unless you can finish them. <b>Purge</b> is the only answer to a rival sitting on exactly 1.`);
     return L.map(x => `<li>${x}</li>`).join('');
   }
   const openRules = () => {
