@@ -984,16 +984,26 @@
         ? Array.from({ length: Math.max(1, state.playsLeft) }, (_, k) => `<span class="pip${k < state.playsLeft ? ' on-play' : ''}"></span>`).join('')
         : '<span class="pip"></span>';
 
+      // Update bottom-left foreground 2.5D transparent cutout for YOUR avatar!
+      if ($('meCorner') && $('meCutoutImg') && $('meCornerName')) {
+        $('meCorner').classList.remove('hidden');
+        const avUrl = avatarFor(me.name, me.idx);
+        if ($('meCutoutImg').dataset.src !== avUrl) {
+          $('meCutoutImg').dataset.src = avUrl;
+          if (typeof window.makeAvatarCutout === 'function') {
+            window.makeAvatarCutout(avUrl, dataUrl => { $('meCutoutImg').src = dataUrl; });
+          } else {
+            $('meCutoutImg').src = avUrl;
+          }
+        }
+        $('meCornerName').innerHTML = `<span class="ek-name">${me.name.toUpperCase()}</span><span class="ek-meta">🃏 ${me.handCount}${me.handCount === 1 && me.alive ? ' 👑' : ''}</span>`;
+      }
+
       $('myStatus').innerHTML = `
-        <div class="avatar-3d me-3d">
-          <div class="avatar-3d-inner">
-            <img class="player-avatar" src="${avatarFor(me.name, me.idx)}" alt="${me.name}" />
-          </div>
-        </div>
-        <span style="font-size:1.2rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
+        <span style="font-size:1.05rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
         <span class="hud-meter" title="Plays remaining this turn">▶ ${playPips}</span>
         ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
-        ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${me.gulagCount}</span>` : ''}
+        ${me.gulagCount > 0 ? `<span class="stat-chip">⛓ ${me.gulagCount}</span>` : ''}
       `;
 
       // Visual Business & Trap Slots (traps glow green when usable as Counter during pendingDefense!)

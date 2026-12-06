@@ -62,6 +62,95 @@ function makeWoodTexture() {
   return tex;
 }
 
+function makeDeckBackTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 700;
+  const ctx = cv.getContext('2d');
+  // Rich crimson Exploding Kittens 2 style deck back
+  const grad = ctx.createRadialGradient(256, 300, 40, 256, 350, 420);
+  grad.addColorStop(0, '#9e1c24');
+  grad.addColorStop(1, '#5a0c12');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 700);
+  ctx.strokeStyle = '#ffd15c';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(24, 24, 464, 652);
+  // Paw emblem + bold title
+  ctx.fillStyle = '#ffd15c';
+  ctx.font = 'bold 110px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🐾', 256, 290);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 58px "Barlow Condensed", sans-serif';
+  ctx.fillText('PAWS & CLAWS', 256, 395);
+  ctx.fillStyle = '#ffd15c';
+  ctx.font = '900 34px "Barlow Condensed", sans-serif';
+  ctx.fillText('FORM 27B/6', 256, 448);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Flood-fill remove the solid flat comic background so each avatar is a true transparent 2.5D character cutout!
+function makeCutoutTexture(url, onReady) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 512;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    const w = 384, h = 384;
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const idxAt = (x, y) => (y * w + x) * 4;
+    // Sample 4 corners to get background color
+    const cs = [idxAt(2, 2), idxAt(w - 3, 2), idxAt(2, h - 3), idxAt(w - 3, h - 3)];
+    const bg = [0, 1, 2].map(k => cs.map(p => d[p + k]).sort((a, b) => a - b)[1]);
+    const dist = p => Math.hypot(d[p] - bg[0], d[p + 1] - bg[1], d[p + 2] - bg[2]);
+
+    const vis = new Uint8Array(w * h);
+    const q = new Int32Array(w * h);
+    let head = 0, tail = 0;
+    const tryPush = (x, y) => {
+      const k = y * w + x;
+      if (vis[k]) return;
+      if (dist(k * 4) < 64) { vis[k] = 1; q[tail++] = k; }
+    };
+    for (let x = 0; x < w; x++) { tryPush(x, 0); tryPush(x, h - 1); }
+    for (let y = 0; y < h; y++) { tryPush(0, y); tryPush(w - 1, y); }
+
+    while (head < tail) {
+      const k = q[head++];
+      d[k * 4 + 3] = 0;
+      const x = k % w, y = (k - x) / w;
+      if (x > 0) tryPush(x - 1, y);
+      if (x < w - 1) tryPush(x + 1, y);
+      if (y > 0) tryPush(x, y - 1);
+      if (y < h - 1) tryPush(x, y + 1);
+    }
+    // 1px soft fringe cleanup
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const k = y * w + x;
+        if (d[k * 4 + 3] > 0 && dist(k * 4) < 88) {
+          if (!d[(k - 1) * 4 + 3] || !d[(k + 1) * 4 + 3] || !d[(k - w) * 4 + 3] || !d[(k + w) * 4 + 3]) {
+            d[k * 4 + 3] = 0;
+          }
+        }
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    tex.needsUpdate = true;
+    if (onReady) onReady(cv.toDataURL('image/png'));
+  };
+  img.src = url;
+  return tex;
+}
+
 class Stage3D {
   constructor(container) {
     this.container = container;
@@ -171,23 +260,19 @@ class Stage3D {
     stamp.add(stampBase, stampRubber, stampKnob);
     this.scene.add(stamp);
 
-    // 3D Draw Deck (center-left of the wood table)
+    // 3D Crimson Draw Deck (Exploding Kittens 2 style!)
     this.deckGroup = new THREE.Group();
     this.deckGroup.position.set(-1.35, 0.02, -0.35);
     this.deckGroup.rotation.y = -0.08;
-    const deckSideMat = new THREE.MeshStandardMaterial({ color: 0xf0e7d5, roughness: 0.65 });
-    const deckTopMat = new THREE.MeshStandardMaterial({ color: 0x1d242c, roughness: 0.45 });
-    this.deckMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 2.15), [deckSideMat, deckSideMat, deckTopMat, deckSideMat, deckSideMat, deckSideMat]);
+    const deckSideMat = new THREE.MeshStandardMaterial({ color: 0xf4eee2, roughness: 0.6 });
+    const deckTopMat = new THREE.MeshStandardMaterial({ map: makeDeckBackTexture(), roughness: 0.42 });
+    this.deckMesh = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.62, 2.24), [deckSideMat, deckSideMat, deckTopMat, deckSideMat, deckSideMat, deckSideMat]);
     this.deckMesh.position.y = 0.31;
     this.deckMesh.castShadow = true;
     this.deckMesh.receiveShadow = true;
     this.deckGroup.add(this.deckMesh);
-
-    const deckTrim = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28), new THREE.MeshBasicMaterial({ color: 0xffd15c, side: THREE.DoubleSide }));
-    deckTrim.rotation.x = -Math.PI / 2;
-    deckTrim.position.y = 0.63;
-    this.deckGroup.add(deckTrim);
-    this.deckTrim = deckTrim;
+    this.deckTrim = new THREE.Mesh(new THREE.RingGeometry(0.01, 0.02, 4), new THREE.MeshBasicMaterial({ visible: false }));
+    this.deckGroup.add(this.deckTrim);
     this.scene.add(this.deckGroup);
 
     // 3D Play / Discard Pile (center-right of the wood table)
@@ -203,17 +288,27 @@ class Stage3D {
     this.scene.add(this.pileGroup);
   }
 
-  buildAvatarStandee(player, pos, isMe = false) {
+  buildAvatarStandee(player, pos) {
     const h = hashStr(player.name, player.idx);
     const avUrl = AVATAR_URLS[h % AVATAR_URLS.length];
-    const tex = this.getTexture(avUrl);
+    const tex = makeCutoutTexture(avUrl);
 
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    // Glowing ring on the wood table beneath the standee
+    // Soft cast shadow ellipse on the wood table beneath the 2.5D character
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1.25, 28),
+      new THREE.MeshBasicMaterial({ color: 0x1a0a03, transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.scale.set(1.15, 0.62, 1);
+    shadow.position.y = 0.02;
+    group.add(shadow);
+
+    // Glowing ring on the wood table beneath the character
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.1, 1.38, 36),
+      new THREE.RingGeometry(1.15, 1.44, 36),
       new THREE.MeshBasicMaterial({ color: 0xffd15c, transparent: true, opacity: 0, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
@@ -226,55 +321,40 @@ class Stage3D {
       new THREE.MeshStandardMaterial({ color: 0xff5733, emissive: 0xaa2200, roughness: 0.3 })
     );
     pointer.rotation.x = Math.PI;
-    pointer.position.set(0, 3.35, 0);
+    pointer.position.set(0, 3.45, 0);
     pointer.visible = false;
     group.add(pointer);
 
-    // Golden vertical spotlight column behind the standee (glows on active turn — just like DOOLEYNOTED!)
+    // Golden vertical spotlight column behind the character (glows on active turn!)
     const aura = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.38, 1.55, 3.3, 24, 1, true),
+      new THREE.CylinderGeometry(1.38, 1.55, 3.4, 24, 1, true),
       new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
     );
-    aura.position.y = 1.65;
+    aura.position.y = 1.7;
     group.add(aura);
 
-    // Chunky 3D Character Standee (textured with real Oatmeal kooky costume art!)
-    const standeeSize = isMe ? 2.1 : 2.35;
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.4 });
-    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38 });
-    const standee = new THREE.Mesh(
-      new THREE.BoxGeometry(standeeSize, standeeSize, 0.16),
-      [frameMat, frameMat, frameMat, frameMat, faceMat, frameMat]
-    );
-    standee.position.set(0, standeeSize * 0.52, 0);
-    // Tilt slightly backward toward the camera so the comic face is crystal clear!
+    // TRUE 2.5D Transparent Character Cutout (NOT a square card!)
+    const standeeSize = 2.95;
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide });
+    const standee = new THREE.Mesh(new THREE.PlaneGeometry(standeeSize, standeeSize), faceMat);
+    standee.position.set(0, standeeSize * 0.46, 0);
     standee.rotation.x = -0.34;
-    standee.castShadow = true;
     group.add(standee);
-
-    // Wooden standee pedestal base
-    const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(standeeSize * 0.44, standeeSize * 0.5, 0.2, 20),
-      new THREE.MeshStandardMaterial({ color: 0x26150a, roughness: 0.6 })
-    );
-    ped.position.y = 0.1;
-    ped.castShadow = true;
-    group.add(ped);
 
     // 3D Fanned Hand of Cards held in front of opponent on the wood table (classic red card backs!)
     const fanGroup = new THREE.Group();
-    fanGroup.position.set(0, 0.35, 1.35);
+    fanGroup.position.set(0, 0.35, 1.15);
     group.add(fanGroup);
 
     // Invisible click hitbox for direct 3D targeting
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(standeeSize * 1.15, standeeSize * 1.25, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.y = standeeSize * 0.55;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.4;
     hit.userData.playerIdx = player.idx;
     group.add(hit);
 
-    // Skewed Exploding Kittens 2 style Nameplate Ribbon below the avatar
+    // Skewed Exploding Kittens 2 style Nameplate Ribbon above the character (like TAYDERTOT / DOOLEYNOTED!)
     const labelEl = document.createElement('div');
-    labelEl.className = 'ek-nameplate' + (isMe ? ' me' : '');
+    labelEl.className = 'ek-nameplate';
     labelEl.onclick = () => {
       if (this.pickAllowed.has(player.idx) && this.pickCallback) {
         const cb = this.pickCallback;
@@ -288,7 +368,7 @@ class Stage3D {
     this.scene.add(group);
     return {
       idx: player.idx,
-      isMe,
+      isMe: false,
       group, standee, faceMat, aura, fanGroup, ring, pointer, hit, labelEl,
       basePos: pos.clone(),
       recoil: 0,
@@ -333,28 +413,20 @@ class Stage3D {
     for (let k = 1; k < players.length; k++) {
       orderedOpps.push(players[(meIdx + k) % players.length]);
     }
-    const totalExpected = orderedOpps.length + (state.meIdx >= 0 ? 1 : 0);
-
-    // Rebuild standees if player roster changed
-    if (this.avatars.size !== totalExpected) {
+    // Rebuild opponent cutouts if player roster changed (your own cutout sits cleanly in the bottom-left foreground!)
+    if (this.avatars.size !== orderedOpps.length) {
       for (const av of this.avatars.values()) {
         this.scene.remove(av.group);
         av.labelEl.remove();
       }
       this.avatars.clear();
 
-      // Place opponents across the top arc of the warm wood table
       orderedOpps.forEach((p, idx) => {
         const t = orderedOpps.length === 1 ? 0 : (idx / (orderedOpps.length - 1)) - 0.5;
-        const x = t * Math.min(9.2, orderedOpps.length * 3.8);
-        const z = -3.85 + Math.abs(t) * 1.45;
-        this.avatars.set(p.idx, this.buildAvatarStandee(p, new THREE.Vector3(x, 0, z), false));
+        const x = t * Math.min(9.6, orderedOpps.length * 4.0);
+        const z = -3.75 + Math.abs(t) * 1.35;
+        this.avatars.set(p.idx, this.buildAvatarStandee(p, new THREE.Vector3(x, 0, z)));
       });
-
-      // Place YOUR OWN kooky avatar on the bottom-left of the table (just like CHILLEDCHAUS in Exploding Kittens 2!)
-      if (state.meIdx >= 0 && players[state.meIdx]) {
-        this.avatars.set(state.meIdx, this.buildAvatarStandee(players[state.meIdx], new THREE.Vector3(-5.6, 0, 2.3), true));
-      }
     }
 
     // Update each standee's nameplate, active halo, fan, and targeting ring
@@ -561,8 +633,8 @@ class Stage3D {
         av.pointer.rotation.y += dt * 3;
       }
 
-      // Project nameplate right under the standee pedestal (Exploding Kittens 2 style!)
-      const proj = new THREE.Vector3(av.group.position.x, 0.1, av.group.position.z + 0.95);
+      // Project nameplate right above the character's head (like TAYDERTOT / LARRYFISHBURGER / DOOLEYNOTED!)
+      const proj = new THREE.Vector3(av.group.position.x, 3.05, av.group.position.z);
       proj.project(this.camera);
       av.labelEl.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
       av.labelEl.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
@@ -587,6 +659,7 @@ class Stage3D {
   }
 }
 
+window.makeAvatarCutout = makeCutoutTexture;
 window.initStage3D = function (container) {
   try {
     return new Stage3D(container);

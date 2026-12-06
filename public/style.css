@@ -172,6 +172,35 @@ body {
 }
 .floating-log .log-list { max-height: 38vh; }
 
+/* Bottom-Left Foreground 2.5D Player Cutout (Exploding Kittens 2 CHILLEDCHAUS position!) */
+.me-corner {
+  position: absolute; left: 18px; bottom: 18px; z-index: 26;
+  display: flex; flex-direction: column; align-items: center;
+  pointer-events: none;
+}
+.me-cutout-img {
+  width: 175px; height: 175px; object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.72));
+  animation: meFloat 2.8s ease-in-out infinite;
+}
+@keyframes meFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(1deg); }
+}
+.me-corner-plate {
+  position: relative !important;
+  transform: rotate(-3deg) !important;
+  margin-top: -14px;
+  font-size: 1.05rem;
+}
+@media (max-width: 900px) { .me-corner { display: none; } }
+
+/* Keep #coach compact & unobtrusive inside the immersive dock */
+.immersive-dock .coach {
+  max-width: 680px; margin: 0 auto 6px; padding: 5px 12px; font-size: 0.8rem;
+  background: rgba(254, 243, 199, 0.92);
+}
+
 /* Bottom Foreground Hand Dock floating over the 3D tabletop! */
 .my-zone.immersive-dock {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 22;
