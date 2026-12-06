@@ -381,9 +381,23 @@ body {
 .action-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 .hud-subbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-  min-height: 30px; padding: 2px 4px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  min-height: 40px; padding: 6px 10px;
+  background: #14181d; border: 2px solid #000; border-radius: 8px;
 }
+.turn-pill {
+  font-size: 0.95rem; font-weight: 900; padding: 5px 12px; border: 2.5px solid #000; border-radius: 8px;
+  box-shadow: 2px 2px 0 #000;
+}
+.turn-pill.my-turn { background: #4cd97b; color: #111; }
+.turn-pill.wait-turn { background: #ffd15c; color: #111; }
+.card-play-overlay {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(10, 14, 18, 0.52);
+  padding: 12px;
+}
+.card-play-overlay .btn { width: 100%; font-size: 0.92rem; padding: 9px 10px; }
 .quick-sets-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .set-chip-btn {
   background: #1f2730; color: #fff; border: 2px solid #000; border-radius: 6px;

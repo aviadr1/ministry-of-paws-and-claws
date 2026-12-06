@@ -405,7 +405,7 @@
     }
 
     if (!isMyTurn()) {
-      info.textContent = `Waiting for ${state.players[state.cur]?.name || '...'}'s turn.`;
+      info.innerHTML = `<span class="turn-pill wait-turn">⏳ Waiting for ${state.players[state.cur]?.name || '...'}'s turn...</span>`;
       return;
     }
 
@@ -453,13 +453,13 @@
     // Selected cards logic
     const selCards = selectedIndices.map(idx => me.hand[idx]).filter(Boolean);
     if (selCards.length === 0) {
-      info.textContent = '';
+      info.innerHTML = `<span class="turn-pill my-turn">▶ YOUR TURN (${state.playsLeft} play${state.playsLeft === 1 ? '' : 's'} left) — Click a card to play!</span>`;
     } else if (selCards.length === 1) {
       const idx = selectedIndices[0];
       const cardName = selCards[0];
       const c = CARDS[cardName];
       const free = isFreeComboClient(cardName);
-      info.textContent = `Selected: ${cardName}${free ? ' (FREE COMBO ⚡!)' : ''}`;
+      info.innerHTML = `<span class="turn-pill my-turn">Selected: ${cardName}${free ? ' (FREE COMBO ⚡!)' : ''} — Click Play →</span>`;
 
       if (free || state.playsLeft > 0) {
         const et1 = endTag(cardName, c.act, 1, free);
@@ -591,8 +591,27 @@
     if (selCards.length > 0) {
       addBtn('Clear', 'btn-sm', () => { selectedIndices = []; render(); });
     }
-    addBtn('End Turn', 'btn-danger', () => api('/api/end-turn', {}));
-  }
+      addBtn('End Turn', 'btn-danger', () => api('/api/end-turn', {}));
+
+      // Also mirror the primary Play button directly onto the selected card so you never have to hunt for it!
+      if (isMyTurn() && selectedIndices.length === 1 && !(pickMode && pickMode.type === 'handCard')) {
+        const selEl = $('myHand').children[selectedIndices[0]];
+        const primaryBtns = [...btns.querySelectorAll('button')].filter(b => b.textContent !== 'Clear' && b.textContent !== 'End Turn' && !b.textContent.startsWith('Merge'));
+        if (selEl && primaryBtns.length > 0) {
+          const ov = document.createElement('div');
+          ov.className = 'card-play-overlay';
+          for (const pb of primaryBtns) {
+            const clone = document.createElement('button');
+            clone.className = pb.className;
+            clone.textContent = pb.textContent;
+            clone.onclick = e => { e.stopPropagation(); pb.click(); };
+            ov.appendChild(clone);
+          }
+          const wrap = selEl.querySelector('.card-art-wrap') || selEl;
+          wrap.appendChild(ov);
+        }
+      }
+    }
 
   // ---- Main Render ----
   function render() {
@@ -898,7 +917,7 @@
           }
         } else if (isHandPick) {
           dimmed = !canPickCard;
-        } else if (!isSel && selCards.length >= 1 && selCards.length < 4) {
+        } else if (state.cfg.set_play && !isSel && selCards.length >= 1 && selCards.length < 4) {
           const c = CARDS[cardName];
           const mOk = reqMin && c.ministry === reqMin;
           const aOk = reqAff && c.affil === reqAff;
