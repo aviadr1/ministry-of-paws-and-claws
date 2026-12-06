@@ -78,14 +78,20 @@ const MODE_OVERLAYS = {
               // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
               copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
                         Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
-  // Adds businesses, combos, sets, traps, events, regulations and three Austerity Bombs!
-  normal:   { reg: true, set_hold: false, biz_combine: false, crown_vuln: false, kill_bounty: 1, austerity_n: 3 },
+  // Default mode: Exploding-Kittens-style satirical chaos! 3 Austerity Bombs + Peek/Audit/Strike/Takeover/Purge/Gift/Layoff.
+  // Zero overwhelming subsystems (no Businesses, Regulations, Traps, Sets, or Combos) — learn in 5 seconds, full of mind-games!
+  normal:   { two_stage: false, biz_cards: false, reg: false, set_play: false, set_hold: false, biz_combine: false,
+              combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 3, other_crises: true,
+              draw_n: 1, counter_draw: true, deck_mult: 2,
+              copies: { Propaganda: 4, Lobby: 3, Strike: 3, Takeover: 3, Purge: 3,
+                        Gift: 5, Layoff: 5, Bribe: 3, Redistribute: 3,
+                        Jail: 0, Seize: 0, Bail: 0 } },
   expert:   {},
 };
 const MODE_BLURB = {
-  beginner: 'Draw 1, play 1 card, first to get down to 1 card wins. Dump cards on rivals, swap hands, counter what is thrown at you.',
-  normal: 'Full satirical mayhem: 3 Austerity Bombs, Peek/Audit/Strike deck sabotage, Businesses, Sets, Combos, Traps & Regulations!',
-  expert: 'Hardcore ruleset: Merging Conglomerates, fragile one-card leaders, 3-set shields and full Kill Bounty.',
+  beginner: 'Simple race: draw 1, play 1, reach 1 card to win. No bombs or events.',
+  normal: 'Pick up in 5 seconds: 3 Austerity Bombs, Peek Top 3, Emergency Audit (force draw 2), Strike, Takeover, Purge & NOPE counters!',
+  expert: 'Full deep strategy: Businesses, Conglomerates, Regulations, Sets, Combos, Traps & 3 Bombs.',
 };
 
 function modeCfg(name) { const c = { ...DEFAULT_CFG, ...(MODE_OVERLAYS[name] || {}) }; if (c.copies) c.copies = { ...c.copies }; return c; }

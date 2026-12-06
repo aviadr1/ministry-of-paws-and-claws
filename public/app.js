@@ -1713,14 +1713,20 @@
             cb(cardName);
             return;
           }
-          if (selectedIndices.includes(idx)) {
-            selectedIndices = selectedIndices.filter(i => i !== idx);
-          } else if (state.cfg.set_play) {
-            selectedIndices.push(idx);
-          } else {
+          if (state.cfg.set_play) {
+            if (selectedIndices.includes(idx)) selectedIndices = selectedIndices.filter(i => i !== idx);
+            else selectedIndices.push(idx);
+            render();
+          } else if (isMyTurn() && !dimmed) {
+            // 1-click instant play (Exploding Kittens 2 feel — no hunting for a separate Play button!)
             selectedIndices = [idx];
+            render();
+            const playBtn = document.querySelector('#actionButtons .btn-primary');
+            if (playBtn && !playBtn.disabled) playBtn.click();
+          } else {
+            selectedIndices = selectedIndices.includes(idx) ? [] : [idx];
+            render();
           }
-          render();
         };
         handEl.appendChild(el);
       });

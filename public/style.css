@@ -1564,3 +1564,59 @@ body {
 /* The arm: the paw's own cuff stretched far past the screen edge, so the paw is always attached to a body off stage */
 .grab-hand .gh-sleeve { position: absolute; left: 0; top: 436px; width: 100%; height: 3400px; z-index: 1; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
 .grab-hand.illustrated-paw .gh-paw-img { object-fit: fill; }
+
+/* =====================================================================
+   EXPLODING KITTENS 2 MINIMALIST HUD: ZERO BUTTON SOUP & ZERO WALL-OF-TEXT
+   ===================================================================== */
+/* Hide the giant wall-of-text coach & noisy LAN badge during live gameplay */
+#gameView #coach { display: none !important; }
+.topbar .lan-badge, .topbar .stamp { display: none !important; }
+.topbar {
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 48;
+  padding: 8px 14px !important;
+}
+.topbar .brand h1 { display: none !important; }
+.topbar .top-meta { pointer-events: auto; margin-left: auto; gap: 6px; }
+.topbar .top-meta .btn {
+  background: rgba(20, 15, 12, 0.78);
+  color: #fff6e5;
+  border: 2.5px solid #14110f;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  box-shadow: 0 3px 0 #14110f;
+}
+.topbar .mode-pill { display: none !important; }
+
+/* Sleek, minimal floating action strip instead of a full-width dark toolbar */
+.my-zone.immersive-dock .dock-bar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 0 12px !important;
+  margin-bottom: 2px !important;
+  justify-content: flex-end !important;
+  min-height: 0 !important;
+}
+.my-zone.immersive-dock #myStatus,
+.my-zone.immersive-dock #selectionInfo,
+.my-zone.immersive-dock #inlineRulesBtn { display: none !important; }
+.my-zone.immersive-dock #myBoard:empty { display: none !important; }
+.my-zone.immersive-dock .action-buttons .btn {
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-size: 16px;
+  border: 3px solid #14110f;
+  box-shadow: 0 4px 0 #14110f;
+}
+
+/* Clean compact Bomb Gauge (just % + needle + deck count, no discard text clutter) */
+.ek-danger-gauge .gauge-foot { display: none !important; }
+.ek-danger-gauge { min-width: 146px; padding: 8px 12px !important; }
