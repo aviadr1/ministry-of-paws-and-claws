@@ -72,6 +72,9 @@
       <button id="cancelPickBtn" class="btn btn-sm btn-danger">Cancel</button>
     </div>
 
+    <!-- REAL 3D WEBGL TABLETOP STAGE (Three.js animated 3D table, deck, pile, and 3D kooky avatars!) -->
+    <section id="stage3d" class="stage3d-wrap"></section>
+
     <!-- Opponents Row -->
     <section id="opponentsRow" class="opponents-row"></section>
 
@@ -197,6 +200,7 @@
   <svg id="arrowLayer" class="arrow-layer" aria-hidden="true"></svg>
 
   <script src="/cards.js"></script>
+  <script type="module" src="/stage3d.js"></script>
   <script src="/cardkit/cardkit.js"></script>
   <script src="/cardkit/skins/full.js"></script>
   <script src="/cardkit/skins/compact.js"></script>

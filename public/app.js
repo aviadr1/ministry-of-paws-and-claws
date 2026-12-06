@@ -9,6 +9,7 @@
   const savedName = localStorage.getItem('mopc_name') || '';
 
   let state = null;
+  let stage3d = null;
   let selectedIndices = []; // indices in my hand
   let pickMode = null; // { type: 'rival'|'handCard', prompt, excludeIdx, filterFn, onPick }
   let lastDismissedEvent = null;
@@ -226,6 +227,7 @@
     fresh.forEach((ev, idx) => {
       const delay = idx * 240;
       setTimeout(() => {
+        if (stage3d) stage3d.triggerEvent(ev);
         const deckEl = $('deckBox');
         const seatEl = playerSeatEl(ev.playerIdx);
         const pName = (state.players[ev.playerIdx] && state.players[ev.playerIdx].name) || '';
@@ -390,6 +392,7 @@
   function clearPickMode() {
     pickMode = null;
     clearTargetArrow();
+    if (stage3d) stage3d.setPickTargets(new Set(), null);
     $('pickBanner').classList.add('hidden');
   }
   $('cancelPickBtn').onclick = () => { clearPickMode(); render(); };
@@ -720,6 +723,25 @@
     $('lobbyView').classList.add('hidden');
     $('gameView').classList.remove('hidden');
     $('resetBtn').classList.add('hidden');
+
+    // Lazily boot the Three.js 3D Tabletop Stage once #gameView is visible!
+    if (!stage3d && typeof window.initStage3D === 'function' && $('stage3d')) {
+      stage3d = window.initStage3D($('stage3d'));
+    }
+    if (stage3d) {
+      if (pickMode && pickMode.type === 'rival') {
+        const allowed = new Set(state.players.filter(p => p.alive && p.idx !== state.meIdx && (!pickMode.filterFn || pickMode.filterFn(p))).map(p => p.idx));
+        stage3d.setPickTargets(allowed, targetIdx => {
+          if (!pickMode) return;
+          const cb = pickMode.onPick;
+          clearPickMode();
+          cb(targetIdx);
+        });
+      } else {
+        stage3d.setPickTargets(new Set(), null);
+      }
+      stage3d.syncState(state);
+    }
 
     // Event banner
     if (state.lastEvent && JSON.stringify(state.lastEvent) !== lastDismissedEvent) {
