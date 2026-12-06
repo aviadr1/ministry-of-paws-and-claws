@@ -96,9 +96,9 @@
 
     // ---- DOGS: Businesses ----
     ShieldCo: {
-      name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_take', copies: 3,
+      name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'BUSINESS (play onto table): Once per turn, automatically block 1 rival Attack!',
+      desc: 'BUSINESS: Once per turn, automatically block 1 rival Attack or Gift AND shed 1 card!',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
@@ -140,7 +140,7 @@
     Layoff: {
       name: 'Layoff', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'none', power: null, copies: 4,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'Discard 1 chosen card + 1 extra card (down to min 1) to slash your hand fast!',
+      desc: 'Discard 1 chosen card from your hand (net -2 cards, min 1 left).',
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,

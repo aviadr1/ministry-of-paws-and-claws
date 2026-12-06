@@ -78,15 +78,14 @@ const MODE_OVERLAYS = {
               // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
               copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
                         Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
-  // Default mode: Pure Shed-to-1 Business & Set Engine! ZERO bombs, ONE deck, ONE crystal-clear goal:
-  // Build Businesses (Franchise +1 play, ShieldCo/MediaCo shields) & dump 2/3-of-a-kind Ministry Sets to race to 1 card!
-  // Only Bail (VETO!) and Bribe (REDIRECT!) are counters — no countering everything with everything!
+  // Default mode: Coup / Exploding Kittens-sized Shed-to-1 Engine! ZERO bombs, ZERO dead cards, ZERO hidden caps.
+  // 2 Businesses (Franchise +1 play, ShieldCo blocks & sheds 1) + 2/3-of-a-kind Ministry Sets + dedicated VETO/REDIRECT counters (draw replacement so countering never accelerates a leader!).
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 4, draw_n: 1, counter_draw: false, deck_mult: 2,
-              copies: { Franchise: 4, ShieldCo: 3, MediaCo: 3, Buyout: 3, Nationalize: 3,
-                        Propaganda: 4, Lobby: 3, Strike: 2, Takeover: 2, Purge: 3,
-                        Gift: 4, Layoff: 4, Bail: 4, Bribe: 3, Redistribute: 2,
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2,
+              copies: { Franchise: 3, ShieldCo: 4, Buyout: 3, Nationalize: 3,
+                        Lobby: 3, Takeover: 2, Purge: 3, Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
+                        MediaCo: 0, Propaganda: 0, Strike: 0, Redistribute: 0,
                         Holding: 0, Hedge: 0, Lobbyists: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
   expert:   {},
 };
@@ -761,7 +760,7 @@ class CardGame {
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
     if (['seize', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
     if (['nation', 'strike', 'buyout', 'dragnet'].includes(eff)) return [[par.target, 'biz']];
-    if (eff === 'meld' && par.target !== null && par.target !== undefined) return [[par.target, 'take']];
+    if (eff === 'meld') return []; // Sets resolve cleanly without misleading single-target cancel prompts!
     return [];
   }
 
@@ -773,6 +772,14 @@ class CardGame {
       if (cat === 'take' || cat === 'gift') return false;
     }
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
+    if ((cat === 'take' || cat === 'gift') && pw.includes('shield_all') && !p.sh_take) {
+      p.sh_take = true;
+      if (p.hand.length >= 2) {
+        this.discard.push(popRand(p.hand));
+        this.addLog(`${p.name}'s ShieldCo blocked the attack AND shed 1 card!`, 'good');
+      }
+      return 'ShieldCo';
+    }
     if (cat === 'take' && pw.includes('shield_take') && !p.sh_take) { p.sh_take = true; return 'ShieldCo'; }
     if (cat === 'gift' && pw.includes('shield_gift') && !p.sh_gift) { p.sh_gift = true; return 'MediaCo'; }
     if (cat === 'biz' && pw.includes('shield_biz') && !p.sh_biz) { p.sh_biz = true; return 'Lobbyists'; }
@@ -1199,12 +1206,7 @@ class CardGame {
     } else if (eff === 'layoff') {
       if (removeOne(me.hand, par.dropCard)) {
         this.discard.push(par.dropCard);
-        if (me.hand.length >= 2) {
-          this.discard.push(popRand(me.hand));
-          this.addLog(`${me.name} slashed 2 cards with Layoff!`, 'good');
-        } else {
-          this.addLog(`${me.name} laid off 1 card.`, 'info');
-        }
+        this.addLog(`${me.name} shed 2 cards with Layoff.`, 'good');
       }
     } else if (eff === 'bribe') {
       const t = this.pl[par.target];
