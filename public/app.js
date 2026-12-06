@@ -64,14 +64,20 @@
 
   // ---- Exploding-Kittens-style Flying Card Animations ----
   function centerOf(el) {
+    const padX = 85, padY = 95;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     if (!el) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    if (r.width === 0 && r.height === 0) return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    return {
+      x: clamp(r.left + r.width / 2, padX, window.innerWidth - padX),
+      y: clamp(r.top + Math.min(r.height / 2, 120), padY, window.innerHeight - padY),
+    };
   }
 
   function playerSeatEl(pIdx) {
     if (!state) return null;
-    if (pIdx === state.meIdx) return $('myHand');
+    if (pIdx === state.meIdx) return $('myHand') || $('myStatus');
     return document.querySelector(`.opp-card[data-pidx="${pIdx}"] .opp-hand-fan`)
         || document.querySelector(`.opp-card[data-pidx="${pIdx}"]`);
   }
@@ -146,6 +152,9 @@
     if (lastAnimSeq === null) {
       lastAnimSeq = evs.length ? evs[evs.length - 1].seq : 0;
       return;
+    }
+    if (evs.length && evs[evs.length - 1].seq < lastAnimSeq) {
+      lastAnimSeq = 0;
     }
     const fresh = evs.filter(e => e.seq > lastAnimSeq);
     if (!fresh.length) return;
