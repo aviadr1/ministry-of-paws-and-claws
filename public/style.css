@@ -999,15 +999,18 @@ body {
 .hand-fan-row .card.selected .card-pick-tag { background: #ffd15c !important; color: #1a1208 !important; }
 .hand-fan-row .card.selected .card-pick-tag::before { content: '✔ '; }
 
-/* ---- Cartoon hand reaching onto the table ---- */
-.grab-hand { position: absolute; width: 160px; height: 240px; transform-origin: 50% 0; pointer-events: none; z-index: 9; filter: drop-shadow(0 14px 10px rgba(0,0,0,.45)); opacity: 0; }
+/* ---- First-person arm and glove ---- */
+.grab-hand { position: absolute; width: 200px; height: 760px; transform-origin: 100px 0; pointer-events: none; z-index: 9; filter: drop-shadow(0 16px 12px rgba(0,0,0,.4)); opacity: 0; }
 .grab-hand svg { position: absolute; left: 0; top: 0; }
-.gh-card { position: absolute; left: 40px; top: -34px; width: 80px; height: 106px; display: flex; align-items: center; justify-content: center; transform: rotate(-4deg); }
-.gh-card .gh-img { width: 80px; height: 106px; object-fit: cover; border-radius: 8px; border: 3px solid #1a1208; background: #fff; }
-.gh-back-card { width: 80px; height: 106px; border-radius: 8px; border: 3px solid #1a1208; background: #b3202a; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
-
-.grab-hand .cuff { fill: var(--cuff, #d92b2b); }
-.grab-hand .skin { fill: var(--skin, #ffb347); }
+.grab-hand .cuff { fill: var(--cuff, #ff8a1f); }
+.gh-card { position: absolute; left: 58px; top: -26px; width: 84px; height: 112px; perspective: 700px; transform-origin: 50% 50%; opacity: 0; }
+.gh-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.gh-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 8px; border: 3px solid #1a1208; overflow: hidden; background: #fff; }
+.gh-face.front { transform: rotateY(180deg); }
+.gh-face.back { background: #15181c; display: flex; align-items: center; justify-content: center; }
+.gh-face.back i { width: 38px; height: 38px; border-radius: 50%; border: 6px solid #f1e7b8; }
+.gh-face .gh-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gh-trap { font-size: 2.2rem; text-align: center; line-height: 106px; background: #b82442; height: 100%; }
 
 /* ---- Comic slams ---- */
 .slam { position: fixed; z-index: 90; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; opacity: 0; }

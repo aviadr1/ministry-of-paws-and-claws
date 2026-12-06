@@ -132,95 +132,109 @@
     anim.onfinish = () => hand.remove();
   }
 
-  // ---- Late-Stage Capitalism / Late-Stage Communism Satire Cat/Dog Paws reaching onto the table ----
-  // Even seats: Oligarch CEO pinstripe suit + starched cuff + gold Rolex + signet ring
-  // Odd seats:  Politburo Commissar greatcoat + gold braid + red star button + red ink smudges
-  function makePawSVG(isCommissar, side) {
-    if (side === 'back') {
-      const sleeve = isCommissar
-        ? `<path class="cuff" d="M22 248 L36 144 Q80 128 124 144 L138 248 Z" fill="var(--cuff)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
-           <path d="M35 162 Q80 148 125 162" fill="none" stroke="#ffd15c" stroke-width="8"/>
-           <path d="M33 176 Q80 162 127 176" fill="none" stroke="#ffd15c" stroke-width="4"/>
-           <circle cx="106" cy="198" r="11" fill="#d92b2b" stroke="#14110f" stroke-width="4"/>
-           <text x="106" y="203" text-anchor="middle" font-size="13" fill="#ffd15c" font-weight="900">★</text>`
-        : `<path class="cuff" d="M20 248 L36 154 Q80 138 124 154 L140 248 Z" fill="var(--cuff)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
-           <path d="M46 154 L40 246 M68 148 L66 246 M92 148 L94 246 M114 154 L120 246" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
-           <path d="M34 156 Q80 140 126 156 L122 134 Q80 120 38 134 Z" fill="#fffdf7" stroke="#14110f" stroke-width="6" stroke-linejoin="round"/>
-           <rect x="38" y="132" width="84" height="16" rx="5" fill="#ffd15c" stroke="#14110f" stroke-width="4.5"/>
-           <circle cx="80" cy="140" r="9" fill="#14110f" stroke="#ffd15c" stroke-width="3"/>
-           <circle cx="114" cy="146" r="6" fill="#ffd15c" stroke="#14110f" stroke-width="3"/>`;
-      return `<svg class="gh-back" viewBox="0 0 160 250" width="160" height="250">
-        ${sleeve}
-        <path class="skin" d="M34 136 C28 106 36 82 80 82 C124 82 132 106 126 136 Z" fill="var(--skin)" stroke="#14110f" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M52 106 Q62 114 54 124 M108 106 Q98 114 106 124" stroke="var(--fur)" stroke-width="5" stroke-linecap="round" fill="none"/>
-      </svg>`;
-    }
-    const bling = isCommissar
-      ? `<circle cx="94" cy="54" r="7" fill="rgba(217,43,43,0.45)"/><circle cx="64" cy="48" r="5" fill="rgba(217,43,43,0.38)"/>`
-      : `<rect x="86" y="46" width="24" height="11" rx="4" fill="#ffd15c" stroke="#14110f" stroke-width="3.5"/>
-         <circle cx="98" cy="51.5" r="5.5" fill="#2ecc71" stroke="#14110f" stroke-width="2.5"/>`;
-    return `<svg class="gh-front" viewBox="0 0 160 250" width="160" height="250">
-      <g class="skin" fill="var(--skin)" stroke="#14110f" stroke-width="6.5" stroke-linejoin="round">
-        <path d="M30 88 C22 52 38 30 52 34 C62 36 62 60 60 88 Z"/>
-        <path d="M56 84 C52 40 66 16 80 18 C94 18 96 44 92 84 Z"/>
-        <path d="M86 86 C86 42 102 22 116 28 C128 34 124 62 114 88 Z"/>
-        <path d="M112 96 C122 64 138 56 144 68 C150 80 138 106 124 114 Z"/>
-        <path d="M34 118 Q10 102 16 78 Q24 64 38 80 L48 104 Z"/>
-      </g>
-      <path d="M44 33 L42 22 M79 18 L80 6 M112 28 L118 18 M142 66 L151 60" stroke="#fffdf7" stroke-width="5" stroke-linecap="round"/>
-      <path d="M44 33 L42 22 M79 18 L80 6 M112 28 L118 18 M142 66 L151 60" stroke="#14110f" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M68 48 Q78 52 84 48 M42 62 Q48 66 54 62" stroke="var(--fur)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-      ${bling}
-    </svg>`;
-  }
+  // ---- First-person arm and glove, modelled on the Exploding Kittens 2 footage ----
+  // One continuous shape: a long striped sleeve in the player's colour entering from the screen edge, ending in a
+  // white outlined glove. Draw = reach, press on the deck, drag the top card toward the player, (own draw) flip it
+  // face-up, withdraw. Play = arrive with the card pinched, lay it on the pile, withdraw straight back.
+  const HAND_COLORS = ['#ff8a1f', '#d92b2b', '#3b82f6', '#2f9e5b', '#b83280', '#7c3aed'];
+  const HAND_SVG = (() => {
+    const lx = y => 70 - (y - 210) * 0.0727, rx = y => 130 + (y - 210) * 0.0727;
+    const stripe = (y1, y2) => `<path d="M${lx(y1)} ${y1} Q100 ${y1 + 12} ${rx(y1)} ${y1} L${rx(y2)} ${y2} Q100 ${y2 + 12} ${lx(y2)} ${y2} Z" fill="rgba(0,0,0,.22)"/>`;
+    const back = `<svg class="gh-back" viewBox="0 0 200 760" width="200" height="760">
+      <path class="cuff" d="M30 760 L70 210 Q100 196 130 210 L170 760 Z" fill="#ff8a1f" stroke="#1a1208" stroke-width="6" stroke-linejoin="round"/>
+      ${stripe(300, 345)}${stripe(430, 480)}${stripe(570, 625)}
+      <rect x="56" y="188" width="88" height="40" rx="18" fill="#fff" stroke="#1a1208" stroke-width="6"/>
+      <path d="M52 120 Q48 62 72 56 L128 56 Q154 62 148 120 Q146 184 100 194 Q56 184 52 120 Z" fill="#fff" stroke="#1a1208" stroke-width="6" stroke-linejoin="round"/></svg>`;
+    const front = `<svg class="gh-front" viewBox="0 0 200 760" width="200" height="760">
+      <g fill="#fff" stroke="#1a1208" stroke-width="6" stroke-linejoin="round">
+        <rect x="52" y="22" width="25" height="86" rx="12.5"/><rect x="76" y="4" width="26" height="104" rx="13"/>
+        <rect x="101" y="8" width="26" height="100" rx="13"/><rect x="125" y="28" width="24" height="80" rx="12"/>
+        <path d="M54 142 Q12 128 14 94 Q20 70 40 86 L62 116 Z"/></g>
+      <path d="M64 70 L64 104 M89 56 L89 104 M114 58 L114 104 M137 78 L137 104" stroke="rgba(0,0,0,.18)" stroke-width="4" stroke-linecap="round"/></svg>`;
+    return { back, front };
+  })();
 
-  // kind: 'draw' (grab from the deck, bring a card back) or 'play' (bring a face-up card, slap it on the pile)
-  const HAND_PALETTES = [
-    ['#f5a44c', '#262b36', '#b85a14'], // Orange tabby CEO (charcoal pinstripe)
-    ['#f2ebe1', '#7d1b22', '#9c8f7d'], // White cat Commissar (crimson greatcoat)
-    ['#d49b63', '#1f3a52', '#8c5a2b'], // Pug Oligarch (navy Wall St suit)
-    ['#c9cdd4', '#495434', '#707782'], // Grey cat Bureaucrat (olive drab coat)
-    ['#e8b4c4', '#3b2454', '#b06d84'], // Sphynx Mogul (royal plum blazer)
-    ['#f4d06f', '#6b2020', '#b58822'], // Golden Retriever Apparatchik (red coat)
-  ];
+  // kind 'draw' | 'play'. cardName: draw -> the real card to flip face-up (own draw only); play -> the card carried.
   function reachHand({ kind, seat, seatIdx, target, cardName, onSlap }) {
     const layer = $('animLayer'); if (!layer || !seat || !target) { if (onSlap) onSlap(target); return; }
+    const mine = state && seatIdx === state.meIdx;
     const dx = target.x - seat.x, dy = target.y - seat.y;
     const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
-    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;
-    const L = Math.min(540, len + 260);
+    const rot = Math.atan2(ux, -uy) * 180 / Math.PI;               // fingers point at the target
+    const L = Math.max(len, 300) + 450;
+    const SC = mine ? 1.7 : 1.15;                                   // your own arm is closer to the camera
     const el = document.createElement('div');
     el.className = 'grab-hand';
-    const sIdx = seatIdx == null ? 0 : seatIdx;
-    const pal = HAND_PALETTES[sIdx % HAND_PALETTES.length];
-    const isCommissar = sIdx % 2 === 1;
-    el.style.setProperty('--skin', pal[0]);
-    el.style.setProperty('--cuff', pal[1]);
-    el.style.setProperty('--fur', pal[2]);
-    el.innerHTML = `${makePawSVG(isCommissar, 'back')}<div class="gh-card"></div>${makePawSVG(isCommissar, 'front')}`;
-    const slot = el.querySelector('.gh-card');
-    if (kind === 'play' && cardName && cardName !== '__TRAP__') slot.innerHTML = CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true });
-    else if (kind === 'play') slot.innerHTML = '<div class="gh-back-card">🪤</div>';
-    el.style.left = (target.x - 80) + 'px';
+    el.style.setProperty('--cuff', HAND_COLORS[(seatIdx == null ? 0 : seatIdx) % HAND_COLORS.length]);
+    const face = cardName && cardName !== '__TRAP__' ? CardKit.html(cardName, 'thumb', { cls: 'gh-img', plain: true }) : '<div class="gh-trap">🪤</div>';
+    const faceUp = kind === 'play';                                  // a played card is carried face-up
+    el.innerHTML = `${HAND_SVG.back}<div class="gh-card"><div class="gh-flip"><div class="gh-face back"><i></i></div><div class="gh-face front">${cardName ? face : ''}</div></div></div>${HAND_SVG.front}`;
+    const card = el.querySelector('.gh-card'), flip = el.querySelector('.gh-flip');
+    el.style.left = (target.x - 100) + 'px';
     el.style.top = target.y + 'px';
     layer.appendChild(el);
-    const at = (k, sx = 1, sy = sx) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${sx * 1.32}, ${sy * 1.32})`;
-    if (kind === 'draw') slot.style.opacity = '0';
-    const anim = el.animate([
-      { transform: at(1, 0.88), opacity: 0 },
-      { transform: at(0.5, 1.02), opacity: 1, offset: 0.14 },
-      { transform: at(0.02, 1.12, 1.08), opacity: 1, offset: 0.38 },
-      { transform: at(-0.02, 1.18, 0.88), opacity: 1, offset: 0.48 },
-      { transform: at(0.04, 0.98, 1.04), opacity: 1, offset: 0.58 },
-      { transform: at(0.55, 1.0), opacity: 1, offset: 0.84 },
-      { transform: at(1, 0.88), opacity: 0 },
-    ], { duration: kind === 'draw' ? 1120 : 960, easing: 'cubic-bezier(.25,.85,.3,1)', fill: 'forwards' });
-    setTimeout(() => {
-      if (kind === 'draw') { slot.innerHTML = '<div class="gh-back-card">🐾</div>'; slot.style.opacity = '1'; }
-      else { slot.style.opacity = '0'; }
-      if (onSlap) onSlap(target);
-    }, (kind === 'draw' ? 1120 : 960) * 0.45);
-    anim.onfinish = () => el.remove();
+    const at = (k, s = 1) => `translate(${-ux * L * k}px, ${-uy * L * k}px) rotate(${rot}deg) scale(${s * SC})`;
+    const up = (ty, deg, s) => `translate(0px, ${ty}px) rotate(${-rot + deg}deg) scale(${s})`;   // keep the card upright on screen
+    let dur, slap;
+    if (kind === 'play') {
+      dur = mine ? 1300 : 1000; slap = 0.46;
+      flip.style.transform = 'rotateY(180deg)';
+      el.animate([
+        { transform: at(1, .9), opacity: 0 },
+        { transform: at(0.3, 1), opacity: 1, offset: .28 },
+        { transform: at(0, 1.1), opacity: 1, offset: .46 },            // lay it down
+        { transform: at(0, 1), opacity: 1, offset: .56 },
+        { transform: at(0.25, 1), opacity: 1, offset: .8 },
+        { transform: at(1, .9), opacity: 0 },
+      ], { duration: dur, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).onfinish = () => el.remove();
+      card.animate([
+        { transform: up(0, 6, 1.5), opacity: 1 },
+        { transform: up(0, -3, 1.0), opacity: 1, offset: .46 },
+        { transform: up(0, -3, 1.0), opacity: 1, offset: .56 },
+        { transform: up(0, -3, 1.0), opacity: 0, offset: .62 },       // the pile's own top card takes over
+        { transform: up(0, -3, 1.0), opacity: 0 },
+      ], { duration: dur, fill: 'forwards' });
+    } else {
+      const flipsUp = mine && !!cardName;
+      dur = flipsUp ? 2100 : 1350; slap = flipsUp ? 0.3 : 0.38;
+      el.animate(flipsUp ? [
+        { transform: at(1, .9), opacity: 0 },
+        { transform: at(0.32, 1), opacity: 1, offset: .15 },          // reach
+        { transform: at(0, 1.02), opacity: 1, offset: .27 },          // hand flat on the deck
+        { transform: at(0, .97), opacity: 1, offset: .36 },           // press
+        { transform: at(0.3, 1.04), opacity: 1, offset: .6 },         // drag the card toward you
+        { transform: at(0.3, 1.04), opacity: 1, offset: .84 },        // hold it up
+        { transform: at(1, .9), opacity: 0 },                          // withdraw
+      ] : [
+        { transform: at(1, .9), opacity: 0 },
+        { transform: at(0.3, 1), opacity: 1, offset: .2 },
+        { transform: at(0, 1.02), opacity: 1, offset: .38 },
+        { transform: at(0, .97), opacity: 1, offset: .48 },
+        { transform: at(0.35, 1), opacity: 1, offset: .75 },
+        { transform: at(1, .9), opacity: 0 },
+      ], { duration: dur, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'forwards' }).onfinish = () => el.remove();
+      card.animate(flipsUp ? [
+        { transform: up(0, 0, 1), opacity: 0 },
+        { transform: up(0, 0, 1), opacity: 1, offset: .26 },
+        { transform: up(0, 0, 1), opacity: 1, offset: .36 },
+        { transform: up(46, -8, 2.0), opacity: 1, offset: .62 },       // lifted toward the camera
+        { transform: up(46, -8, 2.0), opacity: 1, offset: .86 },
+        { transform: up(190, 4, 1.15), opacity: 0.85, offset: .97 },   // down into your hand
+        { transform: up(190, 4, 1.15), opacity: 0 },
+      ] : [
+        { transform: up(0, 0, 1), opacity: 0 },
+        { transform: up(0, 0, 1), opacity: 1, offset: .38 },
+        { transform: up(0, 8, .85), opacity: 1, offset: .78 },
+        { transform: up(0, 8, .6), opacity: 0 },
+      ], { duration: dur, fill: 'forwards' });
+      if (flipsUp) {
+        flip.animate([
+          { transform: 'rotateY(0deg)' }, { transform: 'rotateY(0deg)', offset: .6 },
+          { transform: 'rotateY(90deg)', offset: .66 }, { transform: 'rotateY(180deg)', offset: .72 }, { transform: 'rotateY(180deg)' },
+        ], { duration: dur, fill: 'forwards' });
+      }
+    }
+    setTimeout(() => { if (onSlap) onSlap(target); }, dur * slap);
   }
 
   // ---- Exploding-Kittens-style Flying Card Animations ----
@@ -498,15 +512,17 @@
           if (stage3d) stage3d.showEmote(ev.playerIdx, ev.emote);
           sfx.whoosh();
         } else if (ev.type === 'draw') {
+          let ownCard = null;
           if (ev.playerIdx === state.meIdx && prevHand) {
             const mine = newCardsSince(prevHand, (state.players[state.meIdx] && state.players[state.meIdx].hand) || []);
-            setTimeout(() => revealDraw(mine), 520);
+            if (mine.length === 1) ownCard = mine[0];                       // the hand flips it face-up itself
+            else setTimeout(() => revealDraw(mine), 1300);
           }
           sfx.whoosh();
           const pts = stage3d && stage3d.tablePoints ? stage3d.tablePoints() : null;
           const seatPt = stage3d && stage3d.seatScreen ? stage3d.seatScreen(ev.playerIdx) : centerOf(seatEl);
           reachHand({
-            kind: 'draw', seatIdx: ev.playerIdx, seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
+            kind: 'draw', seatIdx: ev.playerIdx, cardName: ownCard, seat: seatPt, target: pts ? pts.deck : centerOf(deckEl),
             onSlap: () => { shakeDeck(); if (seatEl) { seatEl.classList.remove('hand-pop'); void seatEl.offsetWidth; seatEl.classList.add('hand-pop'); } },
           });
         } else if (ev.type === 'skip') {
