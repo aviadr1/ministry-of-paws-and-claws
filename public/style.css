@@ -11,7 +11,9 @@
 body {
   margin: 0;
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
-  background: #23272b radial-gradient(circle at 20% 20%, #32383e 0%, #1a1d20 100%);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 38%, rgba(255, 224, 150, 0.14) 0%, rgba(0, 0, 0, 0) 65%),
+    radial-gradient(circle at 50% 25%, #2b231e 0%, #141110 75%, #0b0909 100%);
   color: var(--ink);
   min-height: 100vh;
 }
@@ -125,15 +127,20 @@ body {
 
 .opponents-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
   gap: 18px;
-  padding-top: 12px;
+  padding: 16px 24px 0;
+  margin-bottom: -26px;
   position: relative;
-  z-index: 6;
+  z-index: 8;
 }
 .opp-card {
-  background: var(--paper); border: 4px solid #000; border-radius: 16px; padding: 14px 20px;
-  box-shadow: 7px 8px 0 #000; position: relative; display: flex; flex-direction: column; gap: 12px;
+  background: linear-gradient(180deg, #f5eedb 0%, #e5d8ba 100%);
+  border: 4px solid #14171a;
+  border-radius: 18px 18px 12px 12px;
+  padding: 12px 18px 16px;
+  box-shadow: 0 8px 0 #14171a, 0 14px 26px rgba(0, 0, 0, 0.6);
+  position: relative; display: flex; flex-direction: column; gap: 10px;
   overflow: visible;
 }
 .opp-card.active-turn { border-color: #ffd15c; box-shadow: 0 0 0 4px #ffd15c, 6px 6px 0 #000; }
@@ -184,28 +191,42 @@ body {
 .biz-chip.trap-chip { background: #f8d7da; color: #14171a; }
 .biz-chip.struck { text-decoration: line-through; background: #ddd; color: #555; }
 
-/* Felt Boardroom Table — 3 clean grouped zones + slim log */
+/* Exploding Kittens Tabletop Stage — spotlighted wooden-rimmed felt table */
 .felt-table {
   display: grid;
-  grid-template-columns: 230px 1fr 1.15fr 260px;
-  gap: 14px;
+  grid-template-columns: 240px 1.25fr 1fr 240px;
+  gap: 16px;
   align-items: stretch;
-  background: radial-gradient(ellipse at center, #204c3b 0%, #153327 72%, #0e241b 100%);
-  border: 6px solid #3a2718;
-  outline: 3px solid #000;
-  border-radius: 18px;
-  padding: 14px 16px;
-  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 8px 0 #000;
+  background:
+    radial-gradient(ellipse 65% 70% at 45% 48%, rgba(255, 232, 160, 0.16) 0%, rgba(0, 0, 0, 0) 65%),
+    radial-gradient(ellipse at center, #266048 0%, #194232 62%, #0e281d 100%);
+  border: 10px solid #4a2e19;
+  outline: 4px solid #000;
+  border-radius: 34px;
+  padding: 36px 22px 24px;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 209, 92, 0.22),
+    inset 0 16px 42px rgba(0, 0, 0, 0.55),
+    0 12px 0 #26160b,
+    0 18px 34px rgba(0, 0, 0, 0.75);
+  position: relative;
+  z-index: 2;
 }
-@media (max-width: 1200px) { .felt-table { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 720px) { .felt-table { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .felt-table { grid-template-columns: 1fr 1fr; padding-top: 32px; } }
+@media (max-width: 720px) { .felt-table { grid-template-columns: 1fr; border-radius: 20px; padding: 24px 12px 14px; } }
 
 .table-zone {
   display: flex; flex-direction: column; min-width: 0;
-  background: rgba(0, 0, 0, 0.2);
-  border: 2px solid rgba(255, 209, 92, 0.25);
-  border-radius: 12px;
-  padding: 10px 12px;
+  background: rgba(8, 22, 16, 0.34);
+  border: 2px dashed rgba(255, 209, 92, 0.32);
+  border-radius: 16px;
+  padding: 12px 14px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.zone-plays {
+  background: radial-gradient(ellipse at center, rgba(255, 209, 92, 0.12) 0%, rgba(8, 22, 16, 0.38) 80%);
+  border-style: solid;
+  border-color: rgba(255, 209, 92, 0.45);
 }
 .deck-stack-row { display: flex; gap: 10px; flex: 1; align-items: stretch; }
 .deck-box, .discard-box {
@@ -460,14 +481,25 @@ body {
 .log-entry.reg { color: #9be7ff; font-weight: 700; }
 .log-entry.win { color: #ffe066; font-weight: 900; font-size: 0.88rem; }
 
-/* My Zone — compact visual HUD */
+/* My Zone — wooden foreground rail & fanned tabletop hand */
 .my-zone {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #2a3036; border: 3px solid #000; border-radius: 10px; padding: 12px 16px;
-  box-shadow: 5px 5px 0 #000;
+  margin-top: -12px;
+  position: relative;
+  z-index: 7;
+  background: linear-gradient(180deg, #2d241e 0%, #1d1815 100%);
+  border: 4px solid #000;
+  border-top: 6px solid #59371e;
+  border-radius: 18px 18px 12px 12px;
+  padding: 14px 18px 18px;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55), 0 8px 0 #000;
 }
+#myHand .card:nth-child(odd) { transform: rotate(-1.1deg); }
+#myHand .card:nth-child(even) { transform: rotate(1deg); }
+#myHand .card:hover { transform: translateY(-12px) rotate(0deg) scale(1.03); z-index: 10; }
+#myHand .card.selected { transform: translateY(-14px) rotate(0deg) scale(1.03); z-index: 11; }
 .my-hud {
   display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   background: #1b1f24; border: 2.5px solid #000; border-radius: 10px; padding: 10px 14px;
