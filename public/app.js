@@ -696,7 +696,7 @@
       : `<b>The race:</b> draw ${c.draw_n} cards a turn, play up to ${c.max_plays}, and shed your hand down to <b>1 card</b>. You may shed at most ${c.shed_cap} cards a turn.`);
     if (c.two_stage) L.push(`<b>Stage 2 - CLEANOUT:</b> you enter it with ${c.cleanout_biz}+ businesses, or everyone enters after ${c.cleanout_crises} Crises. In Cleanout you may shed at most ${c.shed_cap} cards a turn.`);
     L.push(c.lap ? `<b>Winning:</b> be on exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} and still on 1 card when your next turn begins. Or be the last player standing. At 0 cards you are out.`
-      : `<b>Winning:</b> the moment you reach exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} you win. Or be the last player standing. At 0 cards you are out.`);
+      : `<b>Winning:</b> the moment you reach exactly <b>1 card</b>${c.two_stage ? ' in Cleanout' : ''} on your turn you win, and so do you if your turn <i>starts</i> with 1 card. Or be the last player standing. At 0 cards you are out.`);
     L.push(`<b>Counters:</b> when a card targets you, answer with a matching counter from your hand${c.trap_max ? ' or flip a face-down Trap (up to ' + c.trap_max + ')' : ''}. Purge cannot be stopped by traps.${c.crown_vuln ? ' A one-card player loses business shields.' : ''}`);
     if (c.combo_max) L.push(`<b>Combos:</b> ${c.combo_max} free extra play${c.combo_max > 1 ? 's' : ''} a turn if the card shares the previous card's tag.`);
     if (c.set_play) L.push(`<b>Sets:</b> play 2-4 cards that share a <b>Ministry</b> colour or an <b>Affiliation</b> shape together. 2: shed both. 3: shed 3 and a rival draws 1. 4: shed 4 and all rivals draw 1.${c.set_hold ? ' Holding 3 matching cards also shields you from Takes.' : ''}`);

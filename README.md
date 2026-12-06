@@ -21,5 +21,5 @@ node server.js
 ## Quick Rules
 
 - **Stage 1 — Hoarding**: Build Businesses (`🐶 BIZ`), combine 2 Businesses into a **Conglomerate** (`+1 play/turn`), enact table-wide **Conditional Regulations** (`🐱 REG`), and collect **Ministry** (Peace / Education / Love / Wealth) or **Affiliation** (`◆ Oligarchy`, `● Idiocracy`, `▲ Kleptocracy`, `★ Theocracy`) sets.
-- **Stage 2 — Cleanout**: Triggered at 3 Businesses (Conglomerates count as 2), a 4-of-a-kind set, or 5 Crises globally. Shed your party down to **1 card** and survive 1 full lap — or be the last survivor!
+- **Stage 2 — Cleanout**: Triggered at 3 Businesses (Conglomerates count as 2), a 4-of-a-kind set, or 5 Crises globally. Shed your party down to **1 card** — the moment you reach it on your turn you win — or be the last survivor!
 - **Austerity Bombs**: Drawing one eliminates you unless defused by `Hedge`, a face-down `Trap`, or a `Take`-counter; defused Bombs reinsert into the top 20 cards of the deck.

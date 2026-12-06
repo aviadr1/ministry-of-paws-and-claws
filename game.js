@@ -12,7 +12,7 @@ const DEFAULT_CFG = {
   layoff_k: 1,
   protect: true,
   shed_cap: 2,
-  lap: true,
+  lap: false,
   trap_max: 1,
   trap_no_exec: true,
   crown_vuln: true,
@@ -39,13 +39,13 @@ const DEFAULT_CFG = {
 
 // ---- Settings that can be set one by one or picked as a play mode ----------------------------------------
 // EXPERT is the full ruleset (DEFAULT_CFG). NORMAL drops the hardest-to-track parts. BEGINNER is the plain race:
-// shed down to one card and survive a lap. Bot-only simulation (4 players, 250 games each): Expert ~6.3 rounds,
-// Normal ~6.5, Beginner ~6.0 (69% lap wins, 30% decided by the deck running out).
+// shed down to one card and win. Bot-only simulation (4 players, 250 games each): Expert ~6.3 rounds,
+// Normal ~6.5, Beginner ~6.0 (see the simulation notes in the commit).
 const SETTINGS = [
   { key: 'two_stage', group: 'Shape of the game', label: 'Two stages', type: 'bool',
     desc: 'Stage 1 Hoarding (build businesses, collect cards), then Stage 2 Cleanout (shed down to 1 card). Off: everyone races to 1 card from the start.' },
   { key: 'lap', group: 'Shape of the game', label: 'Survive a lap to win', type: 'bool',
-    desc: 'A player on 1 card must still have 1 card when their turn comes round again. Off: reaching 1 card wins at once.' },
+    desc: 'Off (default): reaching 1 card wins at once. On: a player on 1 card must still have 1 card when their turn comes round again.' },
   { key: 'hand', group: 'Shape of the game', label: 'Starting hand', type: 'int', min: 3, max: 7, desc: 'Cards you are dealt at the start (and when you join mid-game).' },
   { key: 'draw_n', group: 'Shape of the game', label: 'Cards drawn per turn', type: 'int', min: 1, max: 3, desc: 'More cards means a longer game.' },
   { key: 'shed_cap', group: 'Shape of the game', label: 'Shed limit (cards per turn)', type: 'int', min: 1, max: 4, desc: 'The most cards that may leave your hand in one turn once you are racing to 1 card.' },
@@ -71,7 +71,7 @@ const MODE_OVERLAYS = {
   expert:   {},
 };
 const MODE_BLURB = {
-  beginner: 'Race to 1 card and survive a lap. No bombs, traps, sets or regulations.',
+  beginner: 'Race to 1 card: the first to reach it wins. No bombs, traps, sets or regulations.',
   normal: 'Adds sets, traps, merging businesses and two bombs. No regulations.',
   expert: 'The full ruleset: Regulations, fragile one-card players and three bombs.',
 };
@@ -310,7 +310,7 @@ class CardGame {
     const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = 0;
-    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. Build an engine or race to 1 card & survive 1 lap${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
+    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. Build an engine or race to 1 card${this.cfg.lap ? ' & survive 1 lap' : ' and win on the spot'}${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
     this.beginTurn(0);
     this.emit();
     this.scheduleBotIfNeeded();
@@ -594,12 +594,12 @@ class CardGame {
     this.lastCard = null;
 
     // Lap victory check
-    if (this.cfg.lap && (!this.cfg.two_stage || p.cleanout) && p.hand.length === 1) {
+    if ((!this.cfg.two_stage || p.cleanout) && p.hand.length === 1) {
       this.winner = i;
-      this.how = 'lap';
+      this.how = this.cfg.lap ? 'lap' : 'one';
       this.phase = 'ended';
-      this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: 'Survived a full table lap on 1 card!' };
-      this.addLog(`${p.name} survived the lap on 1 card and WINS!`, 'win');
+      this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.cfg.lap ? 'Survived a full table lap on 1 card!' : 'Started their turn on 1 card!' };
+      this.addLog(this.cfg.lap ? `${p.name} survived the lap on 1 card and WINS!` : `${p.name} started their turn on 1 card and WINS!`, 'win');
       return;
     }
 
@@ -636,6 +636,20 @@ class CardGame {
     this.startHand = p.hand.length;
     this.playsLeft = this.playsAllowed(i);
     this.addLog(`--- ${p.name}'s turn (${p.hand.length} cards, ${this.playsLeft} play${this.playsLeft > 1 ? 's' : ''}) ---`, 'turn');
+  }
+
+  // Without the lap rule, reaching exactly 1 card on your own turn wins at once (no need to press End Turn).
+  checkInstantWin() {
+    if (this.phase !== 'playing' || this.cfg.lap || this.pending) return false;
+    const p = this.pl[this.cur];
+    if (!p || !p.alive || p.hand.length !== 1) return false;
+    if (this.cfg.two_stage && !p.cleanout) return false;
+    this.winner = this.cur;
+    this.how = 'one';
+    this.phase = 'ended';
+    this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: 'Reached 1 card!' };
+    this.addLog(`${p.name} reached 1 card and WINS!`, 'win');
+    return true;
   }
 
   advanceTurn() {
@@ -716,7 +730,7 @@ class CardGame {
   // ---- Player Action ----
   handleAction(pid, req) {
     const r = this._handleAction(pid, req);
-    if (r && r.ok) this.acted = true;
+    if (r && r.ok) { this.acted = true; this.checkInstantWin(); }
     return r;
   }
 
@@ -931,6 +945,7 @@ class CardGame {
       this.applyEffect(actorIdx, eff, par);
     }
     this.checkCleanout(actorIdx);
+    this.checkInstantWin();
     this.emit();
     this.scheduleBotIfNeeded();
   }
