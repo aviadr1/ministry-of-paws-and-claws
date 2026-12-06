@@ -697,3 +697,16 @@ body {
 .coach { background: #fff7d6; color: #1a1a1a; border: 3px solid #000; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.9rem; line-height: 1.35; font-weight: 700; box-shadow: 3px 3px 0 #000; }
 .coach-now { margin-top: 3px; font-weight: 800; }
 .coach-warn { margin-top: 5px; background: #ffe0dc; border: 2px solid #b82442; border-radius: 6px; padding: 3px 8px; font-size: 0.84rem; }
+
+/* ---- Attacker looming over the deck ---- */
+.zone-deck { position: relative; }
+.loom-card { position: absolute; z-index: 40; left: 50%; top: 18px; width: 230px; pointer-events: none;
+  transform: translateX(-50%) rotate(-5deg) scale(1.0); transform-origin: top center;
+  filter: drop-shadow(0 18px 18px rgba(0,0,0,.65)); animation: loomIn .35s ease-out, loomHover 2.2s ease-in-out .35s infinite; }
+.loom-card.hidden { display: none; }
+.loom-card .card { width: 100%; margin: 0; box-shadow: 0 0 0 4px #ff5733, 0 0 34px rgba(255,87,51,.8); }
+.loom-from { position: absolute; z-index: 2; top: -14px; left: 50%; transform: translateX(-50%); background: #ff5733; color: #fff; font-weight: 900;
+  padding: 3px 12px; border: 3px solid #000; border-radius: 6px; white-space: nowrap; }
+@keyframes loomIn { from { transform: translateX(-50%) translateY(-60px) rotate(-12deg) scale(1.5); opacity: 0; } }
+@keyframes loomHover { 50% { transform: translateX(-50%) translateY(6px) rotate(-3deg) scale(1.03); } }
+.defend-play:disabled { opacity: .55; cursor: not-allowed; }

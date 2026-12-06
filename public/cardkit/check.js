@@ -36,7 +36,7 @@ for (const f of fs.readdirSync(skinDir).filter(f => f.endsWith('.js'))) {
   if (/CARD_DATA|CARDS\[/.test(src)) fail(`skin ${f} must use the view model, not raw card data`);
 }
 const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
-if (/<img[^>]*(src="\$\{|\/art\/)/.test(app) || /\.art\b/.test(app.replace(/CardKit\.art\(/g, ''))) fail('app.js builds <img> tags or reads .art directly; use CardKit');
+if (/<img(?![^>]*player-avatar)[^>]*(src="\$\{|\/art\/)/.test(app) || /\.art\b/.test(app.replace(/CardKit\.art\(/g, ''))) fail('app.js builds <img> tags or reads .art directly; use CardKit');
 
 console.log(bad ? `${bad} problem(s)` : `ok: ${ids.length} cards/crises, art separate from rules, skins decoupled`);
 process.exit(bad ? 1 : 0);

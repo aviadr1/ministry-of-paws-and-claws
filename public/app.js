@@ -425,6 +425,8 @@
 
   // ---- Contextual Action Buttons ----
   // ---- Coach: always says what the goal is, what is happening and what you can do ----
+  let defSel = null;   // the counter chosen but not yet played: { src: 'hand'|'trap', card }
+
   function renderCoach() {
     const el = $('coach');
     if (!state || state.meIdx < 0 || state.phase === 'lobby') { el.classList.add('hidden'); return; }
@@ -943,7 +945,7 @@
 
       $('myBoard').querySelectorAll('[data-trap-defend]').forEach(el => {
         const tName = el.getAttribute('data-trap-defend');
-        el.onclick = () => triggerDefendCard('trap', tName);
+        el.onclick = () => selectDefend('trap', tName);
       });
 
       // Clamp selectedIndices if hand shrank
@@ -991,6 +993,11 @@
         if (allSameAff) reqAff = CARDS[selCards[0]].affil;
       }
 
+      // Defence is two steps: pick a counter (click it), then press the Play button in the banner.
+      function selectDefend(src, cardName) {
+        defSel = defSel && defSel.src === src && defSel.card === cardName ? null : { src, card: cardName };
+        render();
+      }
       function triggerDefendCard(src, cardName) {
         if (!state.pendingDefense) return;
         const matching = state.pendingDefense.opts.filter(o => o.src === src && o.card === cardName);
@@ -1028,7 +1035,7 @@
         if (isDefendMode) {
           dimmed = !canDefendWithCard;
           if (canDefendWithCard) {
-            pickLabel = defOptsForCard[0].kind === 'cancel' ? '🛡 CLICK TO CANCEL' : '↩ CLICK TO REDIRECT';
+            pickLabel = defOptsForCard[0].kind === 'cancel' ? '🛡 SELECT TO CANCEL' : '↩ SELECT TO REDIRECT';
           }
         } else if (isHandPick) {
           dimmed = !canPickCard;
@@ -1042,7 +1049,7 @@
           else dimmed = true;
         }
         const el = renderCardEl(cardName, {
-          selected: isSel && !isHandPick && !isDefendMode,
+          selected: (isSel && !isHandPick && !isDefendMode) || (isDefendMode && defSel && defSel.src === 'hand' && defSel.card === cardName),
           freeCombo: !isHandPick && !isDefendMode && isFreeComboClient(cardName),
           pickable: canPickCard || canDefendWithCard,
           pickLabel,
@@ -1051,7 +1058,7 @@
         });
         el.onclick = () => {
           if (isDefendMode) {
-            if (canDefendWithCard) triggerDefendCard('hand', cardName);
+            if (canDefendWithCard) selectDefend('hand', cardName);
             return;
           }
           if (isHandPick) {
@@ -1081,7 +1088,7 @@
     if (state.pendingDefense) {
       const pd = state.pendingDefense;
       $('defendHeader').textContent = `⚔️ ${pd.actorName} ATTACKED YOU WITH ${pd.card.toUpperCase()}!`;
-      $('defendDesc').textContent = `Click a glowing green Counter card directly in your hand (or Trap on your shelf) to stop/redirect it, or take the hit.`;
+      $('defendDesc').textContent = `1. Click a glowing green counter in your hand (or a trap). 2. Press the Play button. Or take the hit.`;
       const thumb = $('defendAttackThumb');
       if (CARDS[pd.card]) {
         thumb.src = CardKit.art(pd.card, 'thumb').src;
@@ -1090,13 +1097,32 @@
       }
       const passRow = $('defendPassRow');
       passRow.innerHTML = '';
+      if (defSel && !pd.opts.some(o => o.src === defSel.src && o.card === defSel.card)) defSel = null;
+      const playBtn = document.createElement('button');
+      playBtn.className = 'btn btn-primary defend-play';
+      const selKind = defSel ? pd.opts.find(o => o.src === defSel.src && o.card === defSel.card).kind : null;
+      playBtn.disabled = !defSel;
+      playBtn.textContent = defSel ? `🛡 Play ${defSel.card} to ${selKind === 'cancel' ? 'cancel it' : 'redirect it'}` : '🛡 Pick a counter first';
+      playBtn.onclick = () => { if (defSel) { const d = defSel; defSel = null; triggerDefendCard(d.src, d.card); } };
+      passRow.appendChild(playBtn);
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-danger';
       passBtn.textContent = 'Take the Hit';
       passBtn.onclick = () => { clearPickMode(); api('/api/defend', { pass: true }); };
       passRow.appendChild(passBtn);
       $('defendBanner').classList.remove('hidden');
+      // The attacking card looms over the deck, big, so it is obvious what you are answering.
+      const loom = $('loomCard');
+      const key = `${pd.actorName}|${pd.card}`;
+      if (loom.dataset.key !== key) {
+        loom.dataset.key = key;
+        loom.innerHTML = `<div class="loom-from">⚔ ${pd.actorName}</div>`;
+        loom.appendChild(renderCardEl(pd.card, { slot: 'inspect' }));
+      }
+      loom.classList.remove('hidden');
     } else {
+      defSel = null;
+      $('loomCard').classList.add('hidden'); $('loomCard').dataset.key = '';
       $('defendBanner').classList.add('hidden');
     }
   }
