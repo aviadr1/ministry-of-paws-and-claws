@@ -10,6 +10,7 @@
 
   let state = null;
   let selectedIndices = []; // indices in my hand
+  let pickMode = null; // { type: 'rival'|'handCard', prompt, excludeIdx, filterFn, onPick }
   let lastDismissedEvent = null;
   let lastAnimSeq = null;
   let seenBuildId = null;
@@ -247,7 +248,18 @@
   }
 
   // ---- Cards are drawn by CardKit (rules + artwork + skin are separate layers; see cardkit/cardkit.js) ----
-  const renderCardEl = (cardName, opts) => CardKit.card(cardName, opts);
+  function renderCardEl(cardName, opts = {}) {
+    const el = CardKit.card(cardName, opts);
+    if (opts.pickable) {
+      el.classList.add('pick-card');
+      const wrap = el.querySelector('.card-art-wrap') || el;
+      const tag = document.createElement('div');
+      tag.className = 'card-pick-tag';
+      tag.textContent = opts.pickLabel || '✓ CLICK TO PICK';
+      wrap.appendChild(tag);
+    }
+    return el;
+  }
 
   function isMyTurn() {
     return state && state.phase === 'playing' && state.meIdx >= 0 && state.cur === state.meIdx && !state.pendingDefense && !state.waitingOnDefense;
@@ -304,13 +316,23 @@
     }
   }
 
+  function clearPickMode() {
+    pickMode = null;
+    $('pickBanner').classList.add('hidden');
+  }
+  $('cancelPickBtn').onclick = () => { clearPickMode(); render(); };
+
   function pickRival(title, desc, filterFn, onPick) {
     const rivals = state.players.filter(p => p.alive && p.idx !== state.meIdx && (!filterFn || filterFn(p)));
     if (!rivals.length) { $('actionError').textContent = 'No valid rival target.'; return; }
-    openModal(title, desc, rivals.map(r => ({
-      label: `${r.name} (${r.handCount} cards, ${r.biz.length} biz)`,
-      onClick: () => onPick(r.idx),
-    })));
+    if (rivals.length === 1) {
+      // Only 1 valid rival — no need to ask!
+      onPick(rivals[0].idx);
+      return;
+    }
+    pickMode = { type: 'rival', prompt: `🎯 ${title}: ${desc} (Click a glowing rival above)`, filterFn, onPick };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    render();
   }
 
   function pickOtherCard(title, desc, excludeIdx, filterFn, onPick) {
@@ -321,11 +343,9 @@
       if (filterFn && !filterFn(c)) return;
       opts.push({ c, idx });
     });
-    if (!opts.length) { $('actionError').textContent = 'No valid card to choose.'; return; }
-    openModal(title, desc, opts.map(o => ({
-      label: `${o.c} (${MINISTRIES[CARDS[o.c].ministry].short} / ${AFFILS[CARDS[o.c].affil].icon})`,
-      onClick: () => onPick(o.c),
-    })));
+    if (!opts.length) { $('actionError').textContent = 'No valid card in your hand.'; return; }
+    pickMode = { type: 'handCard', prompt: `🃏 ${title}: ${desc} (Click a glowing card in your hand below)`, excludeIdx, filterFn, onPick };
+    render();
   }
 
   // ---- Contextual Action Buttons ----
@@ -575,14 +595,36 @@
       return CardKit.html(name, 'tile', { struck, note: `${ownerLabel || ''}${struck ? ' (STRUCK — powers disabled)' : ''}` });
     }
 
+    // Direct-pick banner visibility
+    if (pickMode && (!isMyTurn() || state.phase !== 'playing')) clearPickMode();
+    if (pickMode) {
+      $('pickBannerText').textContent = pickMode.prompt;
+      $('pickBanner').classList.remove('hidden');
+    } else {
+      $('pickBanner').classList.add('hidden');
+    }
+
     // Opponents
     const oppRow = $('opponentsRow');
     oppRow.innerHTML = '';
     for (const p of state.players) {
       if (p.idx === state.meIdx) continue;
+      const isRivalPick = pickMode && pickMode.type === 'rival';
+      const canPickRival = isRivalPick && p.alive && (!pickMode.filterFn || pickMode.filterFn(p));
       const div = document.createElement('div');
       div.dataset.pidx = String(p.idx);
-      div.className = 'opp-card' + (p.idx === state.cur ? ' active-turn' : '') + (!p.alive ? ' dead' : '') + (p.alive && p.handCount === 1 ? ' crowned' : '');
+      div.className = 'opp-card'
+        + (p.idx === state.cur ? ' active-turn' : '')
+        + (!p.alive ? ' dead' : '')
+        + (p.alive && p.handCount === 1 ? ' crowned' : '')
+        + (canPickRival ? ' pickable' : (isRivalPick ? ' pick-dim' : ''));
+      if (canPickRival) {
+        div.onclick = () => {
+          const cb = pickMode.onPick;
+          clearPickMode();
+          cb(p.idx);
+        };
+      }
 
       const shownBacks = Math.min(p.handCount, 10);
       const handBacksHtml = Array(shownBacks).fill('<span class="card-back"></span>').join('');
@@ -602,6 +644,7 @@
         <div class="opp-head">
           <span>${p.isBot ? '🤖' : '🧑'} ${p.name}${p.alive && p.handCount === 1 ? ' 👑 CROWNED' : ''}${!p.alive ? ' 💀 ELIMINATED' : ''}</span>
           <div class="opp-badges">
+            ${canPickRival ? '<span class="target-pill">🎯 CLICK TO TARGET</span>' : ''}
             ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
             ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
           </div>
@@ -755,9 +798,13 @@
       handEl.innerHTML = '';
       hand.forEach((cardName, idx) => {
         const isSel = selectedIndices.includes(idx);
+        const isHandPick = pickMode && pickMode.type === 'handCard';
+        const canPickCard = isHandPick && idx !== pickMode.excludeIdx && (!pickMode.filterFn || pickMode.filterFn(cardName));
         let matchHint = null;
         let dimmed = false;
-        if (!isSel && selCards.length >= 1 && selCards.length < 4) {
+        if (isHandPick) {
+          dimmed = !canPickCard;
+        } else if (!isSel && selCards.length >= 1 && selCards.length < 4) {
           const c = CARDS[cardName];
           const mOk = reqMin && c.ministry === reqMin;
           const aOk = reqAff && c.affil === reqAff;
@@ -767,12 +814,21 @@
           else dimmed = true;
         }
         const el = renderCardEl(cardName, {
-          selected: isSel,
-          freeCombo: isFreeComboClient(cardName),
+          selected: isSel && !isHandPick,
+          freeCombo: !isHandPick && isFreeComboClient(cardName),
+          pickable: canPickCard,
+          pickLabel: '✓ CLICK TO PICK',
           matchHint,
           dimmed,
         });
         el.onclick = () => {
+          if (isHandPick) {
+            if (!canPickCard) return;
+            const cb = pickMode.onPick;
+            clearPickMode();
+            cb(cardName);
+            return;
+          }
           if (selectedIndices.includes(idx)) {
             selectedIndices = selectedIndices.filter(i => i !== idx);
           } else if (state.cfg.set_play) {
@@ -788,28 +844,44 @@
 
     renderActions();
 
-    // Pending Defense Modal
+    // Incoming Attack / Counter Stage (Exploding Kittens "NOPE!" visual style)
     if (state.pendingDefense) {
       const pd = state.pendingDefense;
-      $('defendDesc').textContent = `${pd.actorName} played ${pd.card} (${pd.eff}) targeting YOU! Spend a Counter or let it happen?`;
+      $('defendHeader').textContent = `⚔️ ${pd.actorName} ATTACKED YOU!`;
+      const atkSlot = $('defendAttackCard');
+      atkSlot.innerHTML = '';
+      if (CARDS[pd.card]) atkSlot.appendChild(renderCardEl(pd.card));
+      $('defendDesc').textContent = `${pd.actorName} played ${pd.card} targeting YOU! Play a matching Counter card to stop or redirect it.`;
+
       const box = $('defendOpts');
       box.innerHTML = '';
       for (const opt of pd.opts) {
-        const b = document.createElement('button');
-        b.className = 'btn btn-primary';
+        const wrap = document.createElement('div');
+        wrap.className = 'defend-choice-wrap';
+        const cardEl = renderCardEl(opt.card);
+        const cap = document.createElement('div');
+        cap.className = 'defend-choice-cap';
         if (opt.kind === 'cancel') {
-          b.textContent = `Cancel with ${opt.card}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
+          cap.textContent = `🛡 CANCEL${opt.src === 'trap' ? ' (FROM TRAP)' : ''}`;
         } else {
-          b.textContent = `Redirect to ${state.players[opt.newTarget].name} with ${opt.card}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
+          cap.textContent = `↩ REDIRECT → ${state.players[opt.newTarget].name}${opt.src === 'trap' ? ' (TRAP)' : ''}`;
         }
-        b.onclick = () => api('/api/defend', opt);
-        box.appendChild(b);
+        const fire = () => api('/api/defend', opt);
+        cardEl.onclick = fire;
+        cap.onclick = fire;
+        wrap.appendChild(cardEl);
+        wrap.appendChild(cap);
+        box.appendChild(wrap);
       }
+
+      const passRow = $('defendPassRow');
+      passRow.innerHTML = '';
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-danger';
-      passBtn.textContent = 'Let It Happen';
+      passBtn.textContent = 'Take the Hit (Do Not Counter)';
       passBtn.onclick = () => api('/api/defend', { pass: true });
-      box.appendChild(passBtn);
+      passRow.appendChild(passBtn);
+
       $('defendOverlay').classList.remove('hidden');
     } else {
       $('defendOverlay').classList.add('hidden');
