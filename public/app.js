@@ -18,7 +18,7 @@
   let seenBuildId = null;
   let sfxEnabled = localStorage.getItem('mopc_sfx') !== '0';
 
-  // ---- Synthesized Web Audio SFX (zero audio files needed) ----
+  // ---- Vintage Cinema, Propaganda, Jingle & Wilhelm Scream SFX Engine ----
   let audioCtx = null;
   function getAudio() {
     if (!sfxEnabled) return null;
@@ -29,39 +29,122 @@
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     return audioCtx;
   }
+
+  const SFX_FILES = {
+    wilhelm:    '/sfx/wilhelm.mp3',    // Genuine 1951 Hollywood Wilhelm Scream!
+    kaching:    '/sfx/kaching.mp3',    // Vintage cash register cha-ching (Oligarchs/Capitalism)
+    march:      '/sfx/march.mp3',      // 1984 Soviet Anthem brass (Communism/Propaganda)
+    fanfare:    '/sfx/fanfare.mp3',    // Authoritarian presidential brass fanfare (Start / Victory)
+    explosion:  '/sfx/explosion.mp3',  // Old-movie bomb explosion
+    siren:      '/sfx/siren.mp3',      // Cold-War civil defense air-raid siren
+    trombone:   '/sfx/trombone.mp3',   // Classic sad trombone (NOPE'd / Skipped)
+    horn:       '/sfx/horn.mp3',       // Old-timey klaxon honk (NOPE! interrupt)
+    typewriter: '/sfx/typewriter.mp3', // Bureaucratic Form 27B/6 typewriter
+    bell:       '/sfx/bell.mp3',       // Bureaucratic desk / carriage-return ding
+  };
+  const sfxPool = {};
+  Object.entries(SFX_FILES).forEach(([k, url]) => {
+    const a = new Audio(url);
+    a.preload = 'auto';
+    sfxPool[k] = a;
+  });
+
+  function playClip(name, { vol = 0.65, maxMs = 0, delay = 0 } = {}) {
+    if (!sfxEnabled || !SFX_FILES[name]) return;
+    const go = () => {
+      try {
+        const base = sfxPool[name];
+        const a = base ? base.cloneNode(true) : new Audio(SFX_FILES[name]);
+        a.volume = Math.max(0, Math.min(1, vol));
+        const p = a.play();
+        if (p && p.catch) p.catch(() => {});
+        if (maxMs > 0) {
+          setTimeout(() => {
+            try { a.pause(); } catch {}
+          }, maxMs);
+        }
+      } catch {}
+    };
+    if (delay > 0) setTimeout(go, delay);
+    else go();
+  }
+
+  const CAPITALIST_CARDS = new Set([
+    'Bribe', 'Buyout', 'Takeover', 'Bailout', 'Layoff', 'Bank', 'MediaCo', 'MegaCorp', 'Hedge', 'Offshore', 'Cartel', 'Lobby'
+  ]);
+  const COMMUNIST_CARDS = new Set([
+    'Nationalize', 'Redistribute', 'Gulag', 'Purge', 'Union', 'Censorship', 'Curfew', 'Antitrust', 'WealthTax', 'Seize', 'Jail'
+  ]);
+
   const sfx = {
     whoosh() {
       const ctx = getAudio(); if (!ctx) return;
+      // Crisp vintage paper-flick whoosh
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'triangle';
-      o.frequency.setValueAtTime(240, ctx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.11);
-      g.gain.setValueAtTime(0.08, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.13);
+      o.frequency.setValueAtTime(260, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(580, ctx.currentTime + 0.09);
+      g.gain.setValueAtTime(0.06, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
       o.connect(g).connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + 0.14);
+      o.start(); o.stop(ctx.currentTime + 0.12);
     },
     slap() {
+      // Heavy bureaucratic rubber-stamp thump
       const ctx = getAudio(); if (!ctx) return;
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sawtooth';
-      o.frequency.setValueAtTime(170, ctx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + 0.09);
+      o.frequency.setValueAtTime(150, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + 0.09);
       g.gain.setValueAtTime(0.14, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
       o.connect(g).connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + 0.11);
+      o.start(); o.stop(ctx.currentTime + 0.12);
     },
-    crisis() {
-      const ctx = getAudio(); if (!ctx) return;
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(320, ctx.currentTime);
-      o.frequency.exponentialRampToValueAtTime(60, ctx.currentTime + 0.32);
-      g.gain.setValueAtTime(0.15, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.34);
-      o.connect(g).connect(ctx.destination);
-      o.start(); o.stop(ctx.currentTime + 0.35);
+    wilhelm() { playClip('wilhelm', { vol: 0.78 }); },
+    explosion() { playClip('explosion', { vol: 0.75 }); },
+    fanfare() { playClip('fanfare', { vol: 0.55, maxMs: 2600 }); },
+    siren() { playClip('siren', { vol: 0.45, maxMs: 1800 }); },
+    trombone() { playClip('trombone', { vol: 0.65 }); },
+    nope() {
+      playClip('horn', { vol: 0.65, maxMs: 950 });
+      playClip('trombone', { vol: 0.5, delay: 260, maxMs: 2200 });
+    },
+    bell() { playClip('bell', { vol: 0.55 }); },
+    emote(id) {
+      if (id === 'cry') playClip('trombone', { vol: 0.55, maxMs: 1800 });
+      else if (id === 'cool') playClip('kaching', { vol: 0.55, maxMs: 1200 });
+      else if (id === 'sweat') playClip('siren', { vol: 0.38, maxMs: 1100 });
+      else playClip('bell', { vol: 0.55 });
+    },
+    cardPlay(cardName, kind) {
+      if (kind === 'counter') { this.nope(); return; }
+      if (cardName === 'Purge') {
+        playClip('march', { vol: 0.55, maxMs: 2200 });
+        playClip('wilhelm', { vol: 0.75, delay: 220 });
+        return;
+      }
+      if (CAPITALIST_CARDS.has(cardName)) {
+        playClip('kaching', { vol: 0.65, maxMs: 1600 });
+      } else if (COMMUNIST_CARDS.has(cardName) || kind === 'reg') {
+        playClip('march', { vol: 0.55, maxMs: 2200 });
+      } else {
+        playClip('typewriter', { vol: 0.55, maxMs: 750 });
+        playClip('bell', { vol: 0.45, delay: 260 });
+      }
+    },
+    crisis(reinsert) {
+      if (reinsert) {
+        playClip('siren', { vol: 0.48, maxMs: 1500 });
+        playClip('bell', { vol: 0.55, delay: 650 });
+      } else {
+        playClip('explosion', { vol: 0.78 });
+        playClip('wilhelm', { vol: 0.82, delay: 180 });
+      }
+    },
+    eliminated() {
+      playClip('explosion', { vol: 0.72 });
+      playClip('wilhelm', { vol: 0.85, delay: 120 });
     },
   };
 
@@ -571,7 +654,7 @@
         const pName = (state.players[ev.playerIdx] && state.players[ev.playerIdx].name) || '';
         if (ev.type === 'emote') {
           if (stage3d) stage3d.showEmote(ev.playerIdx, ev.emote);
-          sfx.whoosh();
+          sfx.emote(ev.emote);
         } else if (ev.type === 'draw') {
           let ownCard = null;
           if (ev.playerIdx === state.meIdx && prevHand) {
@@ -587,15 +670,17 @@
             onSlap: () => { shakeDeck(); if (seatEl) { seatEl.classList.remove('hand-pop'); void seatEl.offsetWidth; seatEl.classList.add('hand-pop'); } },
           });
         } else if (ev.type === 'skip') {
+          sfx.trombone();
           showSwoosh(`${pName} SKIPPED A TURN`);
         } else if (ev.type === 'start') {
+          sfx.fanfare();
           showIntro(pName, ev.playerIdx === state.meIdx);
         } else if (ev.type === 'out') {
-          sfx.crisis();
+          sfx.eliminated();
           showSlam('out', `${pName} IS OUT!!`, 'No cards left');
         } else if (ev.type === 'crisis') {
           shakeDeck();
-          sfx.crisis();
+          sfx.crisis(ev.reinsert);
           const cName = ev.cards && ev.cards[0];
           triggerExplodeSplash(pName, cName, ev.reinsert);
           const tableEl = $('tableCards');
@@ -625,7 +710,8 @@
           });
         } else if (ev.type === 'play') {
           const cards = ev.cards || [];
-          if (ev.kind === 'counter') { sfx.crisis(); showSlam('nope', 'NOPE!', `${pName} countered with ${cards[0]}`); } else showPlayRibbon(pName, cards[0]);
+          sfx.cardPlay(cards[0], ev.kind);
+          if (ev.kind === 'counter') { showSlam('nope', 'NOPE!', `${pName} countered with ${cards[0]}`); } else showPlayRibbon(pName, cards[0]);
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
           if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
             const targetEl = playerSeatEl(ev.targetIdx);

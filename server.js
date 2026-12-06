@@ -58,6 +58,9 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
 };
 
 function readBody(req) {
@@ -94,7 +97,7 @@ function serveFile(res, filePath) {
   const ext = path.extname(target).toLowerCase();
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.jpg' || ext === '.png' ? 'public, max-age=3600' : 'no-store',
+    'Cache-Control': (ext === '.jpg' || ext === '.png' || ext === '.mp3') ? 'public, max-age=3600' : 'no-store',
   });
   fs.createReadStream(target).pipe(res);
 }
