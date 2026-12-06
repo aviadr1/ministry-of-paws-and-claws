@@ -349,6 +349,28 @@
   }
 
   // ---- Contextual Action Buttons ----
+  // ---- Coach: always says what the goal is, what is happening and what you can do ----
+  function renderCoach() {
+    const el = $('coach');
+    if (!state || state.meIdx < 0 || state.phase === 'lobby') { el.classList.add('hidden'); return; }
+    const me = state.players[state.meIdx];
+    const rivals = state.players.filter(p => p.alive && p.idx !== state.meIdx);
+    const c = state.cfg;
+    const goal = c.two_stage ? 'Shed cards down to exactly 1 (Stage 2) while you build your engine.' : 'Get down to exactly <b>1 card</b>. Have 1 card on your turn (or start your turn with 1) and you win.';
+    const counts = rivals.length ? ` Rivals: ${rivals.map(r => `<b>${r.name}</b> ${r.handCount}`).join(', ')}.` : '';
+    let now;
+    if (state.phase === 'ended') now = 'Game over. A new game starts by itself in a few seconds.';
+    else if (!me.alive) now = 'You are out. You can rejoin with 5 fresh cards.';
+    else if (state.pendingDefense) now = `<b>${state.pendingDefense.actorName}</b> played <b>${state.pendingDefense.card}</b> on you. Answer it with a counter card (you lose that card, which also helps you shed) or let it happen.`;
+    else if (state.waitingOnDefense) now = `Waiting for <b>${state.waitingOnDefense}</b> to answer a card.`;
+    else if (isMyTurn()) now = `<b>Your turn.</b> You drew ${c.draw_n} card${c.draw_n > 1 ? 's' : ''}. Click a card to play it, or press End Turn. Playing a card removes it from your hand, so a plain play just cancels out the card you drew; Gift and Layoff get rid of one more.`;
+    else { const cp = state.players[state.cur]; now = `Waiting for <b>${cp ? cp.name : 'the next player'}</b> to play. Watch the log and the cards on the table.`; }
+    const danger = state.phase === 'playing' && me.alive ? rivals.filter(r => r.handCount === 2) : [];
+    const warn = danger.length ? `<div class="coach-warn">⚠ <b>${danger.map(r => r.name).join(' and ')}</b> ${danger.length > 1 ? 'have' : 'has'} 2 cards. Taking a card from them (Jail, Seize) leaves them on 1, and a player who starts their turn on 1 card wins.</div>` : '';
+    el.innerHTML = `<div>🎯 ${goal} You have <b>${me.handCount}</b>.${counts}</div><div class="coach-now">${now}</div>${warn}`;
+    el.classList.remove('hidden');
+  }
+
   function renderActions() {
     const info = $('selectionInfo');
     const btns = $('actionButtons');
@@ -776,7 +798,7 @@
         ...(me.traps || []).map(t => {
           const tOpts = trapDefendOpts.filter(o => o.card === t);
           if (tOpts.length > 0) {
-            return `<div class="mini-biz trap-defend" data-trap-defend="${t}" title="Click to fire this Trap as a Counter!"><img class="mini-biz-thumb" src="${CARDS[t].art}" alt="${t}" /><div class="mini-biz-info"><span class="mini-biz-name">🛡 FIRE TRAP: ${t}</span><span class="mini-biz-sub">${tOpts[0].kind === 'cancel' ? 'Click to CANCEL attack' : 'Click to REDIRECT attack'}</span></div></div>`;
+            return `<div class="mini-biz trap-defend" data-trap-defend="${t}" title="Click to fire this Trap as a Counter!">${CardKit.html(t, 'thumb', { cls: 'mini-biz-thumb', plain: true })}<div class="mini-biz-info"><span class="mini-biz-name">🛡 FIRE TRAP: ${t}</span><span class="mini-biz-sub">${tOpts[0].kind === 'cancel' ? 'Click to CANCEL attack' : 'Click to REDIRECT attack'}</span></div></div>`;
           }
           return CardKit.html(t, 'tile', { variant: 'trap', note: `Your Face-Down Trap (Counter: ${CTR_DESC[CARDS[t].ctr]})` });
         }),
@@ -919,6 +941,7 @@
     }
 
     renderActions();
+    renderCoach();
 
     // Inline Incoming Attack Banner (select Counter directly from your hand or traps — no modal!)
     if (state.pendingDefense) {
@@ -927,7 +950,7 @@
       $('defendDesc').textContent = `Click a glowing green Counter card directly in your hand (or Trap on your shelf) to stop/redirect it, or take the hit.`;
       const thumb = $('defendAttackThumb');
       if (CARDS[pd.card]) {
-        thumb.src = CARDS[pd.card].art;
+        thumb.src = CardKit.art(pd.card, 'thumb').src;
         thumb.alt = pd.card;
         thumb.onclick = () => openInspect(pd.card, `${pd.actorName} attacked you with ${pd.card}`);
       }
@@ -1027,6 +1050,10 @@
     L.push(c.austerity_n ? `<b>Austerity Bombs (${c.austerity_n} in the deck):</b> drawing one eliminates you unless you defuse it with a Hedge, a face-down Trap or a Take-counter. A defused bomb goes back into the deck.` : `<b>No bombs:</b> nobody is eliminated by drawing a card.`);
     if (c.other_crises) L.push(`<b>Crises</b> also reshuffle cards: Revolution, Leveling, Bubble and Boom.`);
     L.push(`<b>If the deck runs out,</b> whoever holds the fewest cards wins.`);
+    // Plain-language strategy, derived from the active rules so it never lies about the mode.
+    const net = c.draw_n - 1;
+    L.push(`<b>The maths:</b> each turn you draw ${c.draw_n} and a normal play costs 1 card, so a plain play changes your hand by ${net > 0 ? '+' : ''}${net}${net === 0 ? ' (nothing)' : ''}. To really shrink you need cards that remove a second card: <b>Gift</b> (give one to a rival) and <b>Layoff</b> (discard one). Playing a <b>counter</b> from your hand also removes a card.`);
+    L.push(`<b>Strategy:</b> make rivals' hands <i>bigger</i> and yours smaller. Gift cards to whoever is closest to 1. Taking cards from a rival (<b>Jail</b>, <b>Seize</b>) shrinks <i>them</i>, so never cut a rival down to 1 unless you can finish them: a player who starts their turn on 1 card wins. <b>Purge</b> is the only answer to a rival sitting on exactly 1.`);
     return L.map(x => `<li>${x}</li>`).join('');
   }
   const openRules = () => {

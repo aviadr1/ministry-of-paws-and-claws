@@ -498,3 +498,8 @@ body {
 .set-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px dashed rgba(0,0,0,.15); }
 .set-row .set-text small { display:block; opacity:.7; line-height:1.25; }
 .set-row input[type=number] { width:56px; }
+
+/* ---- Coach line above my hand ---- */
+.coach { background: #fff7d6; color: #1a1a1a; border: 3px solid #000; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 0.9rem; line-height: 1.35; font-weight: 700; box-shadow: 3px 3px 0 #000; }
+.coach-now { margin-top: 3px; font-weight: 800; }
+.coach-warn { margin-top: 5px; background: #ffe0dc; border: 2px solid #b82442; border-radius: 6px; padding: 3px 8px; font-size: 0.84rem; }
