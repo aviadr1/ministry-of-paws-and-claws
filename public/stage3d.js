@@ -306,31 +306,15 @@ class Stage3D {
 
   buildAvatarStandee(player, pos) {
     const h = hashStr(player.name, player.idx);
-    const isCat = h % 2 === 0;
-    const costume = COSTUMES_3D[h % COSTUMES_3D.length];
-    const furMat = new THREE.MeshToonMaterial({ color: FUR_3D[h % FUR_3D.length] });
-    const suitMat = new THREE.MeshToonMaterial({ color: SUIT_3D[(h >> 2) % SUIT_3D.length] });
-    const darkMat = new THREE.MeshToonMaterial({ color: 0x181718 });
-    const whiteMat = new THREE.MeshToonMaterial({ color: 0xffffff });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd15c, roughness: 0.25, metalness: 0.72 });
-    const pinkMat = new THREE.MeshToonMaterial({ color: 0xff9eb5 });
+    const avUrl = AVATAR_URLS[h % AVATAR_URLS.length];
+    const tex = makeCutoutTexture(avUrl);
 
     const group = new THREE.Group();
     group.position.copy(pos);
 
-    // Subtle soft shadow under character
-    const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(1.1, 24),
-      new THREE.MeshBasicMaterial({ color: 0x241005, transparent: true, opacity: 0.34, depthWrite: false })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.scale.set(1.1, 0.7, 1);
-    shadow.position.y = 0.02;
-    group.add(shadow);
-
-    // Glowing active / target ring on the wood table
+    // Glowing active / target ring on the wood table (only visible on active turn or target pick!)
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.08, 1.34, 36),
+      new THREE.RingGeometry(1.15, 1.42, 36),
       new THREE.MeshBasicMaterial({ color: 0xffd15c, transparent: true, opacity: 0, side: THREE.DoubleSide })
     );
     ring.rotation.x = -Math.PI / 2;
@@ -343,150 +327,35 @@ class Stage3D {
       new THREE.MeshStandardMaterial({ color: 0xff5733, emissive: 0xaa2200, roughness: 0.3 })
     );
     pointer.rotation.x = Math.PI;
-    pointer.position.set(0, 3.3, 0);
+    pointer.position.set(0, 3.35, 0);
     pointer.visible = false;
     group.add(pointer);
 
-    // Golden vertical spotlight column behind the character on active turn
+    // Golden vertical spotlight column behind the character on active turn (like DOOLEYNOTED!)
     const aura = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.25, 1.45, 3.1, 24, 1, true),
+      new THREE.CylinderGeometry(1.3, 1.48, 3.2, 24, 1, true),
       new THREE.MeshBasicMaterial({ color: 0xffe484, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })
     );
-    aura.position.y = 1.55;
+    aura.position.y = 1.6;
     group.add(aura);
 
-    // ---- FULLY 3D SCULPTED CEL-SHADED VINYL-TOY CHARACTER ----
-    const charGroup = new THREE.Group();
-    group.add(charGroup);
+    // Hand-drawn Oatmeal/Exploding Kittens 2.5D Comic Character (100% matching card art style, NO pothole shadow!)
+    const standeeSize = 3.05;
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide });
+    const standee = new THREE.Mesh(new THREE.PlaneGeometry(standeeSize, standeeSize), faceMat);
+    standee.position.set(0, standeeSize * 0.48, 0);
+    // Angle to face the camera cleanly without foreshortening distortion
+    standee.rotation.x = -0.58;
+    group.add(standee);
 
-    // Chunky 3D Body in suit/costume
-    const body = addOutlined(charGroup, new THREE.CapsuleGeometry(0.68, 0.72, 10, 18), suitMat, 1.07);
-    body.position.set(0, 0.72, 0);
-
-    // Cute 3D Collar / Bowtie
-    const tie = addOutlined(charGroup, new THREE.ConeGeometry(0.18, 0.45, 6), new THREE.MeshToonMaterial({ color: 0xd93829 }), 1.12);
-    tie.rotation.x = Math.PI;
-    tie.position.set(0, 0.94, 0.68);
-
-    // Expressive 3D Head Group
-    const head = new THREE.Group();
-    head.position.set(0, 1.72, 0.06);
-    charGroup.add(head);
-
-    const skull = addOutlined(head, new THREE.SphereGeometry(0.72, 22, 20), furMat, 1.06);
-    skull.scale.set(1.12, 0.96, 0.98);
-
-    // Cute 3D Muzzle / Snout + Nose + Grin
-    const muzzle = addOutlined(head, new THREE.SphereGeometry(0.28, 14, 12), new THREE.MeshToonMaterial({ color: 0xfdf2e0 }), 1.08);
-    muzzle.scale.set(1.25, 0.82, 0.95);
-    muzzle.position.set(0, -0.14, 0.6);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), isCat ? pinkMat : darkMat);
-    nose.position.set(0, -0.04, 0.83);
-    head.add(nose);
-
-    // Big Googly Oatmeal 3D Eyes (independently sized slightly for comic charm!)
-    const eyes = [];
-    for (const [sx, sc] of [[-0.27, 1.08], [0.27, 0.95]]) {
-      const eyeW = addOutlined(head, new THREE.SphereGeometry(0.22 * sc, 14, 14), whiteMat, 1.1);
-      eyeW.position.set(sx, 0.14, 0.56);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), darkMat);
-      pupil.position.set(sx * 0.94, 0.14, 0.76);
-      head.add(pupil);
-      eyes.push({ eyeW, pupil });
-    }
-
-    // 3D Ears (pointy cat ears with pink inner OR big floppy dog ears)
-    if (isCat) {
-      for (const sx of [-0.46, 0.46]) {
-        const ear = addOutlined(head, new THREE.ConeGeometry(0.24, 0.56, 5), furMat, 1.1);
-        ear.position.set(sx, 0.62, 0);
-        ear.rotation.z = -sx * 0.55;
-      }
-    } else {
-      for (const sx of [-0.7, 0.7]) {
-        const ear = addOutlined(head, new THREE.CapsuleGeometry(0.19, 0.5, 6, 12), furMat, 1.1);
-        ear.position.set(sx, 0.04, -0.02);
-        ear.rotation.z = sx * 0.32;
-      }
-    }
-
-    // Wacky 3D Costume Hats!
-    let hatProp = null;
-    if (costume === 'tinfoil') {
-      const foil = addOutlined(head, new THREE.ConeGeometry(0.56, 1.0, 7), new THREE.MeshStandardMaterial({ color: 0xd8e2ec, metalness: 0.88, roughness: 0.22 }), 1.06);
-      foil.position.set(0, 0.92, 0);
-      for (const sx of [-0.27, 0.27]) {
-        const lens = addOutlined(head, new THREE.CylinderGeometry(0.23, 0.23, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x1a1d24, metalness: 0.6, roughness: 0.15 }), 1.08);
-        lens.rotation.x = Math.PI / 2; lens.position.set(sx, 0.14, 0.74);
-      }
-    } else if (costume === 'wizard') {
-      const wizMat = new THREE.MeshToonMaterial({ color: 0x6b21a8 });
-      const brim = addOutlined(head, new THREE.CylinderGeometry(0.84, 0.88, 0.09, 20), wizMat, 1.06);
-      brim.position.set(0, 0.58, 0);
-      const cone = addOutlined(head, new THREE.ConeGeometry(0.5, 1.15, 14), wizMat, 1.06);
-      cone.position.set(0.08, 1.12, 0); cone.rotation.z = -0.18;
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), goldMat);
-      star.position.set(0.2, 1.68, 0); head.add(star);
-      hatProp = star;
-    } else if (costume === 'chef') {
-      const band = addOutlined(head, new THREE.CylinderGeometry(0.52, 0.54, 0.34, 16), whiteMat, 1.06);
-      band.position.set(0, 0.64, 0);
-      const puff = addOutlined(head, new THREE.SphereGeometry(0.58, 16, 14), whiteMat, 1.06);
-      puff.position.set(0, 1.02, 0); puff.scale.set(1.16, 0.85, 1.1);
-    } else if (costume === 'propeller') {
-      const cap = addOutlined(head, new THREE.SphereGeometry(0.56, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xe63946 }), 1.06);
-      cap.position.set(0, 0.46, 0);
-      const blades = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.16), goldMat);
-      blades.position.set(0, 1.1, 0);
-      head.add(blades);
-      hatProp = blades;
-    } else if (costume === 'viking') {
-      const helm = addOutlined(head, new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x808a96, metalness: 0.72, roughness: 0.28 }), 1.06);
-      helm.position.set(0, 0.46, 0);
-      for (const sx of [-0.58, 0.58]) {
-        const horn = addOutlined(head, new THREE.ConeGeometry(0.16, 0.74, 10), new THREE.MeshToonMaterial({ color: 0xf7eed4 }), 1.1);
-        horn.position.set(sx, 0.84, 0);
-        horn.rotation.z = -sx * 1.05;
-      }
-      const chain = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.07, 8, 20), goldMat);
-      chain.rotation.x = Math.PI / 2.4; chain.position.set(0, 1.12, 0.36);
-      charGroup.add(chain);
-    } else if (costume === 'robot') {
-      const box = addOutlined(head, new THREE.BoxGeometry(1.22, 0.62, 1.15), new THREE.MeshToonMaterial({ color: 0xc9a06c }), 1.06);
-      box.position.set(0, 0.76, 0);
-      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), darkMat);
-      ant.position.set(0, 1.24, 0); head.add(ant);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2200 }));
-      bulb.position.set(0, 1.54, 0); head.add(bulb);
-    } else if (costume === 'diver') {
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.86, 18, 16), new THREE.MeshStandardMaterial({ color: 0xc49524, metalness: 0.78, roughness: 0.28, transparent: true, opacity: 0.42 }));
-      dome.position.set(0, 0.06, 0); head.add(dome);
-      const collar = addOutlined(head, new THREE.TorusGeometry(0.65, 0.12, 10, 20), goldMat, 1.08);
-      collar.rotation.x = Math.PI / 2; collar.position.set(0, -0.52, 0);
-    } else {
-      // Judge wig
-      for (const [x, y, z] of [[-0.6, 0.28, 0], [0.6, 0.28, 0], [-0.45, 0.62, 0], [0.45, 0.62, 0], [0, 0.74, 0]]) {
-        const curl = addOutlined(head, new THREE.SphereGeometry(0.32, 12, 12), whiteMat, 1.08);
-        curl.position.set(x, y, z);
-      }
-      const mono = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 16), goldMat);
-      mono.position.set(0.27, 0.14, 0.76); head.add(mono);
-    }
-
-    // Two 3D Paws reaching forward to hold the red card fan (right paw lunges to point on attack!)
-    const leftPaw = addOutlined(charGroup, new THREE.SphereGeometry(0.22, 12, 12), furMat, 1.1);
-    leftPaw.position.set(-0.62, 0.72, 0.88);
-    const rightPaw = addOutlined(charGroup, new THREE.SphereGeometry(0.22, 12, 12), furMat, 1.1);
-    rightPaw.position.set(0.62, 0.72, 0.88);
-
-    // 3D Fanned Hand of Red Cards held in front of character
+    // 3D Fanned Hand of Red Cards held right in front of the character (just like Exploding Kittens 2!)
     const fanGroup = new THREE.Group();
-    fanGroup.position.set(0, 0.42, 1.2);
+    fanGroup.position.set(0, 0.38, 1.05);
     group.add(fanGroup);
 
     // Invisible click hitbox for direct 3D targeting
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.0, 12), new THREE.MeshBasicMaterial({ visible: false }));
-    hit.position.y = 1.5;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.9, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.4;
     hit.userData.playerIdx = player.idx;
     group.add(hit);
 
@@ -507,7 +376,7 @@ class Stage3D {
     return {
       idx: player.idx,
       isMe: false,
-      group, standee: charGroup, head, eyes, hatProp, rightPaw, faceMat: furMat, aura, fanGroup, ring, pointer, hit, labelEl,
+      group, standee, faceMat, aura, fanGroup, ring, pointer, hit, labelEl,
       basePos: pos.clone(),
       recoil: 0,
       lunge: 0,
@@ -573,8 +442,7 @@ class Stage3D {
       if (!av) continue;
       av.group.scale.setScalar(p.alive ? 1 : 0.72);
       if (av.faceMat && av.faceMat.color) {
-        const h = hashStr(p.name, p.idx);
-        av.faceMat.color.setHex(p.alive ? FUR_3D[h % FUR_3D.length] : 0x262222);
+        av.faceMat.color.setHex(p.alive ? 0xffffff : 0x262222);
       }
       this.updateFan(av, p.alive ? p.handCount : 0);
 
@@ -751,16 +619,12 @@ class Stage3D {
 
     for (const av of this.avatars.values()) {
       const isCur = this.lastState && this.lastState.cur === av.idx;
-      const bob = Math.sin(t * (isCur ? 5.5 : 2.2) + av.idx * 1.7) * (isCur ? 0.16 : 0.05);
+      const bob = Math.sin(t * (isCur ? 5.5 : 2.2) + av.idx * 1.7) * (isCur ? 0.14 : 0.04);
       av.group.position.y = Math.max(0, bob);
-      if (av.head) {
-        av.head.rotation.y = Math.sin(t * 1.3 + av.idx) * 0.24;
-        av.head.rotation.z = Math.sin(t * 1.9 + av.idx) * 0.07;
-      }
-      if (av.hatProp) av.hatProp.rotation.y += dt * 8.5;
-      if (av.rightPaw) {
-        av.rightPaw.position.z = av.lunge > 0 ? 0.88 + Math.sin(av.lunge * Math.PI / 0.65) * 0.95 : 0.88;
-      }
+      // Lively Exploding Kittens 2 squash-and-stretch comic wobble
+      const squash = 1 + Math.sin(t * (isCur ? 5.5 : 2.2) + av.idx * 1.7) * (isCur ? 0.045 : 0.015);
+      av.standee.scale.set(2 - squash, squash, 1);
+      av.standee.rotation.z = Math.sin(t * (isCur ? 3.8 : 1.4) + av.idx) * (isCur ? 0.06 : 0.02);
 
       if (av.lunge > 0) {
         av.lunge = Math.max(0, av.lunge - dt);
