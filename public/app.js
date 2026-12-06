@@ -63,6 +63,73 @@
     },
   };
 
+  const AVATARS = [
+    '/art/Gift.jpg',       // grinning cat
+    '/art/ShieldCo.jpg',   // bulldog CEO
+    '/art/MediaCo.jpg',    // poodle anchor
+    '/art/Dragnet.jpg',    // cat inspector
+    '/art/Hedge.jpg',      // nervous dog banker
+    '/art/Propaganda.jpg', // megaphone cat
+    '/art/Bribe.jpg',      // shifty dog
+    '/art/Curfew.jpg',     // cat warden
+  ];
+  function avatarFor(name, idx) {
+    let h = idx || 0;
+    for (const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return AVATARS[h % AVATARS.length];
+  }
+
+  // ---- Curved Targeting Arrow & Animated Pointing Hand ----
+  function drawTargetArrow(fromEl, toEl, persist = false) {
+    const svg = $('arrowLayer'); if (!svg) return;
+    svg.innerHTML = '';
+    if (!fromEl || !toEl) return;
+    const a = centerOf(fromEl), b = centerOf(toEl);
+    const mx = (a.x + b.x) / 2;
+    const my = Math.min(a.y, b.y) - 70;
+    const ns = 'http://www.w3.org/2000/svg';
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`);
+    path.setAttribute('class', 'attack-arc');
+    svg.appendChild(path);
+
+    const tip = document.createElementNS(ns, 'circle');
+    tip.setAttribute('cx', b.x);
+    tip.setAttribute('cy', b.y);
+    tip.setAttribute('r', '10');
+    tip.setAttribute('fill', '#ffd15c');
+    tip.setAttribute('stroke', '#000');
+    tip.setAttribute('stroke-width', '3');
+    svg.appendChild(tip);
+
+    if (!persist) {
+      setTimeout(() => { if (svg.contains(path)) svg.innerHTML = ''; }, 820);
+    }
+  }
+  function clearTargetArrow() {
+    const svg = $('arrowLayer'); if (svg) svg.innerHTML = '';
+  }
+
+  function animateAttackHand(fromEl, toEl) {
+    const layer = $('animLayer'); if (!layer || !fromEl || !toEl) return;
+    drawTargetArrow(fromEl, toEl, false);
+    const a = centerOf(fromEl), b = centerOf(toEl);
+    const hand = document.createElement('div');
+    hand.className = 'attack-pointer';
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI);
+    hand.textContent = '👉';
+    hand.style.left = (a.x - 20) + 'px';
+    hand.style.top = (a.y - 20) + 'px';
+    layer.appendChild(hand);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const anim = hand.animate([
+      { transform: `translate(0px, 0px) rotate(${angle}deg) scale(0.9)`, opacity: 1 },
+      { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) rotate(${angle}deg) scale(1.35)`, opacity: 1, offset: 0.72 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${angle}deg) scale(1.1)`, opacity: 0 },
+    ], { duration: 760, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+    anim.onfinish = () => hand.remove();
+  }
+
   // ---- Exploding-Kittens-style Flying Card Animations ----
   function centerOf(el) {
     const padX = 85, padY = 95;
@@ -211,6 +278,10 @@
         } else if (ev.type === 'play') {
           const cards = ev.cards || [];
           const destEl = ev.kind === 'reg' ? $('regsRow') : $('tableCards');
+          if (ev.targetIdx !== null && ev.targetIdx !== undefined) {
+            const targetEl = playerSeatEl(ev.targetIdx);
+            animateAttackHand(seatEl, targetEl);
+          }
           cards.slice(0, 4).forEach((cn, ci) => {
             setTimeout(() => {
               sfx.whoosh();
@@ -318,6 +389,7 @@
 
   function clearPickMode() {
     pickMode = null;
+    clearTargetArrow();
     $('pickBanner').classList.add('hidden');
   }
   $('cancelPickBtn').onclick = () => { clearPickMode(); render(); };
@@ -688,6 +760,11 @@
         + (p.alive && p.handCount === 1 ? ' crowned' : '')
         + (canPickRival ? ' pickable' : (isRivalPick ? ' pick-dim' : ''));
       if (canPickRival) {
+        div.onmouseenter = () => {
+          const fromCard = selectedIndices.length ? $('myHand').children[selectedIndices[0]] : $('myHand');
+          drawTargetArrow(fromCard || $('myHand'), div, true);
+        };
+        div.onmouseleave = () => clearTargetArrow();
         div.onclick = () => {
           const cb = pickMode.onPick;
           clearPickMode();
@@ -711,9 +788,12 @@
 
       div.innerHTML = `
         <div class="opp-head">
-          <span>${p.isBot ? '🤖' : '🧑'} ${p.name}${p.alive && p.handCount === 1 ? ' 👑 CROWNED' : ''}${!p.alive ? ' 💀 ELIMINATED' : ''}</span>
+          <div class="opp-who">
+            <img class="player-avatar" src="${avatarFor(p.name, p.idx)}" alt="${p.name}" />
+            <span>${p.name}${p.isBot ? ' 🤖' : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${!p.alive ? ' 💀' : ''}</span>
+          </div>
           <div class="opp-badges">
-            ${canPickRival ? '<span class="target-pill">🎯 CLICK TO TARGET</span>' : ''}
+            ${canPickRival ? '<span class="point-hand">👇</span><span class="target-pill">🎯 CLICK TO ATTACK</span>' : ''}
             ${p.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}
             ${p.gulagCount > 0 ? `<span class="stat-chip">⛓ Gulag: ${p.gulagCount}</span>` : ''}
           </div>
@@ -802,6 +882,7 @@
         : '<span class="pip"></span>';
 
       $('myStatus').innerHTML = `
+        <img class="player-avatar me-avatar" src="${avatarFor(me.name, me.idx)}" alt="${me.name}" />
         <span style="font-size:1.1rem">${me.name}${me.handCount === 1 && me.alive ? ' 👑 CROWNED' : ''}${!me.alive ? ' 💀' : ''}</span>
         <span class="hud-meter" title="Plays remaining this turn">▶ ${playPips}</span>
         ${me.hasSetHold ? '<span class="stat-chip" style="background:#d5f2e1">🛡 3-Set Shield</span>' : ''}

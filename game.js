@@ -180,7 +180,7 @@ class CardGame {
     if (this.animEvents.length > 20) this.animEvents.shift();
   }
 
-  recordPlay(player, cards, label, kind = 'play') {
+  recordPlay(player, cards, label, kind = 'play', targetIdx = null) {
     const cleanCards = (cards || []).filter(Boolean);
     this.tablePlays.unshift({
       playerName: player ? player.name : 'DECK',
@@ -193,7 +193,7 @@ class CardGame {
     if (this.tablePlays.length > 2) this.tablePlays.length = 2;
     if (kind !== 'crisis') {
       const pIdx = player ? this.pl.findIndex(q => q.id === player.id) : -1;
-      this.pushAnim('play', pIdx, cleanCards, { label, kind });
+      this.pushAnim('play', pIdx, cleanCards, { label, kind, targetIdx });
     }
   }
 
@@ -959,8 +959,9 @@ class CardGame {
 
     if (free) this.freeUsed += 1; else this.playsLeft -= 1;
     this.lastCard = card; this.lastTag = spec.tag;
-    const tName = par.target !== undefined && this.pl[par.target] ? ` → ${this.pl[par.target].name}` : '';
-    this.recordPlay(p, [card], `${eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play');
+    const tIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : null);
+    const tName = tIdx !== null && this.pl[tIdx] ? ` → ${this.pl[tIdx].name}` : '';
+    this.recordPlay(p, [card], `${eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play', tIdx);
     this.addLog(`${p.name} played ${card}${free ? ' (FREE COMBO!)' : ''}!`, 'info');
 
     const vq = this.victims(eff, par);
