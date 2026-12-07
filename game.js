@@ -1499,6 +1499,7 @@ class CardGame {
       this.addLog(`${pv.name} COUNTERED with ${choice.card}${choice.src === 'trap' ? ' (TRAP!)' : ''}!`, 'good');
     } else if (choice.kind === 'redir') {
       this.pending.par.target = choice.newTarget;
+      this.pending.vq.unshift([choice.newTarget, cat]);   // the new victim gets their own shield check and defence window
       this.recordPlay(pv, [choice.card], `REDIRECTED → ${this.pl[choice.newTarget].name}`, 'counter');
       this.addLog(`${pv.name} REDIRECTED ${this.pending.card} to ${this.pl[choice.newTarget].name} using ${choice.card}!`, 'good');
     }
