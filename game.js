@@ -699,7 +699,6 @@ class CardGame {
       if (v === i) delete this.struck[k];
     }
     p.sh_take = false; p.sh_gift = false; p.sh_biz = false; p.sh_swap = false;
-    for (const q of this.pl) if (q.embargoBy === i) q.embargoBy = null;
     this.freeUsed = 0;
     this.trapUsedThisTurn = false;
     this.foundedThisTurn = false; this.turnAct = false; this.turnInd = false; this.turnSet = false; this.turnColor = null;
@@ -780,7 +779,6 @@ class CardGame {
 
   checkWinCondition(p) {
     if (!p || !p.alive) return null;
-    if (p.embargoBy !== undefined && p.embargoBy !== null) return null;   // Censorship: Industries do not count
     if (this.cfg.ministry_win) {
       const mins = this.ownedMinistries(p);
       if (mins.size >= 4) return 'monopoly4';
@@ -843,7 +841,7 @@ class CardGame {
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
     if (eff === 'redis_biz' && par.from !== undefined && par.from !== null) return [[par.from, 'biz']];
     if (['seize', 'hoard', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
-    if (['nation', 'strike', 'buyout', 'dragnet', 'embargo'].includes(eff)) return [[par.target, 'biz']];
+    if (['nation', 'strike', 'buyout', 'dragnet', 'expose'].includes(eff)) return [[par.target, 'biz']];
     if (eff === 'meld') return []; // Sets resolve cleanly without misleading single-target cancel prompts!
     return [];
   }
@@ -1268,13 +1266,16 @@ class CardGame {
     let extraSpend = 0;
     if (eff === 'found' && this.cfg.found_cost > 0) extraSpend = 1;
     if (eff === 'buyout' || eff === 'gift') extraSpend = 1;
-    if (eff === 'layoff') {
-      const drops = par.dropCards || (par.dropCard ? [par.dropCard] : []);
-      if (!drops.length || drops.length > 2) return { ok: false, error: 'Liquidation: choose 1 or 2 cards to discard' };
-      const tmp = [...p.hand]; removeOne(tmp, card);
-      for (const x of drops) if (!removeOne(tmp, x)) return { ok: false, error: 'You do not hold that card' };
-      if (tmp.length < 1) return { ok: false, error: 'You must keep at least 1 card' };
-      extraSpend = drops.length;
+    if (eff === 'salvage') {
+      this.flushSets();
+      const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
+      if (!pool.length) return { ok: false, error: 'Nothing in the discard pile to take' };
+      if (par.pick && !pool.includes(par.pick)) return { ok: false, error: 'That card is not in the discard pile' };
+    }
+    if (eff === 'expose') {
+      const rvs = this.rivals(i), most = Math.max(...rvs.map(r => this.pl[r].biz.length));
+      if (most < 1) return { ok: false, error: 'No rival has an Industry to expose' };
+      if (!rvs.includes(par.target) || this.pl[par.target].biz.length < most) return { ok: false, error: 'Exposé must target the rival with the most Industries' };
     }
     if (eff === 'hoard') {
       const rvs = this.rivals(i), most = Math.max(...rvs.map(r => this.pl[r].hand.length));
@@ -1641,15 +1642,21 @@ class CardGame {
         me.biz.push(b);
         this.addLog(`${me.name} bought out ${t.name}'s ${b} (${CARDS[b]?.ministry || ''})!`, 'good');
       }
-    } else if (eff === 'layoff') {
-      let n = 0;
-      for (const x of (par.dropCards || (par.dropCard ? [par.dropCard] : []))) {
-        if (me.hand.length > 1 && removeOne(me.hand, x)) { this.discard.push(x); n++; }
+    } else if (eff === 'salvage') {
+      this.flushSets();
+      const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
+      const pick = par.pick && pool.includes(par.pick) ? par.pick : (pool.length ? pool[pool.length - 1] : null);
+      if (pick && removeOne(this.discard, pick)) {
+        me.hand.push(pick);
+        this.addLog(`${me.name} held a FIRE SALE and took ${pick} from the discard pile!`, 'good');
       }
-      this.addLog(`${me.name} liquidated ${n} card${n === 1 ? '' : 's'} from their hand.`, 'good');
-    } else if (eff === 'embargo') {
+    } else if (eff === 'expose') {
       const t = this.pl[par.target];
-      if (t && t.alive) { t.embargoBy = i; this.addLog(`${me.name} CENSORED ${t.name}: their Industries do not count until ${me.name}'s next turn!`, 'danger'); }
+      if (t && t.alive && t.biz.length) {
+        const b = popRand(t.biz);
+        this.discard.push(b);
+        this.addLog(`${me.name} EXPOSED ${t.name}: their ${CARDS[b] ? CARDS[b].name : b} is discarded!`, 'danger');
+      }
     } else if (eff === 'bribe') {
       const t = this.pl[par.target];
       if (t && t.alive && t.hand.length && removeOne(me.hand, par.giftCard)) {
@@ -1832,18 +1839,22 @@ class CardGame {
           const other = p.hand.find(x => x !== c);
           if (this.handleAction(p.id, { eff: 'gift', card: c, par: { target, giftCard: other } }).ok) return;
         }
-        if (act === 'layoff' && p.hand.length >= 3) {
-          const others = p.hand.filter((x, ix) => ix !== p.hand.indexOf(c) && !(CARDS[x] && CARDS[x].takedown)).slice(0, Math.min(2, p.hand.length - 2));
-          if (others.length && this.handleAction(p.id, { eff: 'layoff', card: c, par: { dropCards: others } }).ok) return;
+        if (act === 'salvage') {
+          this.flushSets();
+          const mine = this.ownedMinistries(p);
+          const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
+          const pick = pool.find(x => CARDS[x] && CARDS[x].kind === 'biz' && !mine.has(CARDS[x].ministry)) || pool[pool.length - 1];
+          if (pick && this.handleAction(p.id, { eff: 'salvage', card: c, par: { pick } }).ok) return;
         }
         if (act === 'hoard') {
           const big = [...rv].sort((x, y) => this.pl[y].hand.length - this.pl[x].hand.length)[0];
           if (big !== undefined && this.handleAction(p.id, { eff: 'hoard', card: c, par: { target: big } }).ok) return;
         }
-        if (act === 'embargo') {
-          const lead = [...rv].sort((x, y) => this.ownedMinistries(this.pl[y]).size - this.ownedMinistries(this.pl[x]).size)[0];
-          if (lead !== undefined && this.ownedMinistries(this.pl[lead]).size >= 2 && this.handleAction(p.id, { eff: 'embargo', card: c, par: { target: lead } }).ok) return;
+        if (act === 'expose') {
+          const top = [...rv].sort((x, y) => this.pl[y].biz.length - this.pl[x].biz.length)[0];
+          if (top !== undefined && this.handleAction(p.id, { eff: 'expose', card: c, par: { target: top } }).ok) return;
         }
+
         if ((act === 'jail' || act === 'seize') && this.pl[target].hand.length >= 2) {
           if (this.handleAction(p.id, { eff: act, card: c, par: { target } }).ok) return;
         }
@@ -2000,7 +2011,6 @@ class CardGame {
         handCount: p.hand.length,
         hand: idx === meIdx ? p.hand : null,
         biz: p.biz,
-        embargoed: p.embargoBy !== undefined && p.embargoBy !== null,
         ministries: [...this.ownedMinistries(p)],
         shieldUsed: !!p.sh_take,
         lobbyUsed: !!p.sh_biz,

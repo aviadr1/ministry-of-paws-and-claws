@@ -1111,12 +1111,15 @@
               sendAction({ eff: 'hoard', card: cardName, par: { target } });
             });
           });
-        } else if (c.act === 'embargo') {
-          addBtn(`Censor a Rival${et1}`, 'btn-primary', () => {
-            pickRival('Censorship', "Whose Industries stop counting until your next turn?", null, target => {
-              sendAction({ eff: 'embargo', card: cardName, par: { target } });
+        } else if (c.act === 'expose') {
+          addBtn(`Exposé the Leader${et1}`, 'btn-primary', () => {
+            const most = Math.max(...state.players.filter(r => r.idx !== state.meIdx && r.alive).map(r => (r.biz || []).length));
+            pickRival('Exposé', 'The rival with the most Industries discards one at random:', r => (r.biz || []).length === most && most >= 1, target => {
+              sendAction({ eff: 'expose', card: cardName, par: { target } });
             });
           });
+        } else if (c.act === 'salvage') {
+          addBtn(`Fire Sale (take from discard)${et1}`, 'btn-primary', () => sendAction({ eff: 'salvage', card: cardName, par: {} }));
         } else if (c.act === 'gift') {
           addBtn(`Play Gift${et2}`, 'btn-primary', () => {
             pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
@@ -1172,12 +1175,6 @@
           addBtn(`Steal Rival Business${et1}`, 'btn-primary', () => {
             pickRival('Hostile Buyout', 'Steal a Business from which rival?', r => r.biz.length > 0, target => {
               sendAction({ eff: 'buyout', card: cardName, par: { target } });
-            });
-          });
-        } else if (c.act === 'layoff') {
-          addBtn(`Play Layoff${et2}`, 'btn-primary', () => {
-            pickOtherCard('Layoff', 'Choose 1 other card to discard:', idx, null, dropCard => {
-              sendAction({ eff: 'layoff', card: cardName, par: { dropCard } });
             });
           });
         } else if (c.act === 'ipo') {
