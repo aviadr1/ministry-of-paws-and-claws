@@ -27,9 +27,9 @@
   const CARDS = {
     // ---- CATS: Actions ----
     Gift: {
-      name: 'Gift', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'gift', ctr: 'none', power: null, copies: 4,
+      name: "Hoarder's Tax", fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'hoard', ctr: 'none', power: null, copies: 4,
       ministry: 'love', affil: 'theocracy',
-      desc: 'Dump 1 chosen card onto a rival AND force them to draw +1 from the deck!',
+      desc: "HOARDER'S TAX: Take 1 random card from the rival holding the MOST cards (if tied, you choose which)!",
     },
     Redistribute: {
       name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis_biz', ctr: 'none', power: null, copies: 2,
@@ -138,9 +138,9 @@
       desc: 'HOSTILE BUYOUT: Steal 1 Business from any rival onto your side of the table!',
     },
     Layoff: {
-      name: 'Layoff', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'none', power: null, copies: 4,
+      name: 'Liquidation', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'none', power: null, copies: 4,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'Discard 1 chosen card from your hand (net -2 cards, min 1 left).',
+      desc: 'LIQUIDATION: Discard up to 3 cards of your choice from your hand (you must keep at least 1). The shortcut to a 3+1 win!',
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
@@ -174,9 +174,9 @@
       desc: 'TAKEDOWN (needs your Wealth Industry). Any time, free: take 1 random card from a rival\'s hand.',
     },
     Lobby: {
-      name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'audit', ctr: 'none', power: null, copies: 3,
+      name: 'Censorship', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'embargo', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EMERGENCY AUDIT: Force any rival to immediately draw 2 cards!',
+      desc: "CENSORSHIP: Until your next turn, a rival's Industries do not count toward winning. Aim it at the leader!",
     },
     IPO: {
       name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'none', power: null, copies: 2,

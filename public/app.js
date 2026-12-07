@@ -1104,6 +1104,19 @@
               sendAction({ eff: 'audit', card: cardName, par: { target } });
             });
           });
+        } else if (c.act === 'hoard') {
+          addBtn(`Hoarder's Tax${et1}`, 'btn-primary', () => {
+            const most = Math.max(...state.players.filter(r => r.idx !== state.meIdx && r.alive).map(r => r.handCount));
+            pickRival("Hoarder's Tax", 'Take 1 random card from the rival with the most cards:', r => r.handCount === most && r.handCount >= 2, target => {
+              sendAction({ eff: 'hoard', card: cardName, par: { target } });
+            });
+          });
+        } else if (c.act === 'embargo') {
+          addBtn(`Censor a Rival${et1}`, 'btn-primary', () => {
+            pickRival('Censorship', "Whose Industries stop counting until your next turn?", null, target => {
+              sendAction({ eff: 'embargo', card: cardName, par: { target } });
+            });
+          });
         } else if (c.act === 'gift') {
           addBtn(`Play Gift${et2}`, 'btn-primary', () => {
             pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
