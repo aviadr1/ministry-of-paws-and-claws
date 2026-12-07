@@ -98,7 +98,7 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'PEACE INDUSTRY: Blocks 1 Attack/Gift per turn & sheds 1 card! (1 of 4 Ministries needed to win.)',
+      desc: 'PEACE INDUSTRY: Blocks 1 Attack/Gift per turn! (1 of 4 Ministries needed to win.)',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,

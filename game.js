@@ -82,7 +82,7 @@ const MODE_OVERLAYS = {
   // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, set_found: true, start_industry: false,
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, set_found: true, start_industry: true,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
                         Buyout: 3, Nationalize: 3, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
@@ -825,10 +825,6 @@ class CardGame {
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
     if ((cat === 'take' || cat === 'gift') && pw.includes('shield_all') && !p.sh_take) {
       p.sh_take = true;
-      if (p.hand.length >= 2) {
-        this.discard.push(popRand(p.hand));
-        this.addLog(`${p.name}'s ShieldCo blocked the attack AND shed 1 card!`, 'good');
-      }
       return 'ShieldCo';
     }
     if (cat === 'take' && pw.includes('shield_take') && !p.sh_take) { p.sh_take = true; return 'ShieldCo'; }
