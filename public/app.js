@@ -1111,15 +1111,15 @@
               sendAction({ eff: 'hoard', card: cardName, par: { target } });
             });
           });
-        } else if (c.act === 'expose') {
-          addBtn(`Exposé the Leader${et1}`, 'btn-primary', () => {
+        } else if (c.act === 'migrate') {
+          addBtn(`Migration on the Leader${et1}`, 'btn-primary', () => {
             const most = Math.max(...state.players.filter(r => r.idx !== state.meIdx && r.alive).map(r => (r.biz || []).length));
-            pickRival('Exposé', 'The rival with the most Industries discards one at random:', r => (r.biz || []).length === most && most >= 1, target => {
-              sendAction({ eff: 'expose', card: cardName, par: { target } });
+            pickRival('Migration', 'The rival with the most Industries must take 2 cards:', r => (r.biz || []).length === most && most >= 1, target => {
+              sendAction({ eff: 'migrate', card: cardName, par: { target } });
             });
           });
-        } else if (c.act === 'salvage') {
-          addBtn(`Fire Sale (take from discard)${et1}`, 'btn-primary', () => sendAction({ eff: 'salvage', card: cardName, par: {} }));
+        } else if (c.act === 'means') {
+          addBtn(`Control the Means of Production${et1}`, 'btn-primary', () => sendAction({ eff: 'means', card: cardName, par: {} }));
         } else if (c.act === 'gift') {
           addBtn(`Play Gift${et2}`, 'btn-primary', () => {
             pickRival('Gift — Choose Rival', 'Who receives your card?', null, target => {
@@ -1783,7 +1783,7 @@
           const isBomb = cn === 'CRISIS:austerity';
           const isCrisis = cn.startsWith('CRISIS:');
           const label = isCrisis ? (CRISES[cn.split(':')[1]]?.name || cn) : (CARDS[cn]?.name || cn);
-          return `<div class="peek-card${isBomb ? ' bomb' : isCrisis ? ' crisis' : ''}">
+          return `<div class="peek-card${isBomb ? ' bomb' : isCrisis ? ' crisis' : ''}" data-peek-idx="${idx}" title="Click to put this card on TOP and keep the rest in order" style="cursor:pointer">
             <span class="peek-pos">#${idx + 1}</span>
             ${CardKit.html(cn, 'thumb', { cls: 'peek-thumb', plain: true })}
             <span class="peek-name">${isBomb ? '💣 ' : ''}${label}</span>
@@ -1986,6 +1986,13 @@
   if ($('inlineRulesBtn')) $('inlineRulesBtn').onclick = openRules;
 
   if ($('radioBtn')) $('radioBtn').onclick = () => { sfx.pipClick(); toggleRadio(); };
+  if ($('peekSlots')) $('peekSlots').onclick = e => {
+    const el = e.target.closest('[data-peek-idx]');
+    if (!el || !state.peekCards) return;
+    const i = +el.dataset.peekIdx;
+    const order = [state.peekCards[i], ...state.peekCards.filter((_, k) => k !== i)];
+    api('/api/peek-action', { shuffle: false, order }).catch(() => {});
+  };
   if ($('peekLeaveBtn')) $('peekLeaveBtn').onclick = () => { sfx.pipClick(); api('/api/peek-action', { shuffle: false }).catch(() => {}); };
   if ($('peekShuffleBtn')) $('peekShuffleBtn').onclick = () => { sfx.whoosh(); api('/api/peek-action', { shuffle: true }).catch(() => {}); };
   if ($('reinsertBanner')) {

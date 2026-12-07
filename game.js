@@ -837,11 +837,11 @@ class CardGame {
 
   // ---- Victims & Defense ----
   victims(eff, par) {
-    if (eff === 'gift') return [[par.target, 'gift']];
+    if (eff === 'gift' || eff === 'migrate') return [[par.target, 'gift']];
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
     if (eff === 'redis_biz' && par.from !== undefined && par.from !== null) return [[par.from, 'biz']];
     if (['seize', 'hoard', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
-    if (['nation', 'strike', 'buyout', 'dragnet', 'expose'].includes(eff)) return [[par.target, 'biz']];
+    if (['nation', 'strike', 'buyout', 'dragnet'].includes(eff)) return [[par.target, 'biz']];
     if (eff === 'meld') return []; // Sets resolve cleanly without misleading single-target cancel prompts!
     return [];
   }
@@ -1266,16 +1266,11 @@ class CardGame {
     let extraSpend = 0;
     if (eff === 'found' && this.cfg.found_cost > 0) extraSpend = 1;
     if (eff === 'buyout' || eff === 'gift') extraSpend = 1;
-    if (eff === 'salvage') {
-      this.flushSets();
-      const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
-      if (!pool.length) return { ok: false, error: 'Nothing in the discard pile to take' };
-      if (par.pick && !pool.includes(par.pick)) return { ok: false, error: 'That card is not in the discard pile' };
-    }
-    if (eff === 'expose') {
+    if (eff === 'means' && !this.deck.length && !this.discard.length) return { ok: false, error: 'The deck is empty' };
+    if (eff === 'migrate') {
       const rvs = this.rivals(i), most = Math.max(...rvs.map(r => this.pl[r].biz.length));
-      if (most < 1) return { ok: false, error: 'No rival has an Industry to expose' };
-      if (!rvs.includes(par.target) || this.pl[par.target].biz.length < most) return { ok: false, error: 'Exposé must target the rival with the most Industries' };
+      if (most < 1) return { ok: false, error: 'No rival has an Industry yet' };
+      if (!rvs.includes(par.target) || this.pl[par.target].biz.length < most) return { ok: false, error: 'Migration must target the rival with the most Industries' };
     }
     if (eff === 'hoard') {
       const rvs = this.rivals(i), most = Math.max(...rvs.map(r => this.pl[r].hand.length));
@@ -1642,20 +1637,25 @@ class CardGame {
         me.biz.push(b);
         this.addLog(`${me.name} bought out ${t.name}'s ${b} (${CARDS[b]?.ministry || ''})!`, 'good');
       }
-    } else if (eff === 'salvage') {
-      this.flushSets();
-      const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
-      const pick = par.pick && pool.includes(par.pick) ? par.pick : (pool.length ? pool[pool.length - 1] : null);
-      if (pick && removeOne(this.discard, pick)) {
-        me.hand.push(pick);
-        this.addLog(`${me.name} held a FIRE SALE and took ${pick} from the discard pile!`, 'good');
+    } else if (eff === 'means') {
+      this.refillDeckIfEmpty();
+      const top3 = this.deck.slice(-3).reverse();
+      if (!this.isAuto(me)) {
+        this.peekState = { playerIdx: i, cards: top3 };
+        this.addLog(`${me.name} seized the MEANS OF PRODUCTION: peeking at the top ${top3.length} cards to rearrange them!`, 'good');
+      } else {
+        // Bot: hide cards the next players would love (missing Industries) at the bottom of the three.
+        const need = this.ownedMinistries(me);
+        const good = x => CARDS[x] && CARDS[x].kind === 'biz' && !need.has(CARDS[x].ministry) ? 1 : 0;
+        const ordered = [...top3].sort((x, y) => good(x) - good(y));   // useful-to-me last, junk first
+        this.deck.splice(this.deck.length - top3.length, top3.length, ...[...ordered].reverse());
+        this.addLog(`${me.name} seized the MEANS OF PRODUCTION and rearranged the top of the deck.`, 'info');
       }
-    } else if (eff === 'expose') {
+    } else if (eff === 'migrate') {
       const t = this.pl[par.target];
-      if (t && t.alive && t.biz.length) {
-        const b = popRand(t.biz);
-        this.discard.push(b);
-        this.addLog(`${me.name} EXPOSED ${t.name}: their ${CARDS[b] ? CARDS[b].name : b} is discarded!`, 'danger');
+      if (t && t.alive) {
+        this.addLog(`${me.name} sent a MIGRATION wave: ${t.name} must take 2 cards!`, 'danger');
+        for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
       }
     } else if (eff === 'bribe') {
       const t = this.pl[par.target];
@@ -1839,21 +1839,18 @@ class CardGame {
           const other = p.hand.find(x => x !== c);
           if (this.handleAction(p.id, { eff: 'gift', card: c, par: { target, giftCard: other } }).ok) return;
         }
-        if (act === 'salvage') {
-          this.flushSets();
-          const mine = this.ownedMinistries(p);
-          const pool = this.discard.filter(x => !(CARDS[x] && CARDS[x].act === 'salvage'));
-          const pick = pool.find(x => CARDS[x] && CARDS[x].kind === 'biz' && !mine.has(CARDS[x].ministry)) || pool[pool.length - 1];
-          if (pick && this.handleAction(p.id, { eff: 'salvage', card: c, par: { pick } }).ok) return;
+        if (act === 'means') {
+          if (this.handleAction(p.id, { eff: 'means', card: c, par: {} }).ok) return;
         }
         if (act === 'hoard') {
           const big = [...rv].sort((x, y) => this.pl[y].hand.length - this.pl[x].hand.length)[0];
           if (big !== undefined && this.handleAction(p.id, { eff: 'hoard', card: c, par: { target: big } }).ok) return;
         }
-        if (act === 'expose') {
+        if (act === 'migrate') {
           const top = [...rv].sort((x, y) => this.pl[y].biz.length - this.pl[x].biz.length)[0];
-          if (top !== undefined && this.handleAction(p.id, { eff: 'expose', card: c, par: { target: top } }).ok) return;
+          if (top !== undefined && this.handleAction(p.id, { eff: 'migrate', card: c, par: { target: top } }).ok) return;
         }
+
 
         if ((act === 'jail' || act === 'seize') && this.pl[target].hand.length >= 2) {
           if (this.handleAction(p.id, { eff: act, card: c, par: { target } }).ok) return;
@@ -1933,10 +1930,19 @@ class CardGame {
     return { ok: true };
   }
 
-  handlePeekAction(pid, doShuffle) {
+  handlePeekAction(pid, doShuffle, order) {
     if (!this.peekState) return { ok: false };
-    const { playerIdx } = this.peekState;
+    const { playerIdx, cards } = this.peekState;
     if (!this.pl[playerIdx] || this.pl[playerIdx].id !== pid) return { ok: false };
+    if (Array.isArray(order) && order.length === cards.length) {
+      const left = [...cards];
+      if (!order.every(x => removeOne(left, x))) return { ok: false, error: 'That is not the same 3 cards' };
+      this.peekState = null;
+      this.deck.splice(this.deck.length - order.length, order.length, ...[...order].reverse());   // order is top-first
+      this.addLog(`${this.pl[playerIdx].name} rearranged the top of the deck.`, 'info');
+      this.emit();
+      return { ok: true };
+    }
     this.peekState = null;
     if (doShuffle) {
       shuffle(this.deck);

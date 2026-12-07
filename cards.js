@@ -138,9 +138,9 @@
       desc: 'HOSTILE BUYOUT: Steal 1 Business from any rival onto your side of the table!',
     },
     Layoff: {
-      name: 'Fire Sale', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'salvage', ctr: 'none', power: null, copies: 4,
+      name: 'Control the Means of Production', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'means', ctr: 'none', power: null, copies: 4,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'FIRE SALE: Take any 1 card from the discard pile into your hand (not another Fire Sale). Rescue a smashed Industry or a Takedown!',
+      desc: 'CONTROL THE MEANS OF PRODUCTION: Peek at the top 3 cards of the deck and put them back in any order you like.',
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
@@ -174,9 +174,9 @@
       desc: 'TAKEDOWN (needs your Wealth Industry). Any time, free: take 1 random card from a rival\'s hand.',
     },
     Lobby: {
-      name: 'Exposé', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'expose', ctr: 'none', power: null, copies: 3,
+      name: 'Migration', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'migrate', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EXPOSÉ: The rival with the MOST Industries (if tied, you choose which) discards 1 of their Industries at random. It always hits the leader!',
+      desc: 'MIGRATION: The rival with the MOST Industries (if tied, you choose which) must take 2 cards from the deck. A pair of MediaCo blocks it.',
     },
     IPO: {
       name: 'IPO', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'ipo', ctr: 'none', power: null, copies: 2,
