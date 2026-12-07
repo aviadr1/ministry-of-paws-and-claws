@@ -83,7 +83,7 @@ const MODE_OVERLAYS = {
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
               found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 1, ministry_win: true, start_industry: true,
-              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true,
+              max_plays: 1, set_min: 2, set_max: 3, no_draw2: true, color_turns: true, takedowns: true,
               copies: {
                 // 56 cards: 16 Industries (4 per colour) + 8 Takedowns (2 per colour) + 32 actions (8 per colour)
                 ShieldCo: 4, MediaCo: 4, Lobbyists: 4, Franchise: 4,
@@ -500,7 +500,7 @@ class CardGame {
   }
 
   playsAllowed(i) {
-    if (this.cfg.color_turns) return 2;   // the colour rule (not a count) decides what is legal
+    if (this.cfg.color_turns) return 1;   // one play per turn: an action, an Industry, or a set
     const extra = this.powers(i).filter(pw => pw === 'extra_play').length;
     return Math.min(this.cfg.max_plays, 1 + extra + this.pl[i].mega);
   }
@@ -1126,15 +1126,7 @@ class CardGame {
 
   // ---- Colour turns: 1 action, OR 1 Industry, OR 1 action + 1 Industry of the SAME colour, OR a 3-action set (forges an Industry) ----
   colorTurnError(kind, ministry) {
-    if (this.turnSet) return 'You already played a set this turn';
-    if (kind === 'set') return (this.turnAct || this.turnInd) ? 'A set uses your whole turn' : null;
-    if (kind === 'act') {
-      if (this.turnAct) return 'Only 1 action per turn';
-      if (this.turnInd && ministry !== this.turnColor) return `With an Industry already down, your action must match its colour (${this.turnColor})`;
-      return null;
-    }
-    if (this.turnInd) return 'Only 1 Industry per turn';
-    if (this.turnAct && ministry !== this.turnColor) return `With an action already played, your Industry must match its colour (${this.turnColor})`;
+    if (this.turnAct || this.turnInd || this.turnSet) return 'One play per turn: an action, an Industry, or a set';
     return null;
   }
 
@@ -1156,7 +1148,8 @@ class CardGame {
     }
     if (!this.turnAct && !this.turnInd && !this.turnSet) {
       for (const c of p.hand) if (CARDS[c] && CARDS[c].kind === 'act' && !CARDS[c].takedown) acts[CARDS[c].ministry] = (acts[CARDS[c].ministry] || 0) + 1;
-      if (Object.values(acts).some(n => n >= 3)) return true;
+      const mine = this.ownedMinistries(p);
+      if (Object.entries(acts).some(([m, n]) => n >= 3 || (n >= 2 && mine.has(m)))) return true;
     }
     return false;
   }
@@ -1204,6 +1197,14 @@ class CardGame {
       const cards = par.cards || [];
       const setMin = this.cfg.set_min || 2, setMax = this.cfg.set_max || 4;
       if (cards.length < setMin || cards.length > setMax) return { ok: false, error: setMin === setMax ? `A set is exactly ${setMin} cards` : `Sets must be ${setMin} to ${setMax} cards` };
+      if (this.cfg.ministry_win && CARDS[cards[0]]) {
+        const FORGE = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' }[CARDS[cards[0]].ministry];
+        if (FORGE && !this.deck.includes(FORGE) && !this.discard.includes(FORGE)) return { ok: false, error: `No ${FORGE} is left to forge right now` };
+      }
+      if (this.cfg.ministry_win && cards.length === 2) {
+        const m2 = CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
+        if (!m2 || !this.ownedMinistries(p).has(m2)) return { ok: false, error: `A 2-card set only works for a colour whose Industry you already own (it forges your second copy: a pair). Otherwise use 3 cards.` };
+      }
       if (p.hand.length - cards.length < 1) return { ok: false, error: 'Must keep at least 1 card in hand' };
       // Check shed cap in Cleanout
       if ((!this.cfg.two_stage || p.cleanout) && (this.startHand - (p.hand.length - cards.length)) > this.cfg.shed_cap) {
@@ -1646,10 +1647,8 @@ class CardGame {
     } else if (eff === 'meld') {
       const cards = par.cards || [];
       const k = cards.length;
-      if (k === 2) {
-        this.addLog(`2-of-a-Kind! ${me.name} dumped 2 matching Ministry cards!`, 'good');
-      } else if (k >= 3) {
-        // A 3-set always forges that Ministry's Industry for the setter (a second copy makes a pair).
+      if (k >= 2) {
+        // A set forges that Ministry's Industry for the setter: 3 cards for any colour, 2 cards for a second copy (a pair).
         const min = cards[0] && CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
         const MINISTRY_BIZ = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
         const forged = min ? MINISTRY_BIZ[min] : null;

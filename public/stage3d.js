@@ -708,11 +708,12 @@ class Stage3D {
         av.ring.material.opacity = 0;
       }
 
-      const owned = new Set(p.ministries || []);
-      const shIcon = p.biz && p.biz.filter(b => b === 'ShieldCo').length >= 2 ? (p.shieldUsed ? '💥' : '🛡') : '';
-      const lbIcon = p.biz && p.biz.filter(b => b === 'Lobbyists').length >= 2 ? (p.lobbyUsed ? '🔓' : '🔒') : '';
+      const cnt = c => (p.biz || []).filter(b => b === c).length;
+      const pip = (card, dot) => cnt(card) >= 2 ? dot + '²' : (cnt(card) === 1 ? dot : '⚪');
+      const shIcon = cnt('ShieldCo') >= 2 ? (p.shieldUsed ? '💥' : '🛡') : '';
+      const lbIcon = cnt('Lobbyists') >= 2 ? (p.lobbyUsed ? '🔓' : '🔒') : '';
       const minPips = state.cfg && state.cfg.ministry_win
-        ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth (🛡=ShieldCo ready, 🔒=Lobbyists ready)">${owned.has('peace') ? '🔵' : '⚪'}${owned.has('education') ? '🟡' : '⚪'}${owned.has('love') ? '🔴' : '⚪'}${owned.has('wealth') ? '🟢' : '⚪'}${shIcon}${lbIcon}</span>`
+        ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth. ² = a PAIR of that Industry, which defends (🛡 ShieldCo / 🔒 Lobbyists ready). One copy counts toward winning but does not defend.">${pip('ShieldCo', '🔵')}${pip('MediaCo', '🟡')}${pip('Lobbyists', '🔴')}${pip('Franchise', '🟢')}${shIcon}${lbIcon}</span>`
         : '';
       const bizStr = !minPips && p.biz && p.biz.length ? ` • 🏢 ${p.biz.join(', ')}` : '';
       av.labelEl.className = 'ek-nameplate' + (av.isMe ? ' me' : '') + (isCur ? ' active' : '') + (canPick ? ' targetable' : '') + (!p.alive ? ' dead' : '');
