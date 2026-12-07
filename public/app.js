@@ -1515,11 +1515,12 @@
         $('meCorner').classList.remove('hidden');
         $('meCorner').classList.toggle('my-turn', isMyTurn() && me.alive);
         const avUrl = avatarFor(me.name, me.idx);
-        if ($('meCutoutImg').dataset.src !== avUrl) {
-          $('meCutoutImg').dataset.src = avUrl;
+        if ($('meCutoutImg').dataset.cutoutSrc !== avUrl) {
           if (typeof window.makeAvatarCutout === 'function') {
+            $('meCutoutImg').dataset.cutoutSrc = avUrl;
             window.makeAvatarCutout(avUrl, dataUrl => { $('meCutoutImg').src = dataUrl; });
-          } else {
+          } else if ($('meCutoutImg').dataset.rawSrc !== avUrl) {
+            $('meCutoutImg').dataset.rawSrc = avUrl;
             $('meCutoutImg').src = avUrl;
           }
         }
@@ -1587,24 +1588,23 @@
       // Clamp selectedIndices if hand shrank
       selectedIndices = selectedIndices.filter(idx => idx < (me.hand ? me.hand.length : 0));
 
-      // Compute Quick Sets in hand
+      // Compute Quick Sets in hand (Ministry-only, respecting set_min/set_max and excluding Takedown cards!)
       const hand = me.hand || [];
-      const byMin = {}, byAff = {};
+      const setMin = state.cfg.set_min || 2;
+      const setMax = state.cfg.set_max || 4;
+      const nonTdCount = hand.filter(c => !(CARDS[c] && CARDS[c].takedown)).length;
+      const byMin = {};
       hand.forEach((c, idx) => {
+        if (!CARDS[c] || CARDS[c].takedown) return;
         (byMin[CARDS[c].ministry] = byMin[CARDS[c].ministry] || []).push(idx);
-        (byAff[CARDS[c].affil] = byAff[CARDS[c].affil] || []).push(idx);
       });
       const qsBar = $('quickSetsBar');
       qsBar.innerHTML = '';
       const quickSets = [];
       for (const [m, idxs] of Object.entries(byMin)) {
-        if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
-          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${MINISTRIES[m].short}`, idxs: idxs.slice(0, 4), color: MINISTRIES[m].color });
-        }
-      }
-      for (const [a, idxs] of Object.entries(byAff)) {
-        if (idxs.length >= 2 && hand.length - Math.min(idxs.length, 4) >= 1) {
-          quickSets.push({ label: `${Math.min(idxs.length, 4)}× ${AFFILS[a].icon} ${AFFILS[a].name}`, idxs: idxs.slice(0, 4), color: '#475569' });
+        const take = Math.min(idxs.length, setMax);
+        if (take >= setMin && nonTdCount - take >= 1) {
+          quickSets.push({ label: `${take}× ${MINISTRIES[m].short}`, idxs: idxs.slice(0, take), color: MINISTRIES[m].color });
         }
       }
       if (state.cfg.set_play && quickSets.length && isMyTurn()) {

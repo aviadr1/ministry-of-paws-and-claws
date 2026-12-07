@@ -759,7 +759,8 @@ class CardGame {
   // Without the lap rule, reaching exactly 1 card on your own turn wins at once (no need to press End Turn).
   // Dog card = Monopoly, Cat card = Dearest Leader (the satire's two endings).
   factionEnding(p) {
-    const c = CARDS[p.hand[0]];
+    const lastCard = this.countedHand(p)[0] || p.hand[0];
+    const c = CARDS[lastCard];
     if (!c) return 'Reached 1 card!';
     return c.fac === 'D' ? 'MONOPOLY! The last card standing is a Dog.' : 'DEAREST LEADER! The last card standing is a Cat.';
   }
@@ -800,9 +801,10 @@ class CardGame {
     this.winner = i;
     this.how = how;
     this.phase = 'ended';
+    const lastCard = this.countedHand(p)[0] || p.hand[0];
     let desc = this.factionEnding(p);
     if (how === 'monopoly4') desc = 'TOTAL MONOPOLY! Controlled all 4 Ministry Industries (Peace, Education, Love, Wealth)!';
-    else if (how === 'tyrant4') desc = `SUPREME TYRANT! Last card (${p.hand[0]}) completed all 4 Ministries! ${this.factionEnding(p)}`;
+    else if (how === 'tyrant4') desc = `SUPREME TYRANT! Last Tyrant card (${lastCard}) completed all 4 Ministries!`;
     else if (how === 'lap') desc = 'Survived a full table lap on 1 card!';
     this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc };
     this.addLog(`${p.name} WINS! ${desc}`, 'win');
@@ -1211,7 +1213,7 @@ class CardGame {
         const m2 = CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
         if (!m2 || !this.ownedMinistries(p).has(m2)) return { ok: false, error: `A 2-card set only works for a colour whose Industry you already own (it forges your second copy: a pair). Otherwise use 3 cards.` };
       }
-      if (p.hand.length - cards.length < 1) return { ok: false, error: 'Must keep at least 1 card in hand' };
+      if (this.countedHand(p).length - cards.length < 1) return { ok: false, error: 'Must keep at least 1 non-Takedown card in hand' };
       // Check shed cap in Cleanout
       if ((!this.cfg.two_stage || p.cleanout) && (this.startHand - (p.hand.length - cards.length)) > this.cfg.shed_cap) {
         return { ok: false, error: `Cleanout shed limit is ${this.cfg.shed_cap} cards/turn` };
@@ -1512,8 +1514,14 @@ class CardGame {
     } else if (choice.kind === 'redir') {
       this.pending.par.target = choice.newTarget;
       this.pending.vq.unshift([choice.newTarget, cat]);   // the new victim gets their own shield check and defence window
+      if (this.pending.eff === 'redis_biz') this.pending.par.from = choice.newTarget;
       this.recordPlay(pv, [choice.card], `REDIRECTED → ${this.pl[choice.newTarget].name}`, 'counter');
       this.addLog(`${pv.name} REDIRECTED ${this.pending.card} to ${this.pl[choice.newTarget].name} using ${choice.card}!`, 'good');
+      const blockedBy = this.shieldBlocks(choice.newTarget, cat, this.pending.eff);
+      if (blockedBy) {
+        this.pending.cancelled = true;
+        this.addLog(`${this.pl[choice.newTarget].name}'s ${blockedBy} automatically blocked the redirected ${this.pending.card}!`, 'good');
+      }
     }
   }
 
@@ -1614,7 +1622,7 @@ class CardGame {
     } else if (eff === 'audit') {
       const t = this.pl[par.target];
       if (t && t.alive) {
-        this.addLog(`${me.name} hit ${t.name} with an EMERGENCY AUDIT — forced to draw 2 from the Bomb deck!`, 'danger');
+        this.addLog(`${me.name} hit ${t.name} with an EMERGENCY AUDIT — forced to draw 2 ${this.cfg.austerity_n > 0 ? 'from the Bomb deck' : 'cards'}!`, 'danger');
         for (let k = 0; k < 2; k++) {
           if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         }

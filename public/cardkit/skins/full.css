@@ -1,4 +1,4 @@
-/* Skin "full": full-bleed comic-poster card. Every rule is scoped to .skin-full. */
+/* Skin "full": 3 distinct card faces — Leaders (comic posters), Industries (architectural deeds), Takedowns (noir hazard interrupts). Every rule is scoped to .skin-full. */
 .card.skin-full {
   width: 100%; background: #141414; color: #fff;
   border: 5px solid #000; border-radius: 14px; box-shadow: 7px 8px 0 #000;
@@ -9,6 +9,9 @@
 .card.skin-full.slot-mini { width: 235px; min-width: 235px; }
 .card.skin-full.slot-mini:hover { transform: translateY(-4px); box-shadow: 7px 10px 0 #000; }
 
+/* ==========================================================================
+   1. LEADERS (Action Cards — Dogs or Cats): Warm Propaganda Comic Poster
+   ========================================================================== */
 .skin-full .card-art-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #1d2023; border-bottom: 4px solid #000; overflow: hidden; }
 .skin-full.slot-mini .card-art-wrap { aspect-ratio: 16 / 11; }
 .skin-full .card-art-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -32,3 +35,187 @@
 .skin-full .card-motto { font-size: 0.76rem; font-weight: 800; color: #ffd15c; text-align: right; line-height: 1.15; }
 .skin-full .card-body { background: #faf5e8; color: #141414; padding: 12px 13px; flex: 1; font-size: 0.96rem; line-height: 1.35; font-weight: 700; }
 .skin-full .card-ctr { padding: 7px 12px; color: #111; background: #ffd15c; font-weight: 900; font-size: 0.82rem; border-top: 3px solid #000; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.skin-full .card-fac-pill {
+  background: #141414; color: #ffd15c; padding: 1px 7px; border-radius: 99px; font-size: 0.72rem; letter-spacing: 0.4px; white-space: nowrap;
+}
+.card.skin-full.type-leader.fac-cat .card-ctr { background: #f6c25b; }
+.card.skin-full.type-leader.fac-dog .card-ctr { background: #ffd972; }
+
+/* ==========================================================================
+   2. INDUSTRIES (Permanent Table Deeds): Brass-Riveted Architectural Certificate
+   ========================================================================== */
+.card.skin-full.type-industry {
+  background: #e9dec2;
+  color: #16181c;
+  border: 5px solid #000;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px #c9942e, 7px 8px 0 #000;
+}
+.card.skin-full.type-industry:hover { box-shadow: inset 0 0 0 3px #e3b24c, 9px 13px 0 #000; }
+
+.skin-full .ind-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: 5px 7px;
+  color: #fff;
+  border-bottom: 3.5px solid #000;
+  box-shadow: inset 0 -2px 0 rgba(255, 224, 140, 0.55);
+}
+.skin-full .ind-kicker {
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 0.82rem; font-weight: 900; letter-spacing: 0.5px; text-transform: uppercase;
+  text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.75);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.skin-full .ind-seal {
+  background: #f5d47a; color: #16181c;
+  border: 2px solid #000; border-radius: 4px;
+  padding: 1px 5px; font-size: 0.64rem; font-weight: 900; letter-spacing: 0.4px;
+  box-shadow: 1.5px 1.5px 0 #000; white-space: nowrap; flex-shrink: 0;
+}
+
+.skin-full .ind-plate-outer {
+  padding: 8px 9px 6px;
+  background: linear-gradient(180deg, #dfd1ae 0%, #efe6cd 100%);
+  border-bottom: 2px solid #b38938;
+}
+.skin-full .ind-art-wrap {
+  aspect-ratio: 16 / 11;
+  border: 3px solid #000 !important;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #c9942e, 3px 3px 0 rgba(0, 0, 0, 0.35);
+}
+.skin-full .ind-rivet {
+  position: absolute; font-size: 0.62rem; color: #f6d57a;
+  text-shadow: 0 0 2px #000, 1px 1px 0 #000;
+  pointer-events: none; line-height: 1; z-index: 3;
+}
+.skin-full .ind-rivet.tl { top: 3px; left: 4px; }
+.skin-full .ind-rivet.tr { top: 3px; right: 4px; }
+.skin-full .ind-rivet.bl { bottom: 3px; left: 4px; }
+.skin-full .ind-rivet.br { bottom: 3px; right: 4px; }
+
+.skin-full .ind-title-band {
+  background: #f5eedb;
+  border-bottom: 3px double #000;
+  padding: 6px 10px 5px;
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+}
+.skin-full .ind-name {
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 1.65rem; font-weight: 900; line-height: 0.95;
+  text-transform: uppercase; letter-spacing: 1.4px;
+  color: #12151a;
+}
+.skin-full .ind-motto {
+  font-size: 0.72rem; font-weight: 900; letter-spacing: 0.7px;
+  text-transform: uppercase; color: var(--accent, #555);
+}
+
+.skin-full .ind-body {
+  background: repeating-linear-gradient(
+    180deg,
+    #f7f1e0 0px, #f7f1e0 21px,
+    rgba(160, 132, 72, 0.16) 21px, rgba(160, 132, 72, 0.16) 22px
+  );
+  color: #16181c;
+  padding: 9px 12px;
+  font-size: 0.88rem; line-height: 1.32; font-weight: 700;
+}
+.skin-full .ind-foot {
+  background: #1b212a; color: #f5d47a;
+  border-top: 3px solid #000;
+  padding: 6px 10px;
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 0.82rem; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+
+/* ==========================================================================
+   3. TAKEDOWNS (Instant Free Interrupts): Noir Hazard / High-Voltage Alert
+   ========================================================================== */
+.card.skin-full.type-takedown {
+  background: #0d0f15;
+  color: #f8fafc;
+  border: 5px solid #000;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px var(--accent, #ff3b5c), 7px 8px 0 #000;
+}
+.card.skin-full.type-takedown:hover {
+  box-shadow: inset 0 0 0 3px var(--accent, #ff3b5c), 0 0 18px var(--accent, #ff3b5c), 9px 13px 0 #000;
+}
+
+.skin-full .td-hazard-top {
+  height: 9px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffd15c 0px, #ffd15c 8px,
+    #111216 8px, #111216 16px
+  );
+  border-bottom: 2.5px solid #000;
+}
+.skin-full .td-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  padding: 4px 7px;
+  background: #151822;
+  border-bottom: 3px solid #000;
+}
+.skin-full .td-kicker {
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 0.88rem; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+  color: #ffd15c;
+  text-shadow: 1.5px 1.5px 0 #000;
+  white-space: nowrap;
+}
+.skin-full .td-free-stamp {
+  background: #e11d48; color: #fff;
+  border: 2px solid #000; border-radius: 4px;
+  padding: 1px 5px; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.4px;
+  transform: rotate(1.5deg);
+  box-shadow: 1.5px 1.5px 0 #000; white-space: nowrap; flex-shrink: 0;
+}
+
+.skin-full .td-art-wrap {
+  aspect-ratio: 16 / 12;
+  background: #090b10;
+  border-bottom: none;
+  clip-path: polygon(0 0, 100% 0, 100% 89%, 0 100%);
+}
+.skin-full .td-title-slam {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: linear-gradient(transparent, rgba(9, 11, 16, 0.94) 55%);
+  padding: 24px 10px 14px;
+}
+.skin-full .td-name {
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 1.85rem; font-weight: 900; line-height: 0.92;
+  text-transform: uppercase; letter-spacing: 0.9px;
+  color: #fff;
+  transform: rotate(-2deg);
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 var(--accent, #ff3b5c);
+}
+
+.skin-full .td-body {
+  background: #151822;
+  color: #f1f5f9;
+  padding: 8px 12px 10px;
+  border-left: 4px solid var(--accent, #ff3b5c);
+  margin: 0 6px 6px;
+  border-radius: 4px;
+  font-size: 0.88rem; line-height: 1.32; font-weight: 700;
+}
+.skin-full .td-foot {
+  color: #fff;
+  border-top: 3px solid #000;
+  padding: 6px 10px;
+  font-family: 'Barlow Condensed', 'Trebuchet MS', sans-serif;
+  font-size: 0.82rem; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
+}
+.skin-full .td-instant-pill {
+  background: #0d0f15; color: #ffd15c;
+  border: 1.5px solid #000; border-radius: 99px;
+  padding: 1px 7px; font-size: 0.68rem; letter-spacing: 0.7px;
+  text-shadow: none; white-space: nowrap;
+}
