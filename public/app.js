@@ -1107,7 +1107,7 @@
         } else if (c.act === 'hoard') {
           addBtn(`Hoarder's Tax${et1}`, 'btn-primary', () => {
             const most = Math.max(...state.players.filter(r => r.idx !== state.meIdx && r.alive).map(r => r.handCount));
-            pickRival("Hoarder's Tax", 'Take 1 random card from the rival with the most cards:', r => r.handCount === most && r.handCount >= 2, target => {
+            pickRival("Hoarder's Tax", 'The rival with the most cards discards 2 random cards:', r => r.handCount === most && r.handCount >= 2, target => {
               sendAction({ eff: 'hoard', card: cardName, par: { target } });
             });
           });

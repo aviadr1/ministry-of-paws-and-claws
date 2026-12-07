@@ -29,7 +29,7 @@
     Gift: {
       name: "Hoarder's Tax", fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'hoard', ctr: 'none', power: null, copies: 4,
       ministry: 'love', affil: 'theocracy',
-      desc: "HOARDER'S TAX: Take 1 random card from the rival holding the MOST cards (if tied, you choose which)!",
+      desc: "HOARDER'S TAX: The rival holding the MOST cards (if tied, you choose which) discards 2 random cards. You gain nothing, so it can never backfire on you!",
     },
     Redistribute: {
       name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis_biz', ctr: 'none', power: null, copies: 2,
@@ -140,7 +140,7 @@
     Layoff: {
       name: 'Liquidation', fac: 'D', kind: 'act', tag: 'Money', combo: true, act: 'layoff', ctr: 'none', power: null, copies: 4,
       ministry: 'wealth', affil: 'oligarchy',
-      desc: 'LIQUIDATION: Discard up to 3 cards of your choice from your hand (you must keep at least 1). The shortcut to a 3+1 win!',
+      desc: 'LIQUIDATION: Discard up to 2 cards of your choice from your hand (you must keep at least 1).',
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,

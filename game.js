@@ -1270,7 +1270,7 @@ class CardGame {
     if (eff === 'buyout' || eff === 'gift') extraSpend = 1;
     if (eff === 'layoff') {
       const drops = par.dropCards || (par.dropCard ? [par.dropCard] : []);
-      if (!drops.length || drops.length > 3) return { ok: false, error: 'Liquidation: choose 1 to 3 cards to discard' };
+      if (!drops.length || drops.length > 2) return { ok: false, error: 'Liquidation: choose 1 or 2 cards to discard' };
       const tmp = [...p.hand]; removeOne(tmp, card);
       for (const x of drops) if (!removeOne(tmp, x)) return { ok: false, error: 'You do not hold that card' };
       if (tmp.length < 1) return { ok: false, error: 'You must keep at least 1 card' };
@@ -1550,7 +1550,14 @@ class CardGame {
         this.addLog(`${me.name} redistributed 1 card from ${a.name} to ${b.name}.`, 'info');
         this.killCheck(par.from, i);
       }
-    } else if (eff === 'seize' || eff === 'hoard') {
+    } else if (eff === 'hoard') {
+      const t = this.pl[par.target];
+      if (t && t.alive) {
+        let n = 0;
+        while (n < 2 && t.hand.length > 1) { this.discard.push(popRand(t.hand)); n++; }
+        this.addLog(`${me.name} taxed ${t.name}'s hoard: ${t.name} discarded ${n} card${n === 1 ? '' : 's'}!`, 'danger');
+      }
+    } else if (eff === 'seize') {
       const t = this.pl[par.target];
       if (t && t.hand.length) {
         me.hand.push(popRand(t.hand));
@@ -1826,7 +1833,7 @@ class CardGame {
           if (this.handleAction(p.id, { eff: 'gift', card: c, par: { target, giftCard: other } }).ok) return;
         }
         if (act === 'layoff' && p.hand.length >= 3) {
-          const others = p.hand.filter((x, ix) => ix !== p.hand.indexOf(c) && !(CARDS[x] && CARDS[x].takedown)).slice(0, Math.min(3, p.hand.length - 2));
+          const others = p.hand.filter((x, ix) => ix !== p.hand.indexOf(c) && !(CARDS[x] && CARDS[x].takedown)).slice(0, Math.min(2, p.hand.length - 2));
           if (others.length && this.handleAction(p.id, { eff: 'layoff', card: c, par: { dropCards: others } }).ok) return;
         }
         if (act === 'hoard') {
