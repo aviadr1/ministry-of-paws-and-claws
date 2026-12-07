@@ -423,6 +423,12 @@ class Stage3D {
     pileMat.position.y = 0.015;
     this.pileGroup.add(pileMat);
     this.scene.add(this.pileGroup);
+
+    // 3D Row of YOUR Owned Ministry Industries laid face-up on the wood table in front of you!
+    this.myBizGroup = new THREE.Group();
+    this.myBizGroup.position.set(0, 0.03, 1.82);
+    this.myBizKey = '';
+    this.scene.add(this.myBizGroup);
   }
 
   buildAvatarStandee(player, pos) {
@@ -484,6 +490,11 @@ class Stage3D {
     fanGroup.position.set(0, 0.38, 1.05);
     group.add(fanGroup);
 
+    // 3D Owned Ministry Industry Cards laid face-up on the wood table in front of each opponent!
+    const bizGroup = new THREE.Group();
+    bizGroup.position.set(0, 0.03, 1.88);
+    group.add(bizGroup);
+
     // Invisible click hitbox for direct 3D targeting
     const hit = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.9, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 1.4;
@@ -507,11 +518,12 @@ class Stage3D {
     return {
       idx: player.idx,
       isMe: false,
-      group, standee, faceMat, aura, fanGroup, ring, pointer, hit, labelEl,
+      group, standee, faceMat, aura, fanGroup, bizGroup, ring, pointer, hit, labelEl,
       basePos: pos.clone(),
       recoil: 0,
       lunge: 0,
       lastHandCount: -1,
+      lastBizKey: '',
     };
   }
 
@@ -533,6 +545,47 @@ class Stage3D {
       m.castShadow = true;
       av.fanGroup.add(m);
     }
+  }
+
+  renderBizRow3D(container, bizList, isMe = false) {
+    while (container.children.length) container.remove(container.children[0]);
+    if (!bizList || !bizList.length) return;
+    const BIZ_COLOR = {
+      ShieldCo:  0x1b6b7a, // Peace (blue)
+      MediaCo:   0xd99b00, // Education (gold)
+      Lobbyists: 0xc92a42, // Love (crimson)
+      Franchise: 0x1c9c5a, // Wealth (emerald)
+      Holding:   0x1c9c5a,
+      Hedge:     0x1b6b7a,
+      Vault:     0x1c9c5a,
+    };
+    const w = isMe ? 1.02 : 0.78;
+    const h = isMe ? 1.38 : 1.06;
+    const gap = isMe ? 1.18 : 0.88;
+    const cardGeo = new THREE.BoxGeometry(w, 0.04, h);
+    const rimGeo = new THREE.BoxGeometry(w + 0.1, 0.025, h + 0.1);
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.45 });
+    bizList.forEach((bName, idx) => {
+      const col = BIZ_COLOR[bName] || 0xffd15c;
+      const tex = this.getTexture(`/art/${bName}.jpg`);
+      const topMat = tex
+        ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38 })
+        : new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.4 });
+      const slot = new THREE.Group();
+      const x = (idx - (bizList.length - 1) / 2) * gap;
+      slot.position.set(x, 0.02, 0);
+      slot.rotation.y = (idx - (bizList.length - 1) / 2) * -0.05;
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      rim.position.y = 0.01;
+      rim.castShadow = true;
+      const card = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat]);
+      card.position.y = 0.032;
+      card.castShadow = true;
+      card.receiveShadow = true;
+      slot.add(rim, card);
+      container.add(slot);
+    });
   }
 
   syncState(state) {
@@ -577,6 +630,11 @@ class Stage3D {
         av.faceMat.color.setHex(p.alive ? 0xffffff : 0x262222);
       }
       this.updateFan(av, p.alive ? p.handCount : 0);
+      const bKey = (p.biz || []).join('|');
+      if (av.lastBizKey !== bKey) {
+        av.lastBizKey = bKey;
+        this.renderBizRow3D(av.bizGroup, p.alive ? p.biz : [], false);
+      }
 
       const isCur = state.cur === p.idx && state.phase === 'playing';
       const canPick = this.pickAllowed.has(p.idx);
@@ -607,6 +665,14 @@ class Stage3D {
     const curAv = this.avatars.get(state.cur);
     if (curAv) {
       this.turnLight.position.set(curAv.basePos.x, 3.6, curAv.basePos.z + 0.8);
+    }
+
+    // Update YOUR own 3D face-up Ministry Industry row on the wooden table!
+    const meP = players[meIdx];
+    const myKey = meP && meP.alive ? (meP.biz || []).join('|') : '';
+    if (this.myBizGroup && this.myBizKey !== myKey) {
+      this.myBizKey = myKey;
+      this.renderBizRow3D(this.myBizGroup, meP && meP.alive ? meP.biz : [], true);
     }
 
     const topCard = state.tablePlays && state.tablePlays[0] && state.tablePlays[0].cards && state.tablePlays[0].cards[0];
