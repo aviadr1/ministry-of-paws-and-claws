@@ -676,7 +676,7 @@ class CardGame {
     for (const [k, v] of Object.entries(this.struck)) {
       if (v === i) delete this.struck[k];
     }
-    p.sh_take = 0; p.sh_gift = 0; p.sh_biz = 0;
+    p.sh_take = false; p.sh_gift = false; p.sh_biz = false;
     this.freeUsed = 0;
     this.trapUsedThisTurn = false;
     this.peekState = null;
@@ -823,12 +823,11 @@ class CardGame {
       if (cat === 'take' || cat === 'gift') return false;
     }
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
-    // Industries stack: every copy of a shield Industry is one block charge per round (refilled on its owner's turn).
-    const n = key => pw.filter(x => x === key).length;
-    const charge = (field, copies) => (Number(p[field]) || 0) < copies;
-    if (cat === 'take' && charge('sh_take', n('shield_take') + n('shield_all'))) { p.sh_take = (Number(p.sh_take) || 0) + 1; return 'ShieldCo'; }
-    if (cat === 'gift' && charge('sh_gift', n('shield_gift'))) { p.sh_gift = (Number(p.sh_gift) || 0) + 1; return 'MediaCo'; }
-    if (cat === 'biz' && charge('sh_biz', n('shield_biz'))) { p.sh_biz = (Number(p.sh_biz) || 0) + 1; return 'Lobbyists'; }
+    // An Industry only defends once you hold a pair of it (2+ copies); then it blocks once per round.
+    const pair = key => pw.filter(x => x === key).length >= 2;
+    if (cat === 'take' && !p.sh_take && (pair('shield_take') || pair('shield_all'))) { p.sh_take = true; return 'ShieldCo'; }
+    if (cat === 'gift' && !p.sh_gift && pair('shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
+    if (cat === 'biz' && !p.sh_biz && pair('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
     return false;
   }
 
