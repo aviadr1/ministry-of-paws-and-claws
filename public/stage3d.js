@@ -593,8 +593,8 @@ class Stage3D {
       }
 
       const owned = new Set(p.ministries || []);
-      const shIcon = p.biz && p.biz.includes('ShieldCo') ? (p.shieldUsed ? '💥' : '🛡') : '';
-      const lbIcon = p.biz && p.biz.includes('Lobbyists') ? (p.lobbyUsed ? '🔓' : '🔒') : '';
+      const shIcon = p.biz && p.biz.filter(b => b === 'ShieldCo').length >= 2 ? (p.shieldUsed ? '💥' : '🛡') : '';
+      const lbIcon = p.biz && p.biz.filter(b => b === 'Lobbyists').length >= 2 ? (p.lobbyUsed ? '🔓' : '🔒') : '';
       const minPips = state.cfg && state.cfg.ministry_win
         ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth (🛡=ShieldCo ready, 🔒=Lobbyists ready)">${owned.has('peace') ? '🔵' : '⚪'}${owned.has('education') ? '🟡' : '⚪'}${owned.has('love') ? '🔴' : '⚪'}${owned.has('wealth') ? '🟢' : '⚪'}${shIcon}${lbIcon}</span>`
         : '';

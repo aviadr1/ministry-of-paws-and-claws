@@ -828,10 +828,12 @@ class CardGame {
       if (cat === 'take' || cat === 'gift') return false;
     }
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
-    // Each defensive Industry blocks once per round. (Duplicates cannot be founded, so there is no stacking.)
-    if (cat === 'take' && !p.sh_take && (pw.includes('shield_take') || pw.includes('shield_all'))) { p.sh_take = true; return 'ShieldCo'; }
-    if (cat === 'gift' && !p.sh_gift && pw.includes('shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
-    if (cat === 'biz' && !p.sh_biz && pw.includes('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
+    // An Industry only defends once you hold a PAIR of it (2 copies); then it blocks one matching hit per round.
+    // A single copy still counts toward the 4 Ministries but gives no protection.
+    const pair = (...keys) => pw.filter(x => keys.includes(x)).length >= 2;
+    if (cat === 'take' && !p.sh_take && pair('shield_take', 'shield_all')) { p.sh_take = true; return 'ShieldCo'; }
+    if (cat === 'gift' && !p.sh_gift && pair('media_cycle', 'shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
+    if (cat === 'biz' && !p.sh_biz && pair('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
     return false;
   }
 
@@ -1039,7 +1041,6 @@ class CardGame {
     if (eff === 'found') {
       if (spec.kind !== 'biz') return { ok: false, error: 'Not a business' };
       if (this.foundedThisTurn && this.cfg.ministry_win) return { ok: false, error: 'Limit: 1 Business founded per turn' };
-      if (this.cfg.ministry_win && p.biz.includes(card)) return { ok: false, error: `You already own ${card}` };
       const costCard = par.costCard;
       if (this.cfg.found_cost > 0) {
         if (!costCard || p.hand.length < 3) return { ok: false, error: 'Need 1 extra card to discard (and keep 1)' };
