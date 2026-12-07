@@ -151,6 +151,8 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/start') return sendJson(res, 200, game.startGame());
       if (pathname === '/api/reset') return sendJson(res, 200, game.resetToLobby());
       if (pathname === '/api/action') { game.touch(body.pid, true); return sendJson(res, 200, game.handleAction(body.pid, body)); }
+      if (pathname === '/api/takedown') { game.touch(body.pid, true); return sendJson(res, 200, game.handleTakedown(body.pid, body)); }
+      if (pathname === '/api/takedown-pass') { game.touch(body.pid, true); return sendJson(res, 200, game.handleTakedownPass(body.pid)); }
       if (pathname === '/api/defend') { game.touch(body.pid, true); return sendJson(res, 200, game.handleDefend(body.pid, body)); }
       if (pathname === '/api/end-turn') { game.touch(body.pid, true); return sendJson(res, 200, game.endTurn(body.pid)); }
       if (pathname === '/api/emote') { game.touch(body.pid); return sendJson(res, 200, game.handleEmote(body.pid, body.emote)); }

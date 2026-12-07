@@ -152,6 +152,27 @@
       ministry: 'love', affil: 'kleptocracy',
       desc: 'DEDICATED REDIRECT: Bounce any attack to another rival — or swap 1 card with a rival.',
     },
+    // ---- TAKEDOWNS: playable any time, free, only while you own the Industry of the card's colour ----
+    Nope: {
+      name: 'Nope', fac: 'C', kind: 'act', tag: 'Law', combo: false, act: 'takedown', takedown: 'nope', ctr: 'none', power: null, copies: 1,
+      ministry: 'peace', affil: 'theocracy',
+      desc: 'TAKEDOWN (needs your Peace Industry). Any time, free: cancel the action that was just played.',
+    },
+    IllTakeThat: {
+      name: "I'll Take That", fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'takedown', takedown: 'take', ctr: 'none', power: null, copies: 1,
+      ministry: 'education', affil: 'kleptocracy',
+      desc: "TAKEDOWN (needs your Education Industry). Any time, free: cancel the action that was just played and take that card into your hand.",
+    },
+    LetsDistribute: {
+      name: "Let's Distribute That", fac: 'C', kind: 'act', tag: 'Party', combo: false, act: 'takedown', takedown: 'distribute', ctr: 'none', power: null, copies: 1,
+      ministry: 'love', affil: 'theocracy',
+      desc: "TAKEDOWN (needs your Love Industry). Any time, free: cancel the action just played and hand that card to a third player (discard it if only two players are left).",
+    },
+    HostileBailout: {
+      name: 'Hostile Bailout', fac: 'D', kind: 'act', tag: 'Money', combo: false, act: 'takedown', takedown: 'steal', ctr: 'none', power: null, copies: 1,
+      ministry: 'wealth', affil: 'oligarchy',
+      desc: 'TAKEDOWN (needs your Wealth Industry). Any time, free: take 1 random card from a rival\'s hand.',
+    },
     Lobby: {
       name: 'Lobby', fac: 'D', kind: 'act', tag: 'Media', combo: false, act: 'audit', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'idiocracy',
