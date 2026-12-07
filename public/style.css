@@ -221,16 +221,19 @@ body {
 .dock-bar .avatar-3d.me-3d .avatar-3d-inner { width: 60px; height: 60px; border-radius: 14px; border-width: 3px; box-shadow: 0 4px 0 #8a6400; }
 
 /* Fanned Exploding-Kittens-style Interactive Hand (curved arc, neighbor-parting, drag-to-play, deal-in!) */
+.my-zone.immersive-dock { overflow: visible !important; }
 .hand-fan-row {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: 26px 24px 6px;
-  overflow-x: auto;
-  overflow-y: visible;
+  padding: 74px 24px 8px;
+  margin-top: -48px;
+  overflow: visible !important;
+  pointer-events: none;
   min-height: 305px;
 }
 #myHand.hand-fan-row .card {
+  pointer-events: auto;
   width: 215px; min-width: 215px; max-width: 215px; flex-shrink: 0;
   margin-left: -42px;
   transform-origin: bottom center;
@@ -1337,7 +1340,7 @@ body {
 .ek-table-status {
   position: fixed;
   left: 50%;
-  top: 59%;
+  top: 51%;
   transform: translateX(-50%);
   z-index: 36;
   pointer-events: none;
@@ -1591,7 +1594,7 @@ body {
   pointer-events: none;
   position: fixed;
   top: 0; left: 0; right: 0;
-  z-index: 48;
+  z-index: 98;
   padding: 8px 14px !important;
 }
 .topbar .brand h1 { display: none !important; }
@@ -1619,6 +1622,7 @@ body {
   min-height: 0 !important;
 }
 .my-zone.immersive-dock #myStatus,
+.my-zone.immersive-dock #myBoard,
 .my-zone.immersive-dock #selectionInfo,
 .my-zone.immersive-dock #inlineRulesBtn { display: none !important; }
 .my-zone.immersive-dock #myBoard:empty { display: none !important; }

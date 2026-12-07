@@ -16,7 +16,7 @@
   let lastAnimSeq = null;
   let lastTurnNotified = -1;
   let seenBuildId = null;
-  let sfxEnabled = localStorage.getItem('mopc_sfx') !== '0';
+  let sfxEnabled = localStorage.getItem('mopc_sfx') === '1'; // OFF by default!
 
   // ---- Vintage Cinema, Propaganda, Jingle & Wilhelm Scream SFX Engine ----
   let audioCtx = null;
@@ -71,18 +71,28 @@
     }
   }
 
+  const activeAudio = new Set();
+  function stopAllSfx() {
+    for (const a of activeAudio) { try { a.pause(); a.currentTime = 0; } catch {} }
+    activeAudio.clear();
+  }
   function playClip(name, { vol = 0.65, maxMs = 0, delay = 0 } = {}) {
     if (!sfxEnabled || !SFX_FILES[name]) return;
     const go = () => {
+      if (!sfxEnabled) return;
       try {
         const base = sfxPool[name];
         const a = base ? base.cloneNode(true) : new Audio(SFX_FILES[name]);
         a.volume = Math.max(0, Math.min(1, vol));
+        activeAudio.add(a);
+        const cleanup = () => activeAudio.delete(a);
+        a.onended = cleanup;
         const p = a.play();
-        if (p && p.catch) p.catch(() => {});
+        if (p && p.catch) p.catch(cleanup);
         if (maxMs > 0) {
           setTimeout(() => {
             try { a.pause(); } catch {}
+            cleanup();
           }, maxMs);
         }
       } catch {}
@@ -1857,13 +1867,22 @@
   $('rulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('inlineRulesBtn').onclick = () => $('rulesOverlay').classList.remove('hidden');
   $('closeRules').onclick = () => $('rulesOverlay').classList.add('hidden');
-  function updateSfxBtn() { $('sfxBtn').textContent = sfxEnabled ? '🔊 SFX' : '🔇 Muted'; }
+  function updateSfxBtn() {
+    if (!$('sfxBtn')) return;
+    $('sfxBtn').textContent = sfxEnabled ? '🔊 SFX ON' : '🔇 SFX OFF';
+    $('sfxBtn').classList.toggle('btn-primary', sfxEnabled);
+  }
   updateSfxBtn();
-  $('sfxBtn').onclick = () => {
-    sfxEnabled = !sfxEnabled;
-    localStorage.setItem('mopc_sfx', sfxEnabled ? '1' : '0');
-    updateSfxBtn();
-  };
+  if ($('sfxBtn')) {
+    $('sfxBtn').onclick = e => {
+      e.stopPropagation();
+      sfxEnabled = !sfxEnabled;
+      localStorage.setItem('mopc_sfx', sfxEnabled ? '1' : '0');
+      if (!sfxEnabled) stopAllSfx();
+      else sfx.pipClick();
+      updateSfxBtn();
+    };
+  }
   if ($('logToggleBtn')) {
     $('logToggleBtn').onclick = () => $('logDrawer').classList.toggle('hidden');
   }

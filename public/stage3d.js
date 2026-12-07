@@ -62,6 +62,54 @@ function makeWoodTexture() {
   return tex;
 }
 
+function makeMiniCardBackTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 180;
+  const ctx = cv.getContext('2d');
+  // Thick black Oatmeal comic outline around every card so cards NEVER blob together!
+  ctx.fillStyle = '#14110f';
+  ctx.fillRect(0, 0, 128, 180);
+  const grad = ctx.createLinearGradient(0, 0, 128, 180);
+  grad.addColorStop(0, '#cf232c');
+  grad.addColorStop(1, '#8c141b');
+  ctx.fillStyle = grad;
+  ctx.fillRect(7, 7, 114, 166);
+  ctx.strokeStyle = 'rgba(255, 224, 130, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(16, 16, 96, 148);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCountBadgeTexture(count, alive = true) {
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
+  // Exploding Kittens 2 bright yellow-orange circular card-count badge with thick black ink ring!
+  ctx.beginPath();
+  ctx.arc(64, 64, 52, 0, Math.PI * 2);
+  ctx.fillStyle = '#14110f';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(64, 64, 44, 0, Math.PI * 2);
+  const g = ctx.createLinearGradient(0, 18, 0, 110);
+  if (!alive) { g.addColorStop(0, '#3a3532'); g.addColorStop(1, '#1a1614'); }
+  else if (count <= 2) { g.addColorStop(0, '#ff6b4a'); g.addColorStop(1, '#d92626'); }
+  else { g.addColorStop(0, '#ffe44d'); g.addColorStop(1, '#f59e0b'); }
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.fillStyle = (!alive || count <= 2) ? '#ffffff' : '#14110f';
+  ctx.font = '900 66px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(alive ? String(count) : '💀', 64, 68);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function makeDeckBackTexture() {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 700;
@@ -423,6 +471,12 @@ class Stage3D {
     pileMat.position.y = 0.015;
     this.pileGroup.add(pileMat);
     this.scene.add(this.pileGroup);
+
+    // 3D Row of YOUR Owned Ministry Industries laid face-up on the wood table in front of you!
+    this.myBizGroup = new THREE.Group();
+    this.myBizGroup.position.set(0, 0.04, 1.58);
+    this.myBizKey = '';
+    this.scene.add(this.myBizGroup);
   }
 
   buildAvatarStandee(player, pos) {
@@ -484,6 +538,11 @@ class Stage3D {
     fanGroup.position.set(0, 0.38, 1.05);
     group.add(fanGroup);
 
+    // 3D Owned Ministry Industry Cards laid face-up on the wood table in front of each opponent!
+    const bizGroup = new THREE.Group();
+    bizGroup.position.set(0, 0.03, 1.88);
+    group.add(bizGroup);
+
     // Invisible click hitbox for direct 3D targeting
     const hit = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.9, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 1.4;
@@ -507,32 +566,84 @@ class Stage3D {
     return {
       idx: player.idx,
       isMe: false,
-      group, standee, faceMat, aura, fanGroup, ring, pointer, hit, labelEl,
+      group, standee, faceMat, aura, fanGroup, bizGroup, ring, pointer, hit, labelEl,
       basePos: pos.clone(),
       recoil: 0,
       lunge: 0,
       lastHandCount: -1,
+      lastBizKey: '',
     };
   }
 
-  updateFan(av, count) {
-    if (av.isMe || av.lastHandCount === count) return;
+  updateFan(av, count, alive = true) {
+    if (av.isMe || (av.lastHandCount === count && av.lastAlive === alive)) return;
     if (av.lastHandCount >= 0) av.fanPop = 0.45;
     av.lastHandCount = count;
+    av.lastAlive = alive;
     while (av.fanGroup.children.length) av.fanGroup.remove(av.fanGroup.children[0]);
+    if (!this.miniCardBackTex) this.miniCardBackTex = makeMiniCardBackTexture();
     const n = Math.min(count, 9);
-    const cardMat = new THREE.MeshStandardMaterial({ color: 0x1a1414, roughness: 0.5 });
-    const backMat = new THREE.MeshStandardMaterial({ color: 0xb81d24, roughness: 0.45 });
-    const cardGeo = new THREE.BoxGeometry(0.55, 0.78, 0.03);
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x14110f, roughness: 0.55 });
+    const faceMat = new THREE.MeshBasicMaterial({ map: this.miniCardBackTex });
+    const cardGeo = new THREE.BoxGeometry(0.56, 0.8, 0.032);
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Mesh(cardGeo, [cardMat, cardMat, cardMat, cardMat, backMat, backMat]);
+      const m = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, edgeMat, edgeMat, faceMat, faceMat]);
       const t = n > 1 ? (i / (n - 1)) - 0.5 : 0;
-      m.position.set(t * Math.min(2.1, n * 0.3), 0.1, -Math.abs(t) * 0.14);
-      m.rotation.z = -t * 0.42;
+      // Distinct z-layering & crisp dark outlines so every card is clearly separated!
+      m.position.set(t * Math.min(2.2, n * 0.34), 0.12 - Math.abs(t) * 0.06, i * 0.025);
+      m.rotation.z = -t * 0.44;
       m.rotation.x = -0.35;
       m.castShadow = true;
       av.fanGroup.add(m);
     }
+    // Big, unmistakable Exploding Kittens 2 circular card-count badge right on the front-right of the fan!
+    const badgeMat = new THREE.SpriteMaterial({ map: makeCountBadgeTexture(count, alive), transparent: true, depthTest: false });
+    const badge = new THREE.Sprite(badgeMat);
+    badge.scale.set(0.76, 0.76, 1);
+    badge.position.set(Math.min(1.15, Math.max(0.55, n * 0.16 + 0.32)), 0.12, 0.42);
+    badge.renderOrder = 20;
+    av.fanGroup.add(badge);
+  }
+
+  renderBizRow3D(container, bizList, isMe = false) {
+    while (container.children.length) container.remove(container.children[0]);
+    if (!bizList || !bizList.length) return;
+    const BIZ_COLOR = {
+      ShieldCo:  0x1b6b7a, // Peace (blue)
+      MediaCo:   0xd99b00, // Education (gold)
+      Lobbyists: 0xc92a42, // Love (crimson)
+      Franchise: 0x1c9c5a, // Wealth (emerald)
+      Holding:   0x1c9c5a,
+      Hedge:     0x1b6b7a,
+      Vault:     0x1c9c5a,
+    };
+    const w = isMe ? 1.12 : 0.78;
+    const h = isMe ? 1.5 : 1.06;
+    const gap = isMe ? 1.28 : 0.88;
+    const cardGeo = new THREE.BoxGeometry(w, 0.04, h);
+    const rimGeo = new THREE.BoxGeometry(w + 0.1, 0.025, h + 0.1);
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.45 });
+    bizList.forEach((bName, idx) => {
+      const col = BIZ_COLOR[bName] || 0xffd15c;
+      const tex = this.getTexture(`/art/${bName}.jpg`);
+      const topMat = tex
+        ? new THREE.MeshBasicMaterial({ map: tex })
+        : new THREE.MeshBasicMaterial({ color: col });
+      const rimMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.4 });
+      const slot = new THREE.Group();
+      const x = (idx - (bizList.length - 1) / 2) * gap;
+      slot.position.set(x, 0.02, 0);
+      slot.rotation.y = (idx - (bizList.length - 1) / 2) * -0.05;
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      rim.position.y = 0.01;
+      rim.castShadow = true;
+      const card = new THREE.Mesh(cardGeo, [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat]);
+      card.position.y = 0.032;
+      card.castShadow = true;
+      card.receiveShadow = true;
+      slot.add(rim, card);
+      container.add(slot);
+    });
   }
 
   syncState(state) {
@@ -576,7 +687,12 @@ class Stage3D {
       if (av.faceMat && av.faceMat.color) {
         av.faceMat.color.setHex(p.alive ? 0xffffff : 0x262222);
       }
-      this.updateFan(av, p.alive ? p.handCount : 0);
+      this.updateFan(av, p.alive ? p.handCount : 0, p.alive);
+      const bKey = (p.biz || []).join('|');
+      if (av.lastBizKey !== bKey) {
+        av.lastBizKey = bKey;
+        this.renderBizRow3D(av.bizGroup, p.alive ? p.biz : [], false);
+      }
 
       const isCur = state.cur === p.idx && state.phase === 'playing';
       const canPick = this.pickAllowed.has(p.idx);
@@ -607,6 +723,14 @@ class Stage3D {
     const curAv = this.avatars.get(state.cur);
     if (curAv) {
       this.turnLight.position.set(curAv.basePos.x, 3.6, curAv.basePos.z + 0.8);
+    }
+
+    // Update YOUR own 3D face-up Ministry Industry row on the wooden table!
+    const meP = players[meIdx];
+    const myKey = meP && meP.alive ? (meP.biz || []).join('|') : '';
+    if (this.myBizGroup && this.myBizKey !== myKey) {
+      this.myBizKey = myKey;
+      this.renderBizRow3D(this.myBizGroup, meP && meP.alive ? meP.biz : [], true);
     }
 
     const topCard = state.tablePlays && state.tablePlays[0] && state.tablePlays[0].cards && state.tablePlays[0].cards[0];
