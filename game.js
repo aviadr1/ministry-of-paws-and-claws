@@ -1033,6 +1033,7 @@ class CardGame {
     if (eff === 'found') {
       if (spec.kind !== 'biz') return { ok: false, error: 'Not a business' };
       if (this.foundedThisTurn && this.cfg.ministry_win) return { ok: false, error: 'Limit: 1 Business founded per turn' };
+      if (this.cfg.ministry_win && p.biz.includes(card)) return { ok: false, error: `You already own ${card}` };
       const costCard = par.costCard;
       if (this.cfg.found_cost > 0) {
         if (!costCard || p.hand.length < 3) return { ok: false, error: 'Need 1 extra card to discard (and keep 1)' };
@@ -1060,6 +1061,16 @@ class CardGame {
       return { ok: true };
     }
 
+    // Validate target for targeted action cards so missing/invalid targets never silently burn a card!
+    if (['buyout', 'nation', 'gift', 'audit', 'purge', 'swap', 'bribe'].includes(eff)) {
+      if (par.target === undefined || par.target === null || !this.pl[par.target] || !this.pl[par.target].alive || par.target === i) {
+        return { ok: false, error: 'Select a valid rival target' };
+      }
+      if ((eff === 'buyout' || eff === 'nation') && this.pl[par.target].biz.length === 0 && this.pl[par.target].traps.length === 0) {
+        return { ok: false, error: 'Target has no Industries to hit' };
+      }
+    }
+
     // Action cards (Buyout steals directly without an extra discard tax!)
     removeOne(p.hand, card); this.discard.push(card);
 
@@ -1067,13 +1078,21 @@ class CardGame {
     this.lastCard = card; this.lastTag = spec.tag;
     const tIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : null);
     if (eff === 'redis_biz' && (par.from === undefined || par.from === null)) {
-      // Auto-pick the richest Business owner (excluding self unless nobody else has one) & poorest Ministry player!
+      // Auto-pick the richest Business owner (preferring unshielded on tie) & poorest Ministry player (preferring caster on tie)!
       const withBiz = this.rivals(i).filter(r => this.pl[r].biz.length > 0)
-        .sort((a, b) => (this.pl[b].biz.length - this.pl[a].biz.length) || (this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size));
+        .sort((a, b) =>
+          (this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size) ||
+          (this.pl[b].biz.length - this.pl[a].biz.length) ||
+          ((this.pl[a].biz.includes('Lobbyists') && !this.pl[a].sh_biz ? 1 : 0) - (this.pl[b].biz.includes('Lobbyists') && !this.pl[b].sh_biz ? 1 : 0))
+        );
       if (withBiz.length) {
         par.from = withBiz[0];
         const candidates = this.aliveIndices().filter(k => k !== par.from)
-          .sort((a, b) => (this.ownedMinistries(this.pl[a]).size - this.ownedMinistries(this.pl[b]).size) || (this.pl[a].biz.length - this.pl[b].biz.length));
+          .sort((a, b) =>
+            (this.ownedMinistries(this.pl[a]).size - this.ownedMinistries(this.pl[b]).size) ||
+            (this.pl[a].biz.length - this.pl[b].biz.length) ||
+            ((a === i ? 0 : 1) - (b === i ? 0 : 1))
+          );
         par.to = candidates.length ? candidates[0] : i;
       }
     }
@@ -1341,12 +1360,17 @@ class CardGame {
           me.biz.push(forged);
           this.addLog(`${k}-of-a-Kind SET! ${me.name} FORGED the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
         } else if (this.cfg.ministry_win && min) {
-          const victim = this.rivals(i).find(r => this.pl[r].biz.some(b => CARDS[b] && CARDS[b].ministry === min));
-          if (victim !== undefined) {
-            const bi = this.pl[victim].biz.findIndex(b => CARDS[b] && CARDS[b].ministry === min);
-            const smashed = this.pl[victim].biz.splice(bi, 1)[0];
+          // Honor chosen par.target if they own that Ministry; otherwise smash the RICHEST rival who owns it!
+          const preferred = (par.target !== undefined && par.target !== null && par.target !== i && this.pl[par.target] && this.pl[par.target].alive && this.pl[par.target].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
+            ? par.target
+            : [...this.rivals(i)]
+                .filter(r => this.pl[r].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
+                .sort((a, b) => this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size)[0];
+          if (preferred !== undefined) {
+            const bi = this.pl[preferred].biz.findIndex(b => CARDS[b] && CARDS[b].ministry === min);
+            const smashed = this.pl[preferred].biz.splice(bi, 1)[0];
             this.discard.push(smashed);
-            this.addLog(`${k}-of-a-Kind SET! ${me.name} smashed ${this.pl[victim].name}'s ${smashed}!`, 'danger');
+            this.addLog(`${k}-of-a-Kind SET! ${me.name} smashed ${this.pl[preferred].name}'s ${smashed}!`, 'danger');
           } else {
             this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} matching Ministry cards!`, 'good');
           }
