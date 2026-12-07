@@ -98,7 +98,7 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). A PAIR of ShieldCo blocks 1 card-taking attack per round!',
+      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). A PAIR of ShieldCo blocks 1 Purge, Lobby, or Bribe attack per round!',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
