@@ -1236,11 +1236,11 @@ class CardGame {
         if (t.biz.length) {
           const b = popRand(t.biz);
           this.exile.push(b);
-          this.addLog(`${me.name} NATIONALIZED ${t.name}'s ${b} and forced them to draw 2 cards!`, 'danger');
+          this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s ${b} — smashed it and forced them to draw 2 cards!`, 'danger');
           for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         } else if (t.traps.length) {
           this.exile.push(popRand(t.traps));
-          this.addLog(`${me.name} nationalized ${t.name}'s Trap!`, 'info');
+          this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s Trap!`, 'info');
         }
       }
     } else if (eff === 'repeal') {

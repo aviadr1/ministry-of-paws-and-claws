@@ -52,9 +52,9 @@
       desc: 'Target a rival on 1–2 cards: force them to draw 3 cards immediately!',
     },
     Nationalize: {
-      name: 'Nationalize', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'none', power: null, copies: 3,
+      name: 'Tariffs', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'oligarchy',
-      desc: 'Smash 1 rival Business AND force them to draw 2 cards!',
+      desc: 'TARIFFS: Smash 1 rival Industry AND force them to draw 2 cards!',
     },
     Strike: {
       name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'none', power: null, copies: 2,
@@ -123,7 +123,7 @@
     Lobbyists: {
       name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_biz', copies: 3,
       ministry: 'love', affil: 'oligarchy',
-      desc: 'LOVE INDUSTRY: Blocks 1 Buyout/Nationalize per turn! (1 of 4 Ministries needed to win.)',
+      desc: 'LOVE INDUSTRY: Blocks 1 Buyout/Tariffs per turn! (1 of 4 Ministries needed to win.)',
     },
     Vault: {
       name: 'Vault', fac: 'D', kind: 'biz', tag: 'Money', combo: true, act: 'found', ctr: 'gift', power: 'trap_slot', copies: 1,

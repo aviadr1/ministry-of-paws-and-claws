@@ -1131,8 +1131,8 @@
             });
           });
         } else if (c.act === 'nation') {
-          addBtn(`Nationalize Rival Biz${et1}`, 'btn-primary', () => {
-            pickRival('Nationalize', 'Choose a rival with a Business or Trap:', r => r.biz.length > 0 || r.trapCount > 0, target => {
+          addBtn(`Slap Tariffs on Rival Industry${et1}`, 'btn-primary', () => {
+            pickRival('Tariffs', 'Choose a rival with an Industry or Trap to hit with Tariffs:', r => r.biz.length > 0 || r.trapCount > 0, target => {
               sendAction({ eff: 'nation', card: cardName, par: { target } });
             });
           });
