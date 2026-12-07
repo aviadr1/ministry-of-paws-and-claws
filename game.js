@@ -82,7 +82,7 @@ const MODE_OVERLAYS = {
   // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true,
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, set_found: true, start_industry: false,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
                         Buyout: 3, Nationalize: 3, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
@@ -360,6 +360,19 @@ class CardGame {
       }
     }
 
+    if (this.cfg.start_industry) {
+      // Everyone opens with a different Ministry Industry in hand, so nobody starts at 0 Ministries.
+      const mins = shuffle(['peace', 'education', 'love', 'wealth']);
+      this.pl.forEach((p, i) => {
+        const m = mins[i % mins.length];
+        const at = real.findIndex(c => CARDS[c].kind === 'biz' && CARDS[c].ministry === m);
+        if (at < 0 || p.hand.some(c => CARDS[c].kind === 'biz' && CARDS[c].ministry === m)) return;
+        const [ind] = real.splice(at, 1);
+        real.push(p.hand.splice(Math.floor(Math.random() * p.hand.length), 1)[0]);   // swap out one random starter
+        p.hand.push(ind);
+      });
+      shuffle(real);
+    }
     const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = Math.floor(Math.random() * this.pl.length);   // anyone can go first
@@ -831,7 +844,7 @@ class CardGame {
       const ctr = CARDS[c].ctr;
       if (!ctr || ctr === 'none') return;
       if (ctr === 'any' || ctr === cat) opts.push({ src, card: c, kind: 'cancel' });
-      else if (ctr === 'redirect' && (cat === 'take' || cat === 'gift') && eff !== 'redis' && eff !== 'meld') {
+      else if (ctr === 'redirect' && (cat === 'take' || cat === 'gift' || cat === 'biz') && eff !== 'redis' && eff !== 'meld') {
         for (const r of this.rivals(actorIdx)) {
           if (r !== vIdx) opts.push({ src, card: c, kind: 'redir', newTarget: r });
         }
@@ -1281,6 +1294,23 @@ class CardGame {
       const k = (par.cards || []).length;
       if (k === 2) {
         this.addLog(`2-of-a-Kind! ${me.name} dumped 2 matching Ministry cards!`, 'good');
+      } else if (k >= 3 && this.cfg.set_found) {
+        // A 3-set charters that Ministry's Industry for the setter (hand, then deck, then discard). Nobody draws.
+        const m = CARDS[par.cards[0]].ministry;
+        const mine = this.ownedMinistries(me);
+        const isInd = c => typeof c === 'string' && CARDS[c] && CARDS[c].kind === 'biz' && CARDS[c].ministry === m;
+        if (mine.has(m)) {
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} already holds the ${m} Industry.`, 'good');
+        } else {
+          let src = null, at = me.hand.findIndex(isInd);
+          if (at >= 0) { src = me.hand; }
+          else if ((at = this.deck.findIndex(isInd)) >= 0) { src = this.deck; }
+          else if ((at = this.discard.findIndex(isInd)) >= 0) { src = this.discard; }
+          if (src) {
+            me.biz.push(src.splice(at, 1)[0]);
+            this.addLog(`${k}-of-a-Kind SET! ${me.name} chartered the ${m.toUpperCase()} Industry!`, 'good');
+          } else this.addLog(`${k}-of-a-Kind SET! No ${m} Industry is left to charter.`, 'good');
+        }
       } else if (k >= 3) {
         const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
         if (leader !== undefined) {
