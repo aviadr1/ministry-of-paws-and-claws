@@ -221,16 +221,19 @@ body {
 .dock-bar .avatar-3d.me-3d .avatar-3d-inner { width: 60px; height: 60px; border-radius: 14px; border-width: 3px; box-shadow: 0 4px 0 #8a6400; }
 
 /* Fanned Exploding-Kittens-style Interactive Hand (curved arc, neighbor-parting, drag-to-play, deal-in!) */
+.my-zone.immersive-dock { overflow: visible !important; }
 .hand-fan-row {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: 26px 24px 6px;
-  overflow-x: auto;
-  overflow-y: visible;
+  padding: 74px 24px 8px;
+  margin-top: -48px;
+  overflow: visible !important;
+  pointer-events: none;
   min-height: 305px;
 }
 #myHand.hand-fan-row .card {
+  pointer-events: auto;
   width: 215px; min-width: 215px; max-width: 215px; flex-shrink: 0;
   margin-left: -42px;
   transform-origin: bottom center;
