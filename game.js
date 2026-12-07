@@ -83,7 +83,7 @@ const MODE_OVERLAYS = {
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
               found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 1, ministry_win: true, start_industry: true,
-              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true, recycle_exile: true,
+              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true,
               copies: {
                 // 52 cards: 12 Industries (3 per colour) + 8 Takedowns (2 per colour) + 32 actions (8 per colour)
                 ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
@@ -166,7 +166,6 @@ class CardGame {
     this.pl = [];
     this.deck = [];
     this.discard = [];
-    this.exile = [];
     this.regs = [];
     this.struck = {};
     this.extraDraw = {}; // seatIdx -> bonus forced draws next turn (from Strike!)
@@ -650,12 +649,12 @@ class CardGame {
       let popped = 0;
       for (const j of al) {
         if (this.pl[j].biz.length) {
-          this.toExile(popRand(this.pl[j].biz));
+          this.discard.push(popRand(this.pl[j].biz));
           popped++;
         }
       }
       this.lastEvent = { kind: 'crisis', id: kind, title: info.name, desc: `${popped} Business(es) burst!` };
-      this.addLog(`CRISIS: Market Bubble! ${popped} business(es) exiled.`, 'crisis');
+      this.addLog(`CRISIS: Market Bubble! ${popped} business(es) discarded.`, 'crisis');
     } else if (kind === 'leveling') {
       const hs = al.map(j => ({ h: this.pl[j].hand.length, j }));
       const lo = Math.min(...hs.map(x => x.h));
@@ -928,9 +927,6 @@ class CardGame {
     return r;
   }
 
-  // Smashed Industries and other 'exiled' cards: gone for good in the big decks, recycled with the discard in the 52-card game.
-  toExile(...cards) { (this.cfg.recycle_exile ? this.discard : this.exile).push(...cards); }
-
   // ---- Takedowns ----
   // A Takedown is itself an action: while one is waiting for answers, any other player may answer it with their own Takedown.
   // this.tdStack holds Takedowns waiting for answers; the TOP item (else the pending action) is what an answer targets.
@@ -1190,7 +1186,7 @@ class CardGame {
       const b1 = par.b1 || p.biz[0];
       const b2 = par.b2 || p.biz[1];
       if (!removeOne(p.biz, b1) || !removeOne(p.biz, b2)) return { ok: false, error: 'Invalid businesses' };
-      this.toExile(b1, b2);
+      this.discard.push(b1, b2);
       p.mega += 1;
       this.playsLeft -= 1;
       this.recordPlay(p, [b1, b2], 'Merged → Conglomerate', 'good');
@@ -1290,7 +1286,7 @@ class CardGame {
       this.regs.push(card);
       if (this.regs.length > this.cfg.max_regs) {
         const old = this.regs.shift();
-        this.toExile(old);
+        this.discard.push(old);
         this.addLog(`Old regulation ${old} was pushed out!`, 'reg');
       }
       if (free) this.freeUsed += 1; else this.playsLeft -= 1;
@@ -1302,8 +1298,8 @@ class CardGame {
         for (const q of this.pl) {
           if (q.alive && q.biz.length > cap) {
             const lost = q.biz.pop();
-            this.toExile(lost);
-            this.addLog(`Antitrust forced ${q.name} to exile ${lost}!`, 'reg');
+            this.discard.push(lost);
+            this.addLog(`Antitrust forced ${q.name} to discard ${lost}!`, 'reg');
           }
         }
       }
@@ -1555,18 +1551,18 @@ class CardGame {
       if (t) {
         if (t.biz.length) {
           const b = popRand(t.biz);
-          this.toExile(b);
+          this.discard.push(b);
           this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s ${b} — smashed it and forced them to draw 2 cards!`, 'danger');
           for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         } else if (t.traps.length) {
-          this.toExile(popRand(t.traps));
+          this.discard.push(popRand(t.traps));
           this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s Trap!`, 'info');
         }
       }
     } else if (eff === 'repeal') {
       if (this.regs.length) {
         const old = this.regs.shift();
-        this.toExile(old);
+        this.discard.push(old);
         this.addLog(`${me.name} REPEALED regulation ${old}!`, 'reg');
       }
     } else if (eff === 'strike') {
@@ -1643,7 +1639,7 @@ class CardGame {
     } else if (eff === 'dragnet') {
       const t = this.pl[par.target];
       if (t && t.traps.length) {
-        this.toExile(...t.traps);
+        this.discard.push(...t.traps);
         t.traps = [];
         this.addLog(`${me.name} ran a Dragnet, wiping ${t.name}'s Traps!`, 'info');
       }

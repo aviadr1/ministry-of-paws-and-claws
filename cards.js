@@ -69,14 +69,14 @@
     Dragnet: {
       name: 'Dragnet', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'dragnet', ctr: 'biz', power: null, copies: 1,
       ministry: 'peace', affil: 'theocracy',
-      desc: 'Exile all face-down Traps belonging to one rival.',
+      desc: 'Discard all face-down Traps belonging to one rival.',
     },
 
     // ---- CATS: Conditional Regulations ----
     Antitrust: {
       name: 'Antitrust', fac: 'C', kind: 'reg', tag: 'State', combo: true, act: 'enact', ctr: 'biz', power: 'reg_antitrust', copies: 1,
       ministry: 'education', affil: 'oligarchy',
-      desc: 'REGULATION: Lowers everyone\'s Business cap by 1. Anyone over cap immediately exiles 1 Business.',
+      desc: 'REGULATION: Lowers everyone\'s Business cap by 1. Anyone over cap immediately discards 1 Business.',
     },
     WealthTax: {
       name: 'WealthTax', fac: 'C', kind: 'reg', tag: 'Party', combo: true, act: 'enact', ctr: 'gift', power: 'reg_wealthtax', copies: 1,
@@ -205,7 +205,7 @@
     },
     bubble: {
       id: 'bubble', name: 'MARKET BUBBLE',
-      desc: 'Every Business owner immediately exiles 1 random Business!',
+      desc: 'Every Business owner immediately discards 1 random Business!',
     },
     boom: {
       id: 'boom', name: 'ECONOMIC BOOM',
