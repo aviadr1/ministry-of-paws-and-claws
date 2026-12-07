@@ -1505,11 +1505,12 @@
         $('meCorner').classList.remove('hidden');
         $('meCorner').classList.toggle('my-turn', isMyTurn() && me.alive);
         const avUrl = avatarFor(me.name, me.idx);
-        if ($('meCutoutImg').dataset.src !== avUrl) {
-          $('meCutoutImg').dataset.src = avUrl;
+        if ($('meCutoutImg').dataset.cutoutSrc !== avUrl) {
           if (typeof window.makeAvatarCutout === 'function') {
+            $('meCutoutImg').dataset.cutoutSrc = avUrl;
             window.makeAvatarCutout(avUrl, dataUrl => { $('meCutoutImg').src = dataUrl; });
-          } else {
+          } else if ($('meCutoutImg').dataset.rawSrc !== avUrl) {
+            $('meCutoutImg').dataset.rawSrc = avUrl;
             $('meCutoutImg').src = avUrl;
           }
         }

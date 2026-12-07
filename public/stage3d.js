@@ -990,6 +990,15 @@ class Stage3D {
 }
 
 window.makeAvatarCutout = makeCutoutTexture;
+// Immediately cut out the bottom-left player avatar if app.js already rendered before stage3d.js finished loading!
+(() => {
+  const img = document.getElementById('meCutoutImg');
+  const raw = img && (img.dataset.rawSrc || img.getAttribute('src'));
+  if (img && raw && raw.startsWith('/art/avatars/') && img.dataset.cutoutSrc !== raw) {
+    img.dataset.cutoutSrc = raw;
+    makeCutoutTexture(raw, dataUrl => { img.src = dataUrl; });
+  }
+})();
 window.initStage3D = function (container) {
   try {
     return new Stage3D(container);

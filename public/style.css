@@ -1634,6 +1634,11 @@ body {
   box-shadow: 0 4px 0 #14110f;
 }
 
-/* Clean compact Bomb Gauge (just % + needle + deck count, no discard text clutter) */
+/* Clean compact Bomb Gauge tucked neatly in top-left corner — never overlaps Seat 1's nameplate! */
+.floating-left-hud { top: 8px !important; left: 10px !important; max-width: 145px !important; }
+.floating-left-hud .floating-regs:empty,
+.floating-left-hud .reg-empty { display: none !important; }
 .ek-danger-gauge .gauge-foot { display: none !important; }
-.ek-danger-gauge { min-width: 146px; padding: 8px 12px !important; }
+.ek-danger-gauge { min-width: 118px; padding: 6px 10px !important; }
+#myHand.hand-fan-row { padding-left: 168px !important; padding-right: 24px !important; }
+.me-corner .me-cutout-img { width: 118px !important; height: 118px !important; }
