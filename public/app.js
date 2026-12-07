@@ -1084,6 +1084,8 @@
           addBtn(`Enact Regulation: ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
         } else if (c.act === 'draw2' || c.act === 'bail') {
           addBtn(`Play ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
+        } else if (c.act === 'redis_biz') {
+          addBtn(`⚖️ Redistribute Richest Industry${et1}`, 'btn-primary', () => sendAction({ eff: 'redis_biz', card: cardName, par: {} }));
         } else if (c.act === 'peek') {
           addBtn(`🕵️ Peek Top 3 Deck${et1}`, 'btn-primary', () => sendAction({ eff: 'peek', card: cardName }));
         } else if (c.act === 'audit') {
@@ -1129,8 +1131,8 @@
             });
           });
         } else if (c.act === 'nation') {
-          addBtn(`Nationalize Rival Biz${et1}`, 'btn-primary', () => {
-            pickRival('Nationalize', 'Choose a rival with a Business or Trap:', r => r.biz.length > 0 || r.trapCount > 0, target => {
+          addBtn(`Slap Tariffs on Rival Industry${et1}`, 'btn-primary', () => {
+            pickRival('Tariffs', 'Choose a rival with an Industry or Trap to hit with Tariffs:', r => r.biz.length > 0 || r.trapCount > 0, target => {
               sendAction({ eff: 'nation', card: cardName, par: { target } });
             });
           });
@@ -1204,6 +1206,13 @@
       }
     }
 
+    if (!state.mediaUsedThisTurn && me.biz && me.biz.includes('MediaCo') && me.hand && me.hand.length >= 2) {
+      addBtn('🔄 MediaCo Cycle (Free)', 'btn-warn', () => {
+        pickOtherCard('MediaCo Cycle', 'Pick 1 card from your hand to discard and draw 1 fresh card:', -1, null, dropCard => {
+          sendAction({ eff: 'media_cycle', par: { dropCard } });
+        });
+      });
+    }
     if (selCards.length > 0) {
       addBtn('Clear', 'btn-sm', () => { selectedIndices = []; render(); });
     }
@@ -1906,6 +1915,17 @@
   $('closeSettings').onclick = () => $('settingsOverlay').classList.add('hidden');
 
   function buildRules(c) {
+    if (c.ministry_win) {
+      return [
+        `<b>Goal — 4-Ministry Total Control:</b> Control all <b>4 Ministries</b> (🔵 Peace, 🟡 Education, 🔴 Love, 🟢 Wealth) in either of two ways:`,
+        `<b>1. TOTAL MONOPOLY:</b> Own all <b>4 Ministry Industries</b> on the table (🔵 <b>ShieldCo</b>, 🟡 <b>MediaCo</b>, 🔴 <b>Lobbyists</b>, 🟢 <b>Franchise</b>).`,
+        `<b>2. SUPREME TYRANT:</b> Own <b>3 Ministry Industries</b> on the table <i>and</i> shed your hand down to <b>1 remaining Tyrant card</b> whose Ministry completes the 4th!`,
+        `<b>Your Turn:</b> Draw 1 card and make 1 play (or 2 with <b>Franchise</b>; max 1 Business founded per turn). Discard pile automatically reshuffles when the deck empties.`,
+        `<b>The 4 Industries (play directly onto the table):</b> 🔵 <b>ShieldCo</b> (Peace — blocks 1 Attack/Gift per turn &amp; sheds 1 card), 🟡 <b>MediaCo</b> (Education — 1 free card-cycle per turn), 🔴 <b>Lobbyists</b> (Love — blocks 1 Buyout/Tariffs/Redistribute per turn), 🟢 <b>Franchise</b> (Wealth — +1 Play per turn).`,
+        `<b>Ministry Color Sets:</b> Play <b>2 matching Ministry cards</b> to dump both. Play <b>3 matching Ministry cards</b> to <b>FORGE that Ministry's Industry</b> directly onto your board (or smash a rival's Industry of that color if you already own it!).`,
+        `<b>Sabotage &amp; Dedicated Counters:</b> Use <b>Buyout</b> (steal Industry), <b>Tariffs</b> (smash Industry + rival draws 2), <b>Redistribute</b> (seize Industry from richest tycoon → poorest player), <b>Gift</b>, <b>Layoff</b>, <b>Lobby</b>, <b>Takeover</b>, and <b>Purge</b>. Only <b>Bail</b> (VETO any attack) and <b>Bribe</b> (REDIRECT any attack) can counter — countering draws a replacement card.`,
+      ].map(x => `<li>${x}</li>`).join('');
+    }
     const L = [];
     L.push(c.two_stage
       ? `<b>Stage 1 - HOARDING:</b> draw ${c.draw_n} cards a turn. Found <b>Businesses</b> (costs ${c.found_cost ? '1 extra discard' : 'nothing extra'})${c.biz_combine ? ', merge two into a <b>Conglomerate</b> (+1 play, counts as 2)' : ''}${c.reg ? ', enact table-wide <b>Regulations</b>' : ''}${c.set_play ? ' and collect matching sets' : ''}.`

@@ -82,11 +82,11 @@ const MODE_OVERLAYS = {
   // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, set_found: true, start_industry: true,
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, start_industry: true,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
-                        Buyout: 3, Nationalize: 3, Lobby: 3, Takeover: 2, Purge: 3,
+                        Buyout: 3, Nationalize: 3, Redistribute: 2, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
-                        Propaganda: 0, Strike: 0, Redistribute: 0,
+                        Propaganda: 0, Strike: 0,
                         Holding: 0, Hedge: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
   expert:   {},
 };
@@ -166,6 +166,8 @@ class CardGame {
     this.struck = {};
     this.extraDraw = {}; // seatIdx -> bonus forced draws next turn (from Strike!)
     this.trapUsedThisTurn = false;
+    this.foundedThisTurn = false;
+    this.mediaUsedThisTurn = false;
     this.pendingReinsert = null; // { playerIdx, card } — human chooses where to plant a defused Austerity Bomb!
     this.peekState = null;       // { playerIdx, cards } — private top-3 deck peek (Propaganda!)
     this.crises = 0;
@@ -376,7 +378,7 @@ class CardGame {
     const cr = crisisMixFor(this.cfg).map(t => `CRISIS:${t}`);
     this.deck = shuffle([...real, ...cr]);
     this.cur = Math.floor(Math.random() * this.pl.length);   // anyone can go first
-    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. ${this.cfg.biz_cards ? 'Build an engine or race to 1 card' : 'Race to 1 card'}${this.cfg.lap ? ' & survive 1 lap' : ' and win on the spot'}${this.cfg.austerity_n ? ' (watch out for Austerity Bombs!)' : ''}.`, 'phase');
+    this.addLog(`Game started in ${detectMode(this.cfg).toUpperCase()} mode. ${MODE_BLURB[detectMode(this.cfg)] || ''}`, 'phase');
     this.beginTurn(this.cur);
     this.pushAnim('start', this.cur);
     this.emit();
@@ -679,6 +681,8 @@ class CardGame {
     p.sh_take = false; p.sh_gift = false; p.sh_biz = false;
     this.freeUsed = 0;
     this.trapUsedThisTurn = false;
+    this.foundedThisTurn = false;
+    this.mediaUsedThisTurn = false;
     this.peekState = null;
     this.lastTag = null;
     this.lastCard = null;
@@ -809,6 +813,7 @@ class CardGame {
   victims(eff, par) {
     if (eff === 'gift') return [[par.target, 'gift']];
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
+    if (eff === 'redis_biz' && par.from !== undefined && par.from !== null) return [[par.from, 'biz']];
     if (['seize', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
     if (['nation', 'strike', 'buyout', 'dragnet'].includes(eff)) return [[par.target, 'biz']];
     if (eff === 'meld') return []; // Sets resolve cleanly without misleading single-target cancel prompts!
@@ -823,11 +828,10 @@ class CardGame {
       if (cat === 'take' || cat === 'gift') return false;
     }
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
-    // An Industry only defends once you hold a pair of it (2+ copies); then it blocks once per round.
-    const pair = key => pw.filter(x => x === key).length >= 2;
-    if (cat === 'take' && !p.sh_take && (pair('shield_take') || pair('shield_all'))) { p.sh_take = true; return 'ShieldCo'; }
-    if (cat === 'gift' && !p.sh_gift && pair('shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
-    if (cat === 'biz' && !p.sh_biz && pair('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
+    // Each defensive Industry blocks once per round. (Duplicates cannot be founded, so there is no stacking.)
+    if (cat === 'take' && !p.sh_take && (pw.includes('shield_take') || pw.includes('shield_all'))) { p.sh_take = true; return 'ShieldCo'; }
+    if (cat === 'gift' && !p.sh_gift && pw.includes('shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
+    if (cat === 'biz' && !p.sh_biz && pw.includes('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
     return false;
   }
 
@@ -840,7 +844,9 @@ class CardGame {
       if (ctr === 'any' || ctr === cat) opts.push({ src, card: c, kind: 'cancel' });
       else if (ctr === 'redirect' && (cat === 'take' || cat === 'gift' || cat === 'biz') && eff !== 'redis' && eff !== 'meld') {
         for (const r of this.rivals(actorIdx)) {
-          if (r !== vIdx) opts.push({ src, card: c, kind: 'redir', newTarget: r });
+          if (r === vIdx) continue;
+          if (cat === 'biz' && this.pl[r].biz.length === 0) continue;
+          opts.push({ src, card: c, kind: 'redir', newTarget: r });
         }
       }
     };
@@ -954,6 +960,22 @@ class CardGame {
       return { ok: true };
     }
 
+    // Free once-per-turn MediaCo card cycle (discard 1, draw 1 fresh card!)
+    if (eff === 'media_cycle') {
+      if (this.mediaUsedThisTurn) return { ok: false, error: 'Already used MediaCo cycle this turn' };
+      if (!this.powers(i).includes('media_cycle')) return { ok: false, error: 'You need MediaCo to cycle a card' };
+      if (!par.dropCard || !p.hand.includes(par.dropCard)) return { ok: false, error: 'Choose a card to cycle' };
+      removeOne(p.hand, par.dropCard);
+      this.discard.push(par.dropCard);
+      this.mediaUsedThisTurn = true;
+      this.drawCard(i);
+      this.recordPlay(p, [par.dropCard], 'MediaCo Cycle (Free)', 'good');
+      this.addLog(`${p.name} used MediaCo to cycle 1 card for a fresh draw!`, 'good');
+      this.checkInstantWin();
+      this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
+      return { ok: true };
+    }
+
     // Standard single-card play
     if (!card || !p.hand.includes(card)) return { ok: false, error: 'Card not in hand' };
     if (p.hand.length < 2) return { ok: false, error: 'Cannot play your last card' };
@@ -1016,6 +1038,8 @@ class CardGame {
 
     if (eff === 'found') {
       if (spec.kind !== 'biz') return { ok: false, error: 'Not a business' };
+      if (this.foundedThisTurn && this.cfg.ministry_win) return { ok: false, error: 'Limit: 1 Business founded per turn' };
+      if (this.cfg.ministry_win && p.biz.includes(card)) return { ok: false, error: `You already own ${card}` };
       const costCard = par.costCard;
       if (this.cfg.found_cost > 0) {
         if (!costCard || p.hand.length < 3) return { ok: false, error: 'Need 1 extra card to discard (and keep 1)' };
@@ -1028,6 +1052,7 @@ class CardGame {
         removeOne(p.hand, card);
       }
       p.biz.push(card);
+      this.foundedThisTurn = true;
       if (free) this.freeUsed += 1; else this.playsLeft -= 1;
       this.lastCard = card; this.lastTag = spec.tag;
       this.recordPlay(p, [card], `Founded Business${free ? ' ⚡' : ''}`, 'good');
@@ -1042,14 +1067,44 @@ class CardGame {
       return { ok: true };
     }
 
+    // Validate target for targeted action cards so missing/invalid targets never silently burn a card!
+    if (['buyout', 'nation', 'gift', 'audit', 'purge', 'swap', 'bribe'].includes(eff)) {
+      if (par.target === undefined || par.target === null || !this.pl[par.target] || !this.pl[par.target].alive || par.target === i) {
+        return { ok: false, error: 'Select a valid rival target' };
+      }
+      if ((eff === 'buyout' || eff === 'nation') && this.pl[par.target].biz.length === 0 && this.pl[par.target].traps.length === 0) {
+        return { ok: false, error: 'Target has no Industries to hit' };
+      }
+    }
+
     // Action cards (Buyout steals directly without an extra discard tax!)
     removeOne(p.hand, card); this.discard.push(card);
 
     if (free) this.freeUsed += 1; else this.playsLeft -= 1;
     this.lastCard = card; this.lastTag = spec.tag;
     const tIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : null);
-    const tName = tIdx !== null && this.pl[tIdx] ? ` → ${this.pl[tIdx].name}` : '';
-    this.recordPlay(p, [card], `${eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play', tIdx);
+    if (eff === 'redis_biz' && (par.from === undefined || par.from === null)) {
+      // Auto-pick the richest Business owner (preferring unshielded on tie) & poorest Ministry player (preferring caster on tie)!
+      const withBiz = this.rivals(i).filter(r => this.pl[r].biz.length > 0)
+        .sort((a, b) =>
+          (this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size) ||
+          (this.pl[b].biz.length - this.pl[a].biz.length) ||
+          ((this.pl[a].biz.includes('Lobbyists') && !this.pl[a].sh_biz ? 1 : 0) - (this.pl[b].biz.includes('Lobbyists') && !this.pl[b].sh_biz ? 1 : 0))
+        );
+      if (withBiz.length) {
+        par.from = withBiz[0];
+        const candidates = this.aliveIndices().filter(k => k !== par.from)
+          .sort((a, b) =>
+            (this.ownedMinistries(this.pl[a]).size - this.ownedMinistries(this.pl[b]).size) ||
+            (this.pl[a].biz.length - this.pl[b].biz.length) ||
+            ((a === i ? 0 : 1) - (b === i ? 0 : 1))
+          );
+        par.to = candidates.length ? candidates[0] : i;
+      }
+    }
+    const finalTIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : tIdx);
+    const tName = finalTIdx !== null && this.pl[finalTIdx] ? ` → ${this.pl[finalTIdx].name}` : '';
+    this.recordPlay(p, [card], `${eff === 'redis_biz' ? 'REDISTRIBUTE' : eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play', finalTIdx);
     this.addLog(`${p.name} played ${card}${free ? ' (FREE COMBO!)' : ''}!`, 'info');
 
     const vq = this.victims(eff, par);
@@ -1160,6 +1215,19 @@ class CardGame {
         if (this.deck.length) this.drawCard(par.target);
         this.addLog(`${me.name} dumped a card on ${t.name} AND forced them to draw +1!`, 'info');
       }
+    } else if (eff === 'redis_biz') {
+      const from = this.pl[par.from], to = this.pl[par.to];
+      if (from && to && from.alive && to.alive && from.biz.length) {
+        const toMins = this.ownedMinistries(to);
+        const wantIdx = from.biz.findIndex(b => CARDS[b] && !toMins.has(CARDS[b].ministry));
+        const b = wantIdx >= 0 ? from.biz.splice(wantIdx, 1)[0] : popRand(from.biz);
+        to.biz.push(b);
+        this.addLog(`${me.name} REDISTRIBUTED ${from.name}'s ${b} to ${to.name}!`, 'phase');
+        const toWin = this.checkWinCondition(to);
+        if (toWin && this.phase === 'playing') this.triggerWin(par.to, toWin);
+      } else {
+        this.addLog(`${me.name} played Redistribute (no rival Industries to redistribute).`, 'info');
+      }
     } else if (eff === 'redis') {
       const a = this.pl[par.from], b = this.pl[par.to];
       if (a && b && a.alive && b.alive && a.hand.length) {
@@ -1193,11 +1261,11 @@ class CardGame {
         if (t.biz.length) {
           const b = popRand(t.biz);
           this.exile.push(b);
-          this.addLog(`${me.name} NATIONALIZED ${t.name}'s ${b} and forced them to draw 2 cards!`, 'danger');
+          this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s ${b} — smashed it and forced them to draw 2 cards!`, 'danger');
           for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         } else if (t.traps.length) {
           this.exile.push(popRand(t.traps));
-          this.addLog(`${me.name} nationalized ${t.name}'s Trap!`, 'info');
+          this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s Trap!`, 'info');
         }
       }
     } else if (eff === 'repeal') {
@@ -1285,33 +1353,39 @@ class CardGame {
         this.addLog(`${me.name} ran a Dragnet, wiping ${t.name}'s Traps!`, 'info');
       }
     } else if (eff === 'meld') {
-      const k = (par.cards || []).length;
+      const cards = par.cards || [];
+      const k = cards.length;
       if (k === 2) {
         this.addLog(`2-of-a-Kind! ${me.name} dumped 2 matching Ministry cards!`, 'good');
-      } else if (k >= 3 && this.cfg.set_found) {
-        // A 3-set charters that Ministry's Industry for the setter (hand, then deck, then discard). Nobody draws.
-        const m = CARDS[par.cards[0]].ministry;
-        const mine = this.ownedMinistries(me);
-        const isInd = c => typeof c === 'string' && CARDS[c] && CARDS[c].kind === 'biz' && CARDS[c].ministry === m;
-        if (mine.has(m)) {
-          this.addLog(`${k}-of-a-Kind SET! ${me.name} already holds the ${m} Industry.`, 'good');
-        } else {
-          let src = null, at = me.hand.findIndex(isInd);
-          if (at >= 0) { src = me.hand; }
-          else if ((at = this.deck.findIndex(isInd)) >= 0) { src = this.deck; }
-          else if ((at = this.discard.findIndex(isInd)) >= 0) { src = this.discard; }
-          if (src) {
-            me.biz.push(src.splice(at, 1)[0]);
-            this.addLog(`${k}-of-a-Kind SET! ${me.name} chartered the ${m.toUpperCase()} Industry!`, 'good');
-          } else this.addLog(`${k}-of-a-Kind SET! No ${m} Industry is left to charter.`, 'good');
-        }
       } else if (k >= 3) {
-        const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
-        if (leader !== undefined) {
-          this.drawCard(leader);
-          this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards and forced leader ${this.pl[leader].name} to draw 1!`, 'good');
+        const min = cards[0] && CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
+        const MINISTRY_BIZ = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
+        const forged = min ? MINISTRY_BIZ[min] : null;
+        if (this.cfg.ministry_win && forged && !this.ownedMinistries(me).has(min)) {
+          removeOne(this.deck, forged) || removeOne(this.discard, forged);
+          me.biz.push(forged);
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} FORGED the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
+        } else if (this.cfg.ministry_win && min) {
+          // Honor chosen par.target if they own that Ministry; otherwise smash the RICHEST rival who owns it!
+          const preferred = (par.target !== undefined && par.target !== null && par.target !== i && this.pl[par.target] && this.pl[par.target].alive && this.pl[par.target].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
+            ? par.target
+            : [...this.rivals(i)]
+                .filter(r => this.pl[r].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
+                .sort((a, b) => this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size)[0];
+          if (preferred !== undefined) {
+            const bi = this.pl[preferred].biz.findIndex(b => CARDS[b] && CARDS[b].ministry === min);
+            const smashed = this.pl[preferred].biz.splice(bi, 1)[0];
+            this.discard.push(smashed);
+            this.addLog(`${k}-of-a-Kind SET! ${me.name} smashed ${this.pl[preferred].name}'s ${smashed}!`, 'danger');
+          } else {
+            this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} matching Ministry cards!`, 'good');
+          }
         } else {
-          this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} matching Ministry cards!`, 'good');
+          const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
+          if (leader !== undefined) {
+            this.drawCard(leader);
+            this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards and forced leader ${this.pl[leader].name} to draw 1!`, 'good');
+          }
         }
       }
     }
@@ -1388,6 +1462,13 @@ class CardGame {
       }
     }
 
+    // 3a. Use MediaCo free card cycle once per turn to hunt missing Ministries!
+    if (!this.mediaUsedThisTurn && this.powers(i).includes('media_cycle') && p.hand.length >= 2) {
+      const myMins = this.ownedMinistries(p);
+      const junk = p.hand.find(c => CARDS[c].kind !== 'biz' && CARDS[c].ctr === 'none' && myMins.has(CARDS[c].ministry));
+      if (junk && this.handleAction(p.id, { eff: 'media_cycle', par: { dropCard: junk } }).ok) return;
+    }
+
     // 3b. Build missing Ministry Industries first & steal/smash rival Industries!
     if (this.cfg.biz_cards && p.hand.length >= 2 && this.playsLeft > 0) {
       const myMins = this.ownedMinistries(p);
@@ -1397,6 +1478,10 @@ class CardGame {
       if (bizCard && (this.cfg.found_cost === 0 || p.hand.length >= 3)) {
         const other = p.hand.find(x => x !== bizCard);
         if (this.handleAction(p.id, { eff: 'found', card: bizCard, par: this.cfg.found_cost ? { costCard: other } : {} }).ok) return;
+      }
+      if (p.hand.includes('Redistribute')) {
+        const rich = rv.find(r => this.pl[r].biz.length >= 2) ?? rv.find(r => this.pl[r].biz.length > 0 && p.biz.length === 0);
+        if (rich !== undefined && this.handleAction(p.id, { eff: 'redis_biz', card: 'Redistribute', par: {} }).ok) return;
       }
       if (p.hand.includes('Buyout')) {
         const bt = rv.find(r => this.pl[r].biz.some(b => !myMins.has(CARDS[b].ministry))) ?? rv.find(r => this.pl[r].biz.length > 0);
@@ -1563,6 +1648,8 @@ class CardGame {
       regs: this.regs,
       struck: this.struck,
       playsLeft: this.playsLeft,
+      foundedThisTurn: this.foundedThisTurn,
+      mediaUsedThisTurn: this.mediaUsedThisTurn,
       freeUsed: this.freeUsed,
       lastTag: this.lastTag,
       lastCard: this.lastCard,
@@ -1598,6 +1685,8 @@ class CardGame {
         hand: idx === meIdx ? p.hand : null,
         biz: p.biz,
         ministries: [...this.ownedMinistries(p)],
+        shieldUsed: !!p.sh_take,
+        lobbyUsed: !!p.sh_biz,
         mega: p.mega,
         gulagCount: p.gulag.length,
         trapCount: p.traps.length,

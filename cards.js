@@ -32,9 +32,9 @@
       desc: 'Dump 1 chosen card onto a rival AND force them to draw +1 from the deck!',
     },
     Redistribute: {
-      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis', ctr: 'none', power: null, copies: 3,
+      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis_biz', ctr: 'none', power: null, copies: 2,
       ministry: 'education', affil: 'kleptocracy',
-      desc: 'Take 1 random card from Rival A (2+ cards) and give it to Rival B.',
+      desc: 'REDISTRIBUTE THE MEANS: Seize 1 Industry from the richest tycoon and give it to the player with the fewest Ministries!',
     },
     Seize: {
       name: 'Seize', fac: 'C', kind: 'act', tag: 'Police', combo: false, act: 'seize', ctr: 'none', power: null, copies: 2,
@@ -48,13 +48,13 @@
     },
     Purge: {
       name: 'Purge', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'purge', ctr: 'none', power: null, copies: 3,
-      ministry: 'love', affil: 'theocracy',
+      ministry: 'peace', affil: 'theocracy',
       desc: 'Target a rival on 1–2 cards: force them to draw 3 cards immediately!',
     },
     Nationalize: {
-      name: 'Nationalize', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'none', power: null, copies: 3,
+      name: 'Tariffs', fac: 'C', kind: 'act', tag: 'State', combo: false, act: 'nation', ctr: 'none', power: null, copies: 3,
       ministry: 'education', affil: 'oligarchy',
-      desc: 'Smash 1 rival Business AND force them to draw 2 cards!',
+      desc: 'TARIFFS: Smash 1 rival Industry AND force them to draw 2 cards!',
     },
     Strike: {
       name: 'Strike', fac: 'C', kind: 'act', tag: 'State', combo: true, act: 'strike', ctr: 'none', power: null, copies: 2,
@@ -98,17 +98,17 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). A PAIR of ShieldCo blocks 1 Attack per round!',
+      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). Blocks 1 Attack per round!',
     },
     MediaCo: {
-      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
+      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'media_cycle', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EDUCATION INDUSTRY (1 of 4 Ministries to win). A PAIR of MediaCo blocks 1 Gift per round!',
+      desc: 'EDUCATION INDUSTRY: Once per turn (free), cycle 1 card — discard 1 & draw 1 fresh card! (1 of 4 Ministries to win.)',
     },
     Franchise: {
       name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 3,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'WEALTH INDUSTRY (1 of 4 Ministries to win). +1 Play EVERY turn!',
+      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn (max 1 Business founded/turn)! (1 of 4 Ministries to win.)',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
@@ -123,7 +123,7 @@
     Lobbyists: {
       name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_biz', copies: 3,
       ministry: 'love', affil: 'oligarchy',
-      desc: 'LOVE INDUSTRY (1 of 4 Ministries to win). A PAIR of Lobbyists blocks 1 Buyout/Nationalize per round!',
+      desc: 'LOVE INDUSTRY (1 of 4 Ministries to win). Blocks 1 Buyout/Tariffs per round!',
     },
     Vault: {
       name: 'Vault', fac: 'D', kind: 'biz', tag: 'Money', combo: true, act: 'found', ctr: 'gift', power: 'trap_slot', copies: 1,
@@ -144,7 +144,7 @@
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
-      ministry: 'love', affil: 'idiocracy',
+      ministry: 'peace', affil: 'idiocracy',
       desc: 'DEDICATED COUNTER (VETO!): Cancel ANY attack against you — or play to draw 2 cards.',
     },
     Bribe: {

@@ -593,8 +593,10 @@ class Stage3D {
       }
 
       const owned = new Set(p.ministries || []);
+      const shIcon = p.biz && p.biz.includes('ShieldCo') ? (p.shieldUsed ? '💥' : '🛡') : '';
+      const lbIcon = p.biz && p.biz.includes('Lobbyists') ? (p.lobbyUsed ? '🔓' : '🔒') : '';
       const minPips = state.cfg && state.cfg.ministry_win
-        ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth">${owned.has('peace') ? '🔵' : '⚪'}${owned.has('education') ? '🟡' : '⚪'}${owned.has('love') ? '🔴' : '⚪'}${owned.has('wealth') ? '🟢' : '⚪'}</span>`
+        ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth (🛡=ShieldCo ready, 🔒=Lobbyists ready)">${owned.has('peace') ? '🔵' : '⚪'}${owned.has('education') ? '🟡' : '⚪'}${owned.has('love') ? '🔴' : '⚪'}${owned.has('wealth') ? '🟢' : '⚪'}${shIcon}${lbIcon}</span>`
         : '';
       const bizStr = !minPips && p.biz && p.biz.length ? ` • 🏢 ${p.biz.join(', ')}` : '';
       av.labelEl.className = 'ek-nameplate' + (av.isMe ? ' me' : '') + (isCur ? ' active' : '') + (canPick ? ' targetable' : '') + (!p.alive ? ' dead' : '');
