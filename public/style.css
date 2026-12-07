@@ -1594,7 +1594,7 @@ body {
   pointer-events: none;
   position: fixed;
   top: 0; left: 0; right: 0;
-  z-index: 48;
+  z-index: 98;
   padding: 8px 14px !important;
 }
 .topbar .brand h1 { display: none !important; }
