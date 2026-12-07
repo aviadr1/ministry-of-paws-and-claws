@@ -1216,6 +1216,7 @@ class CardGame {
       if ((!this.cfg.two_stage || p.cleanout) && (this.startHand - (p.hand.length - cards.length)) > this.cfg.shed_cap) {
         return { ok: false, error: `Cleanout shed limit is ${this.cfg.shed_cap} cards/turn` };
       }
+      if (cards.some(x => CARDS[x] && CARDS[x].takedown)) return { ok: false, error: 'Takedown cards cannot be part of a set: they are played free, in response, with the matching Industry' };
       // Verify ownership
       const copy = [...p.hand];
       for (const x of cards) {
