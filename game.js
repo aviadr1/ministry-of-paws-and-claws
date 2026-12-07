@@ -85,8 +85,8 @@ const MODE_OVERLAYS = {
               found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 1, ministry_win: true, start_industry: true,
               max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true,
               copies: {
-                // 52 cards: 12 Industries (3 per colour) + 8 Takedowns (2 per colour) + 32 actions (8 per colour)
-                ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
+                // 56 cards: 16 Industries (4 per colour) + 8 Takedowns (2 per colour) + 32 actions (8 per colour)
+                ShieldCo: 4, MediaCo: 4, Lobbyists: 4, Franchise: 4,
                 Nope: 2, IllTakeThat: 2, LetsDistribute: 2, HostileBailout: 2,
                 Bail: 4, Purge: 4,
                 Nationalize: 3, Redistribute: 2, Lobby: 3,
