@@ -183,6 +183,7 @@ class CardGame {
     this.outOrder = [];   // seat indexes in the order players were eliminated
     this.how = null;
     this.acted = false;   // has anyone played a card yet? (rules can only change before that)
+    this.tdStack = [];
     this.pending = null; // { actorIdx, card, eff, par, free, victimsQueue, currentVictim, options }
     this.lastEvent = null; // banner for crises/wins
     this.tablePlays = []; // [{ playerName, isBot, cards, label, kind, ts }]
@@ -396,8 +397,9 @@ class CardGame {
       return;
     }
     if (this.phase !== 'playing') return;
-    if (this.pending && this.pending.td && this.pending.td.current != null && !this.pending.current) {
-      if (now - this.tdSince > 30000) { this.pending.td.queue.shift(); this.pending.td.current = null; this.continueResolution(); }
+    const tdCtx = this.cfg.takedowns ? this.tdContext() : null;
+    if (tdCtx && tdCtx.asker != null && !(this.pending && this.pending.current)) {
+      if (now - this.tdSince > 30000) this.handleTakedownPass(this.pl[tdCtx.asker].id);
     } else if (this.pending && this.pending.current) {
       const v = this.pl[this.pending.current.vIdx];
       if (!this.isAuto(v) && now - this.defSince > 45000) {
@@ -757,13 +759,19 @@ class CardGame {
     return s;
   }
 
+  // Takedown cards in hand are "free baggage": they never count toward the shed-to-1 win or the last-card rule.
+  countedHand(p) {
+    return this.cfg.takedowns ? p.hand.filter(c => !(CARDS[c] && CARDS[c].takedown)) : p.hand;
+  }
+
   checkWinCondition(p) {
     if (!p || !p.alive) return null;
     if (this.cfg.ministry_win) {
       const mins = this.ownedMinistries(p);
       if (mins.size >= 4) return 'monopoly4';
-      if (p.hand.length === 1 && CARDS[p.hand[0]]) {
-        mins.add(CARDS[p.hand[0]].ministry);
+      const counted = this.countedHand(p);
+      if (counted.length === 1 && CARDS[counted[0]]) {
+        mins.add(CARDS[counted[0]].ministry);
         if (mins.size >= 4) return 'tyrant4';
       }
       return null;
@@ -917,6 +925,8 @@ class CardGame {
   }
 
   // ---- Takedowns ----
+  // A Takedown is itself an action: while one is waiting for answers, any other player may answer it with their own Takedown.
+  // this.tdStack holds Takedowns waiting for answers; the TOP item (else the pending action) is what an answer targets.
   takedownKind(card) { return CARDS[card] && CARDS[card].takedown ? CARDS[card].takedown : null; }
 
   canUseTakedown(i, card) {
@@ -929,109 +939,186 @@ class CardGame {
     return [...new Set(this.pl[i].hand)].filter(c => ['nope', 'take', 'distribute'].includes(this.takedownKind(c)) && this.canUseTakedown(i, c));
   }
 
-  thirdPlayers(takerIdx, actorIdx) {
-    return this.pl.map((q, k) => k).filter(k => k !== takerIdx && k !== actorIdx && this.pl[k].alive);
+  thirdPlayers(takerIdx, ownerIdx) {
+    return this.pl.map((q, k) => k).filter(k => k !== takerIdx && k !== ownerIdx && this.pl[k].alive);
+  }
+
+  // What an answer would target right now: the newest Takedown still waiting, else the pending action.
+  tdContext() {
+    if (this.tdStack.length) {
+      const it = this.tdStack[this.tdStack.length - 1];
+      return { type: 'item', item: it, asker: it.current, ownerIdx: it.player, card: it.card, cancelled: it.cancelled };
+    }
+    const pe = this.pending;
+    if (pe && pe.td) return { type: 'pending', asker: pe.td.current, ownerIdx: pe.actorIdx, card: pe.card, cancelled: pe.cancelled };
+    return null;
+  }
+
+  askersAfter(playerIdx) {
+    const out = [];
+    for (let k = 1; k < this.pl.length; k++) { const j = (playerIdx + k) % this.pl.length; if (this.reactiveTakedowns(j).length) out.push(j); }
+    return out;
   }
 
   availableTakedowns(i) {
     const out = [];
+    const ctx = this.tdContext();
+    const myTurnToAnswer = ctx && ctx.asker === i && !ctx.cancelled;
     for (const c of new Set(this.pl[i].hand)) {
       if (!this.canUseTakedown(i, c)) continue;
       const kind = this.takedownKind(c);
       if (kind === 'steal') {
+        if (this.pending && !myTurnToAnswer) continue;
+        if (!this.pending && ctx && !myTurnToAnswer) continue;
         const t = this.rivals(i).filter(r => this.pl[r].hand.length >= 2);
         if (t.length) out.push({ card: c, kind, targets: t });
-      } else if (this.pending && this.pending.td && this.pending.td.current === i) {
-        out.push({ card: c, kind, targets: kind === 'distribute' ? this.thirdPlayers(i, this.pending.actorIdx) : [] });
+      } else if (myTurnToAnswer) {
+        out.push({ card: c, kind, targets: kind === 'distribute' ? this.thirdPlayers(i, ctx.ownerIdx) : [] });
       }
     }
     return out;
   }
 
   handleTakedown(pid, req) {
-    if (this.phase !== 'playing' || !this.cfg.takedowns) return { ok: false, error: 'Takedowns are not active' };
     const i = this.pl.findIndex(q => q.id === pid);
     if (i < 0) return { ok: false, error: 'Unknown player' };
+    return this.playTakedown(i, req || {});
+  }
+
+  playTakedown(i, req) {
+    if (this.phase !== 'playing' || !this.cfg.takedowns) return { ok: false, error: 'Takedowns are not active' };
     const card = req.card;
     const kind = this.takedownKind(card);
     if (!kind) return { ok: false, error: 'Not a Takedown card' };
     if (!this.canUseTakedown(i, card)) return { ok: false, error: `Needs the ${CARDS[card].ministry} Industry on your table, the card in hand, and 2+ cards in hand` };
     const p = this.pl[i];
+    const ctx = this.tdContext();
+    const myTurnToAnswer = ctx && ctx.asker === i && !ctx.cancelled;
+    const item = { card, kind, player: i, target: null, thirdIdx: null, queue: [], current: null, cancelled: false, base: null, consumes: false };
     if (kind === 'steal') {
-      if (this.pending && !(this.pending.td && this.pending.td.current === i)) return { ok: false, error: 'Wait for the current action to finish' };
+      if ((this.pending || ctx) && !myTurnToAnswer) return { ok: false, error: 'Wait for the current action to finish' };
       const t = req.target;
       if (t === i || !this.pl[t] || !this.pl[t].alive) return { ok: false, error: 'Pick a rival' };
       if (this.pl[t].hand.length < 2) return { ok: false, error: 'They only have 1 card' };
-      removeOne(p.hand, card); this.discard.push(card);
-      const got = popRand(this.pl[t].hand);
-      p.hand.push(got);
-      this.recordPlay(p, [card], `HOSTILE BAILOUT → ${this.pl[t].name}`, 'counter');
-      this.addLog(`${p.name} played HOSTILE BAILOUT and took a random card from ${this.pl[t].name}!`, 'danger');
-      this.checkCleanout(t);
-      this.checkInstantWin();
-      this.emit();
-      if (this.pending && this.pending.td && this.pending.td.current === i) return { ok: true };
-      return { ok: true };
-    }
-    const pend = this.pending;
-    if (!pend || pend.cancelled || !pend.td || pend.td.current !== i) return { ok: false, error: 'No action to respond to right now' };
-    let third = null;
-    if (kind === 'distribute') {
-      const opts = this.thirdPlayers(i, pend.actorIdx);
-      if (opts.length) {
-        third = req.target;
-        if (!opts.includes(third)) return { ok: false, error: 'Pick a third player (not you, not the one who played it)' };
+      item.target = t;
+      item.base = ctx;
+    } else {
+      if (!myTurnToAnswer) return { ok: false, error: 'No action to respond to right now' };
+      if (kind === 'distribute') {
+        const opts = this.thirdPlayers(i, ctx.ownerIdx);
+        if (opts.length) {
+          if (!opts.includes(req.target)) return { ok: false, error: 'Pick a third player (not you, not the one who played it)' };
+          item.thirdIdx = req.target;
+        }
       }
+      item.base = ctx;
+      item.consumes = true;
     }
     removeOne(p.hand, card); this.discard.push(card);
-    pend.cancelled = true;
-    pend.td.queue = []; pend.td.current = null;
-    const actor = this.pl[pend.actorIdx];
-    const played = pend.card;
-    const at = this.discard.lastIndexOf(played);
-    if (kind === 'nope') {
-      this.recordPlay(p, [card], `NOPE → ${played}`, 'counter');
-      this.addLog(`${p.name} said NOPE! ${actor.name}'s ${played} is cancelled.`, 'danger');
-    } else if (kind === 'take') {
-      if (at >= 0) { this.discard.splice(at, 1); p.hand.push(played); }
-      this.recordPlay(p, [card], `I'LL TAKE THAT → ${played}`, 'counter');
-      this.addLog(`${p.name}: "I'LL TAKE THAT!" ${actor.name}'s ${played} goes into ${p.name}'s hand.`, 'danger');
-    } else if (kind === 'distribute') {
-      if (third !== null && at >= 0) {
-        this.discard.splice(at, 1); this.pl[third].hand.push(played);
-        this.recordPlay(p, [card], `DISTRIBUTE → ${this.pl[third].name}`, 'counter');
-        this.addLog(`${p.name}: "LET'S DISTRIBUTE THAT!" ${actor.name}'s ${played} goes to ${this.pl[third].name}.`, 'danger');
-      } else {
-        this.recordPlay(p, [card], `DISTRIBUTE → discard`, 'counter');
-        this.addLog(`${p.name}: "LET'S DISTRIBUTE THAT!" Nobody else to give it to, so ${actor.name}'s ${played} is discarded.`, 'danger');
-      }
-    }
-    this.continueResolution();
+    item.queue = this.askersAfter(i);
+    this.tdStack.push(item);
+    this.addLog(`${p.name} plays ${CARDS[card].name}${kind === 'steal' ? ` on ${this.pl[item.target].name}` : ` against ${ctx.card}`} (others may answer with a Takedown)...`, 'danger');
+    this.advanceTd();
     return { ok: true };
   }
 
   handleTakedownPass(pid) {
-    const pend = this.pending;
     const i = this.pl.findIndex(q => q.id === pid);
-    if (!pend || !pend.td || pend.td.current !== i) return { ok: false, error: 'No Takedown decision pending for you' };
-    pend.td.queue.shift(); pend.td.current = null;
-    this.continueResolution();
+    const ctx = this.tdContext();
+    if (!ctx || ctx.asker !== i) return { ok: false, error: 'No Takedown decision pending for you' };
+    if (ctx.type === 'item') { ctx.item.queue.shift(); ctx.item.current = null; }
+    else { this.pending.td.queue.shift(); this.pending.td.current = null; }
+    this.advanceTd();
     return { ok: true };
   }
 
-  botTakedown(j) {
-    const pend = this.pending;
-    if (!pend || pend.cancelled) return;
-    const actorLead = this.ownedMinistries(this.pl[pend.actorIdx]).size >= 3;
-    const aimedAtMe = (pend.par && (pend.par.target === j || pend.par.from === j || pend.par.to === j));
-    if (!(actorLead || aimedAtMe)) return;
+  // Walk the stack from the top: ask each waiting item's answerers, resolve items whose answerers are done.
+  advanceTd() {
+    while (this.tdStack.length) {
+      const top = this.tdStack[this.tdStack.length - 1];
+      if (top.cancelled) { this.tdStack.pop(); this.releaseBase(top); continue; }
+      if (top.current !== null) { this.emit(); return; }
+      let asked = false;
+      while (top.queue.length) {
+        const j = top.queue[0];
+        if (this.isAuto(this.pl[j])) {
+          top.current = j;
+          const req = this.botTakedownReq(j);
+          if (req) { const r = this.playTakedown(j, req); if (r.ok) return; }
+          top.queue.shift(); top.current = null;
+          continue;
+        }
+        top.current = j; this.tdSince = Date.now(); this.emit(); asked = true; break;
+      }
+      if (asked) return;
+      this.tdStack.pop();
+      this.resolveTakedown(top);
+      this.releaseBase(top);
+    }
+    if (this.pending) this.continueResolution();
+    else { this.checkInstantWin(); this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded(); }
+  }
+
+  // The asker who played an answer has used their decision on the thing they answered.
+  releaseBase(item) {
+    const base = item.base;
+    if (!base || !item.consumes) return;
+    if (base.type === 'item') { const b = base.item; if (b.current === item.player) { b.queue.shift(); b.current = null; } }
+    else if (this.pending && this.pending.td && this.pending.td.current === item.player) { this.pending.td.queue.shift(); this.pending.td.current = null; }
+  }
+
+  resolveTakedown(item) {
+    const p = this.pl[item.player];
+    const kind = item.kind;
+    if (kind === 'steal') {
+      const t = this.pl[item.target];
+      if (!t || !t.alive || t.hand.length < 2 || p.hand.length < 1) { this.addLog(`${p.name}'s Hostile Bailout fizzles.`, 'info'); return; }
+      const got = popRand(t.hand);
+      p.hand.push(got);
+      this.recordPlay(p, [item.card], `HOSTILE BAILOUT → ${t.name}`, 'counter');
+      this.addLog(`${p.name} played HOSTILE BAILOUT and took a random card from ${t.name}!`, 'danger');
+      this.checkCleanout(item.target);
+      return;
+    }
+    const base = item.base;
+    const played = base.card;
+    const owner = this.pl[base.ownerIdx];
+    if (base.type === 'item') base.item.cancelled = true; else this.pending.cancelled = true;
+    const at = this.discard.lastIndexOf(played);
+    if (kind === 'nope') {
+      this.recordPlay(p, [item.card], `NOPE → ${played}`, 'counter');
+      this.addLog(`${p.name} said NOPE! ${owner.name}'s ${played} is cancelled.`, 'danger');
+    } else if (kind === 'take') {
+      if (at >= 0) { this.discard.splice(at, 1); p.hand.push(played); }
+      this.recordPlay(p, [item.card], `I'LL TAKE THAT → ${played}`, 'counter');
+      this.addLog(`${p.name}: "I'LL TAKE THAT!" ${owner.name}'s ${played} goes into ${p.name}'s hand.`, 'danger');
+    } else if (kind === 'distribute') {
+      if (item.thirdIdx !== null && this.pl[item.thirdIdx] && at >= 0) {
+        this.discard.splice(at, 1); this.pl[item.thirdIdx].hand.push(played);
+        this.recordPlay(p, [item.card], `DISTRIBUTE → ${this.pl[item.thirdIdx].name}`, 'counter');
+        this.addLog(`${p.name}: "LET'S DISTRIBUTE THAT!" ${owner.name}'s ${played} goes to ${this.pl[item.thirdIdx].name}.`, 'danger');
+      } else {
+        this.recordPlay(p, [item.card], `DISTRIBUTE → discard`, 'counter');
+        this.addLog(`${p.name}: "LET'S DISTRIBUTE THAT!" Nobody else to give it to, so ${owner.name}'s ${played} is discarded.`, 'danger');
+      }
+    }
+  }
+
+  // A bot's answer to whatever is on top right now, or null to pass.
+  botTakedownReq(j) {
+    const ctx = this.tdContext();
+    if (!ctx || ctx.asker !== j || ctx.cancelled) return null;
+    const owner = this.pl[ctx.ownerIdx];
+    const ownerLead = this.ownedMinistries(owner).size >= 3;
+    let aimedAtMe = false;
+    if (ctx.type === 'pending') { const par = this.pending.par || {}; aimedAtMe = par.target === j || par.from === j || par.to === j; }
+    else aimedAtMe = ctx.item.kind === 'steal' && ctx.item.target === j;
+    if (!(ownerLead || aimedAtMe)) return null;
     const pick = this.reactiveTakedowns(j)[0];
-    if (!pick) return;
-    const kind = this.takedownKind(pick);
+    if (!pick) return null;
     const req = { card: pick };
-    if (kind === 'distribute') { const o = this.thirdPlayers(j, pend.actorIdx); if (o.length) req.target = randItem(o); }
-    pend.td.current = j;
-    this.handleTakedown(this.pl[j].id, req);
+    if (this.takedownKind(pick) === 'distribute') { const o = this.thirdPlayers(j, ctx.ownerIdx); if (o.length) req.target = randItem(o); }
+    return req;
   }
 
   // ---- Colour turns: 1 action, OR 1 Industry, OR 1 action + 1 Industry of the SAME colour, OR a 3-action set (forges an Industry) ----
@@ -1056,7 +1143,7 @@ class CardGame {
 
   legalPlayExists(i) {
     const p = this.pl[i];
-    if (!p || !p.alive || p.hand.length < 2) return false;
+    if (!p || !p.alive || this.countedHand(p).length < 2) return false;
     const acts = {};
     for (const c of new Set(p.hand)) {
       const spec = CARDS[c];
@@ -1073,7 +1160,7 @@ class CardGame {
 
   _handleAction(pid, req) {
     if (this.phase !== 'playing') return { ok: false, error: 'Game not active' };
-    if (this.pending) return { ok: false, error: 'Waiting for counter decision' };
+    if (this.pending || this.tdStack.length) return { ok: false, error: 'Waiting for counter decision' };
     const i = this.cur;
     const p = this.pl[i];
     if (p.id !== pid) return { ok: false, error: 'Not your turn' };
@@ -1158,7 +1245,7 @@ class CardGame {
 
     // Standard single-card play
     if (!card || !p.hand.includes(card)) return { ok: false, error: 'Card not in hand' };
-    if (p.hand.length < 2) return { ok: false, error: 'Cannot play your last card' };
+    if (this.countedHand(p).length < 2) return { ok: false, error: 'Cannot play your last card' };
 
     const spec = CARDS[card];
     const free = eff !== 'trap' && this.isFreeCombo(i, card);
@@ -1303,14 +1390,16 @@ class CardGame {
 
     // Takedown window: every rival holding a usable reactive Takedown gets one chance, in seat order, before victims answer.
     if (this.cfg.takedowns && !pend.tdDone && !pend.cancelled) {
-      if (!pend.td) {
-        const order = [];
-        for (let k = 1; k < this.pl.length; k++) { const j = (pend.actorIdx + k) % this.pl.length; if (this.reactiveTakedowns(j).length) order.push(j); }
-        pend.td = { queue: order, current: null };
-      }
+      if (!pend.td) pend.td = { queue: this.askersAfter(pend.actorIdx), current: null };
       while (pend.td.queue.length && !pend.cancelled) {
         const j = pend.td.queue[0];
-        if (this.isAuto(this.pl[j])) { pend.td.queue.shift(); this.botTakedown(j); continue; }
+        if (this.isAuto(this.pl[j])) {
+          pend.td.current = j;
+          const req = this.botTakedownReq(j);
+          if (req) { const r = this.playTakedown(j, req); if (r.ok) return; }
+          pend.td.queue.shift(); pend.td.current = null;
+          continue;
+        }
         pend.td.current = j;
         this.tdSince = Date.now();
         this.emit();
@@ -1572,7 +1661,7 @@ class CardGame {
   }
 
   endTurn(pid) {
-    if (this.phase !== 'playing' || this.pending) return { ok: false, error: 'Cannot end turn now' };
+    if (this.phase !== 'playing' || this.pending || this.tdStack.length) return { ok: false, error: 'Cannot end turn now' };
     if (this.pl[this.cur].id !== pid) return { ok: false, error: 'Not your turn' };
     if (this.playsLeft === this.playsAllowed(this.cur)) this.pushAnim('skip', this.cur);   // ended the turn without playing
     this.advanceTurn();
@@ -1830,7 +1919,7 @@ class CardGame {
       playsLeft: this.playsLeft,
       foundedThisTurn: this.foundedThisTurn,
       takedowns: (() => { const me = this.pl.findIndex(q => q.id === pid); return me >= 0 ? this.availableTakedowns(me) : []; })(),
-      pendingTakedown: (() => { const me = this.pl.findIndex(q => q.id === pid); const pe = this.pending; return (pe && pe.td && me >= 0 && pe.td.current === me) ? { actorName: this.pl[pe.actorIdx].name, card: pe.card, eff: pe.eff, targetIdx: pe.par ? (pe.par.target ?? null) : null } : null; })(),
+      pendingTakedown: (() => { const me = this.pl.findIndex(q => q.id === pid); const cx = me >= 0 ? this.tdContext() : null; return (cx && cx.asker === me && !cx.cancelled) ? { actorName: this.pl[cx.ownerIdx].name, card: cx.card, eff: cx.type === 'item' ? 'takedown' : this.pending.eff, targetIdx: cx.type === 'pending' && this.pending.par ? (this.pending.par.target ?? null) : (cx.type === 'item' ? cx.item.target : null) } : null; })(),
       turnState: { act: this.turnAct, ind: this.turnInd, set: this.turnSet, color: this.turnColor },
       mediaUsedThisTurn: this.mediaUsedThisTurn,
       freeUsed: this.freeUsed,
