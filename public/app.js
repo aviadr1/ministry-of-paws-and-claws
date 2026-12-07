@@ -1084,6 +1084,8 @@
           addBtn(`Enact Regulation: ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: 'enact', card: cardName }));
         } else if (c.act === 'draw2' || c.act === 'bail') {
           addBtn(`Play ${cardName}${et1}`, 'btn-primary', () => sendAction({ eff: c.act, card: cardName }));
+        } else if (c.act === 'redis_biz') {
+          addBtn(`⚖️ Redistribute Richest Industry${et1}`, 'btn-primary', () => sendAction({ eff: 'redis_biz', card: cardName, par: {} }));
         } else if (c.act === 'peek') {
           addBtn(`🕵️ Peek Top 3 Deck${et1}`, 'btn-primary', () => sendAction({ eff: 'peek', card: cardName }));
         } else if (c.act === 'audit') {

@@ -32,9 +32,9 @@
       desc: 'Dump 1 chosen card onto a rival AND force them to draw +1 from the deck!',
     },
     Redistribute: {
-      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis', ctr: 'none', power: null, copies: 3,
+      name: 'Redistribute', fac: 'C', kind: 'act', tag: 'Party', combo: true, act: 'redis_biz', ctr: 'none', power: null, copies: 2,
       ministry: 'education', affil: 'kleptocracy',
-      desc: 'Take 1 random card from Rival A (2+ cards) and give it to Rival B.',
+      desc: 'REDISTRIBUTE THE MEANS: Seize 1 Industry from the richest tycoon and give it to the player with the fewest Ministries!',
     },
     Seize: {
       name: 'Seize', fac: 'C', kind: 'act', tag: 'Police', combo: false, act: 'seize', ctr: 'none', power: null, copies: 2,
@@ -48,7 +48,7 @@
     },
     Purge: {
       name: 'Purge', fac: 'C', kind: 'act', tag: 'Police', combo: true, act: 'purge', ctr: 'none', power: null, copies: 3,
-      ministry: 'love', affil: 'theocracy',
+      ministry: 'peace', affil: 'theocracy',
       desc: 'Target a rival on 1–2 cards: force them to draw 3 cards immediately!',
     },
     Nationalize: {
@@ -144,7 +144,7 @@
     },
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
-      ministry: 'love', affil: 'idiocracy',
+      ministry: 'peace', affil: 'idiocracy',
       desc: 'DEDICATED COUNTER (VETO!): Cancel ANY attack against you — or play to draw 2 cards.',
     },
     Bribe: {

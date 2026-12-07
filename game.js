@@ -84,9 +84,9 @@ const MODE_OVERLAYS = {
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
               found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
-                        Buyout: 3, Nationalize: 3, Lobby: 3, Takeover: 2, Purge: 3,
+                        Buyout: 3, Nationalize: 3, Redistribute: 2, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
-                        Propaganda: 0, Strike: 0, Redistribute: 0,
+                        Propaganda: 0, Strike: 0,
                         Holding: 0, Hedge: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
   expert:   {},
 };
@@ -800,6 +800,7 @@ class CardGame {
   victims(eff, par) {
     if (eff === 'gift') return [[par.target, 'gift']];
     if (eff === 'redis') return [[par.from, 'take'], [par.to, 'gift']];
+    if (eff === 'redis_biz' && par.from !== undefined && par.from !== null) return [[par.from, 'biz']];
     if (['seize', 'jail', 'purge', 'bribe', 'swap', 'audit'].includes(eff)) return [[par.target, 'take']];
     if (['nation', 'strike', 'buyout', 'dragnet'].includes(eff)) return [[par.target, 'biz']];
     if (eff === 'meld') return []; // Sets resolve cleanly without misleading single-target cancel prompts!
@@ -1065,8 +1066,20 @@ class CardGame {
     if (free) this.freeUsed += 1; else this.playsLeft -= 1;
     this.lastCard = card; this.lastTag = spec.tag;
     const tIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : null);
-    const tName = tIdx !== null && this.pl[tIdx] ? ` → ${this.pl[tIdx].name}` : '';
-    this.recordPlay(p, [card], `${eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play', tIdx);
+    if (eff === 'redis_biz' && (par.from === undefined || par.from === null)) {
+      // Auto-pick the richest Business owner (excluding self unless nobody else has one) & poorest Ministry player!
+      const withBiz = this.rivals(i).filter(r => this.pl[r].biz.length > 0)
+        .sort((a, b) => (this.pl[b].biz.length - this.pl[a].biz.length) || (this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size));
+      if (withBiz.length) {
+        par.from = withBiz[0];
+        const candidates = this.aliveIndices().filter(k => k !== par.from)
+          .sort((a, b) => (this.ownedMinistries(this.pl[a]).size - this.ownedMinistries(this.pl[b]).size) || (this.pl[a].biz.length - this.pl[b].biz.length));
+        par.to = candidates.length ? candidates[0] : i;
+      }
+    }
+    const finalTIdx = par.target !== undefined ? par.target : (par.from !== undefined ? par.from : tIdx);
+    const tName = finalTIdx !== null && this.pl[finalTIdx] ? ` → ${this.pl[finalTIdx].name}` : '';
+    this.recordPlay(p, [card], `${eff === 'redis_biz' ? 'REDISTRIBUTE' : eff.toUpperCase()}${tName}${free ? ' ⚡' : ''}`, 'play', finalTIdx);
     this.addLog(`${p.name} played ${card}${free ? ' (FREE COMBO!)' : ''}!`, 'info');
 
     const vq = this.victims(eff, par);
@@ -1176,6 +1189,19 @@ class CardGame {
         t.hand.push(par.giftCard);
         if (this.deck.length) this.drawCard(par.target);
         this.addLog(`${me.name} dumped a card on ${t.name} AND forced them to draw +1!`, 'info');
+      }
+    } else if (eff === 'redis_biz') {
+      const from = this.pl[par.from], to = this.pl[par.to];
+      if (from && to && from.alive && to.alive && from.biz.length) {
+        const toMins = this.ownedMinistries(to);
+        const wantIdx = from.biz.findIndex(b => CARDS[b] && !toMins.has(CARDS[b].ministry));
+        const b = wantIdx >= 0 ? from.biz.splice(wantIdx, 1)[0] : popRand(from.biz);
+        to.biz.push(b);
+        this.addLog(`${me.name} REDISTRIBUTED ${from.name}'s ${b} to ${to.name}!`, 'phase');
+        const toWin = this.checkWinCondition(to);
+        if (toWin && this.phase === 'playing') this.triggerWin(par.to, toWin);
+      } else {
+        this.addLog(`${me.name} played Redistribute (no rival Industries to redistribute).`, 'info');
       }
     } else if (eff === 'redis') {
       const a = this.pl[par.from], b = this.pl[par.to];
@@ -1422,6 +1448,10 @@ class CardGame {
       if (bizCard && (this.cfg.found_cost === 0 || p.hand.length >= 3)) {
         const other = p.hand.find(x => x !== bizCard);
         if (this.handleAction(p.id, { eff: 'found', card: bizCard, par: this.cfg.found_cost ? { costCard: other } : {} }).ok) return;
+      }
+      if (p.hand.includes('Redistribute')) {
+        const rich = rv.find(r => this.pl[r].biz.length >= 2) ?? rv.find(r => this.pl[r].biz.length > 0 && p.biz.length === 0);
+        if (rich !== undefined && this.handleAction(p.id, { eff: 'redis_biz', card: 'Redistribute', par: {} }).ok) return;
       }
       if (p.hand.includes('Buyout')) {
         const bt = rv.find(r => this.pl[r].biz.some(b => !myMins.has(CARDS[b].ministry))) ?? rv.find(r => this.pl[r].biz.length > 0);
