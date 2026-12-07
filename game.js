@@ -82,7 +82,8 @@ const MODE_OVERLAYS = {
   // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true, start_industry: true,
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 2, ministry_win: true, start_industry: true,
+              max_plays: 1, set_min: 3, set_max: 3, no_draw2: true,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
                         Buyout: 3, Nationalize: 3, Redistribute: 2, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
@@ -678,7 +679,7 @@ class CardGame {
     for (const [k, v] of Object.entries(this.struck)) {
       if (v === i) delete this.struck[k];
     }
-    p.sh_take = false; p.sh_gift = false; p.sh_biz = false;
+    p.sh_take = false; p.sh_gift = false; p.sh_biz = false; p.sh_swap = false;
     this.freeUsed = 0;
     this.trapUsedThisTurn = false;
     this.foundedThisTurn = false;
@@ -820,7 +821,7 @@ class CardGame {
     return [];
   }
 
-  shieldBlocks(v, cat) {
+  shieldBlocks(v, cat, eff) {
     const p = this.pl[v];
     const pw = this.powers(v);
     if (this.cfg.crown_vuln && p.hand.length === 1) return false;
@@ -828,11 +829,12 @@ class CardGame {
       if (cat === 'take' || cat === 'gift') return false;
     }
     if (cat === 'take' && !p.sh_take && this.hasSetHold(p)) { p.sh_take = true; return '3-of-a-Kind Shield'; }
-    // An Industry only defends once you hold a PAIR of it (2 copies); then it blocks one matching hit per round.
-    // A single copy still counts toward the 4 Ministries but gives no protection.
-    const pair = (...keys) => pw.filter(x => keys.includes(x)).length >= 2;
-    if (cat === 'take' && !p.sh_take && pair('shield_take', 'shield_all')) { p.sh_take = true; return 'ShieldCo'; }
-    if (cat === 'gift' && !p.sh_gift && pair('media_cycle', 'shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
+    // An Industry only defends once you hold a PAIR of it; then it blocks one matching hit per round.
+    // Peace: card-taking attacks. Education: gifts. Love: Industry attacks. Wealth: hand swaps.
+    const pair = key => pw.filter(x => x === key).length >= 2;
+    if (cat === 'take' && eff === 'swap' && !p.sh_swap && pair('shield_swap')) { p.sh_swap = true; return 'Franchise'; }
+    if (cat === 'take' && eff !== 'swap' && !p.sh_take && pair('shield_all')) { p.sh_take = true; return 'ShieldCo'; }
+    if (cat === 'gift' && !p.sh_gift && pair('shield_gift')) { p.sh_gift = true; return 'MediaCo'; }
     if (cat === 'biz' && !p.sh_biz && pair('shield_biz')) { p.sh_biz = true; return 'Lobbyists'; }
     return false;
   }
@@ -935,7 +937,8 @@ class CardGame {
     if (eff === 'meld') {
       if (!this.cfg.set_play || this.playsLeft <= 0) return { ok: false, error: 'Cannot play set' };
       const cards = par.cards || [];
-      if (cards.length < 2 || cards.length > 4) return { ok: false, error: 'Sets must be 2, 3, or 4 cards' };
+      const setMin = this.cfg.set_min || 2, setMax = this.cfg.set_max || 4;
+      if (cards.length < setMin || cards.length > setMax) return { ok: false, error: setMin === setMax ? `A set is exactly ${setMin} cards` : `Sets must be ${setMin} to ${setMax} cards` };
       if (p.hand.length - cards.length < 1) return { ok: false, error: 'Must keep at least 1 card in hand' };
       // Check shed cap in Cleanout
       if ((!this.cfg.two_stage || p.cleanout) && (this.startHand - (p.hand.length - cards.length)) > this.cfg.shed_cap) {
@@ -998,6 +1001,7 @@ class CardGame {
     }
 
     // Validate move-specific requirements
+    if (eff === 'draw2' && this.cfg.no_draw2) return { ok: false, error: 'Bail is a counter only' };
     if (eff === 'trap') {
       const cap = this.cfg.trap_max + (this.powers(i).includes('trap_slot') ? 1 : 0);
       if (this.trapUsedThisTurn) return { ok: false, error: 'Already set a Trap this turn' };
@@ -1126,7 +1130,7 @@ class CardGame {
       const [vIdx, cat] = pend.vq.shift();
       if (!this.pl[vIdx] || !this.pl[vIdx].alive) continue;
 
-      const blockedBy = this.shieldBlocks(vIdx, cat);
+      const blockedBy = this.shieldBlocks(vIdx, cat, pend.eff);
       if (blockedBy) {
         pend.cancelled = true;
         this.addLog(`${this.pl[vIdx].name}'s ${blockedBy} automatically blocked ${pend.card}!`, 'good');

@@ -98,17 +98,17 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). A PAIR of ShieldCo blocks 1 Attack per round!',
+      desc: 'PEACE INDUSTRY (1 of 4 Ministries to win). A PAIR of ShieldCo blocks 1 card-taking attack per round!',
     },
     MediaCo: {
-      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'media_cycle', copies: 3,
+      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EDUCATION INDUSTRY: Once per turn (free), cycle 1 card — discard 1 & draw 1 fresh card! A PAIR of MediaCo also blocks 1 Gift per round. (1 of 4 Ministries to win.)',
+      desc: 'EDUCATION INDUSTRY (1 of 4 Ministries to win). A PAIR of MediaCo blocks 1 Gift per round!',
     },
     Franchise: {
-      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 3,
+      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_swap', copies: 3,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn (max 1 Business founded/turn)! (1 of 4 Ministries to win.)',
+      desc: 'WEALTH INDUSTRY (1 of 4 Ministries to win). A PAIR of Franchise blocks 1 hand swap per round!',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
@@ -145,7 +145,7 @@
     Bail: {
       name: 'Bail', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'draw2', ctr: 'any', power: null, copies: 4,
       ministry: 'peace', affil: 'idiocracy',
-      desc: 'DEDICATED COUNTER (VETO!): Cancel ANY attack against you — or play to draw 2 cards.',
+      desc: 'COUNTER (VETO!): Cancel ANY attack against you.',
     },
     Bribe: {
       name: 'Bribe', fac: 'D', kind: 'act', tag: 'Law', combo: true, act: 'bribe', ctr: 'redirect', power: null, copies: 3,
