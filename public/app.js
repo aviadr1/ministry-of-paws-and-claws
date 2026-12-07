@@ -1920,9 +1920,9 @@
         `<b>Goal — 4-Ministry Total Control:</b> Control all <b>4 Ministries</b> (🔵 Peace, 🟡 Education, 🔴 Love, 🟢 Wealth) in either of two ways:`,
         `<b>1. TOTAL MONOPOLY:</b> Own all <b>4 Ministry Industries</b> on the table (🔵 <b>ShieldCo</b>, 🟡 <b>MediaCo</b>, 🔴 <b>Lobbyists</b>, 🟢 <b>Franchise</b>).`,
         `<b>2. SUPREME TYRANT:</b> Own <b>3 Ministry Industries</b> on the table <i>and</i> shed your hand down to <b>1 remaining Tyrant card</b> whose Ministry completes the 4th!`,
-        `<b>Your Turn:</b> Draw 1 card and make 1 play (or 2 with <b>Franchise</b>; max 1 Business founded per turn). Discard pile automatically reshuffles when the deck empties.`,
+        `<b>Your Turn:</b> Draw 1 card, then play <b>1 action</b>, <i>or</i> <b>1 Industry</b>, <i>or</i> <b>1 action + 1 Industry of the same colour</b>, <i>or</i> a <b>set</b> (uses the whole turn). Discard pile automatically reshuffles when the deck empties.`,
         `<b>The 4 Industries (play directly onto the table):</b> 🔵 <b>ShieldCo</b> (Peace — a <b>pair</b> blocks 1 card-taking attack per round), 🟡 <b>MediaCo</b> (Education — a <b>pair</b> blocks 1 Gift per round), 🔴 <b>Lobbyists</b> (Love — a <b>pair</b> blocks 1 Buyout/Tariffs/Redistribute per round), 🟢 <b>Franchise</b> (Wealth — a <b>pair</b> blocks 1 hand swap per round). A single Industry counts toward winning but only a <b>pair</b> of the same one defends you.`,
-        `<b>Ministry Color Sets:</b> Play <b>2 matching Ministry cards</b> to dump both. Play <b>3 matching Ministry cards</b> to <b>FORGE that Ministry's Industry</b> directly onto your board (or smash a rival's Industry of that color if you already own it!).`,
+        `<b>Ministry Color Sets:</b> Play <b>3 action cards of one colour</b> to <b>FORGE that Ministry's Industry</b> onto your board. If you already own it, you get a second copy: a <b>pair</b>, which defends you.`,
         `<b>Sabotage &amp; Dedicated Counters:</b> Use <b>Buyout</b> (steal Industry), <b>Tariffs</b> (smash Industry + rival draws 2), <b>Redistribute</b> (seize Industry from richest tycoon → poorest player), <b>Gift</b>, <b>Layoff</b>, <b>Lobby</b>, <b>Takeover</b>, and <b>Purge</b>. Only <b>Bail</b> (VETO any attack) and <b>Bribe</b> (REDIRECT any attack) can counter — countering draws a replacement card.`,
       ].map(x => `<li>${x}</li>`).join('');
     }

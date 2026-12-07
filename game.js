@@ -83,7 +83,7 @@ const MODE_OVERLAYS = {
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
               found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 2, ministry_win: true, start_industry: true,
-              max_plays: 1, set_min: 3, set_max: 3, no_draw2: true,
+              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true,
               copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
                         Buyout: 3, Nationalize: 3, Redistribute: 2, Lobby: 3, Takeover: 2, Purge: 3,
                         Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
@@ -167,7 +167,7 @@ class CardGame {
     this.struck = {};
     this.extraDraw = {}; // seatIdx -> bonus forced draws next turn (from Strike!)
     this.trapUsedThisTurn = false;
-    this.foundedThisTurn = false;
+    this.foundedThisTurn = false; this.turnAct = false; this.turnInd = false; this.turnSet = false; this.turnColor = null;
     this.mediaUsedThisTurn = false;
     this.pendingReinsert = null; // { playerIdx, card } — human chooses where to plant a defused Austerity Bomb!
     this.peekState = null;       // { playerIdx, cards } — private top-3 deck peek (Propaganda!)
@@ -492,6 +492,7 @@ class CardGame {
   }
 
   playsAllowed(i) {
+    if (this.cfg.color_turns) return 2;   // the colour rule (not a count) decides what is legal
     const extra = this.powers(i).filter(pw => pw === 'extra_play').length;
     return Math.min(this.cfg.max_plays, 1 + extra + this.pl[i].mega);
   }
@@ -682,7 +683,7 @@ class CardGame {
     p.sh_take = false; p.sh_gift = false; p.sh_biz = false; p.sh_swap = false;
     this.freeUsed = 0;
     this.trapUsedThisTurn = false;
-    this.foundedThisTurn = false;
+    this.foundedThisTurn = false; this.turnAct = false; this.turnInd = false; this.turnSet = false; this.turnColor = null;
     this.mediaUsedThisTurn = false;
     this.peekState = null;
     this.lastTag = null;
@@ -875,6 +876,7 @@ class CardGame {
   hasAnyPlayLeft(i) {
     const p = this.pl[i];
     if (!p || !p.alive) return false;
+    if (this.cfg.color_turns) return this.legalPlayExists(i);
     if (this.cfg.biz_combine && this.playsLeft > 0 && p.biz.length >= 2) return true;
     if (p.hand.length < 2) return false;
     if (this.playsLeft > 0) return true;
@@ -902,8 +904,50 @@ class CardGame {
   // ---- Player Action ----
   handleAction(pid, req) {
     const r = this._handleAction(pid, req);
+    if (r && r.ok && this.cfg.color_turns && req.eff !== 'trap') {
+      const kind = req.eff === 'meld' ? 'set' : (req.eff === 'found' ? 'ind' : 'act');
+      const ministry = kind === 'set' ? (req.par && req.par.cards && CARDS[req.par.cards[0]] ? CARDS[req.par.cards[0]].ministry : null) : (CARDS[req.card] ? CARDS[req.card].ministry : null);
+      this.noteColorPlay(kind, ministry);
+    }
     if (r && r.ok) { this.acted = true; this.checkInstantWin(); }
     return r;
+  }
+
+  // ---- Colour turns: 1 action, OR 1 Industry, OR 1 action + 1 Industry of the SAME colour, OR a 3-action set (forges an Industry) ----
+  colorTurnError(kind, ministry) {
+    if (this.turnSet) return 'You already played a set this turn';
+    if (kind === 'set') return (this.turnAct || this.turnInd) ? 'A set uses your whole turn' : null;
+    if (kind === 'act') {
+      if (this.turnAct) return 'Only 1 action per turn';
+      if (this.turnInd && ministry !== this.turnColor) return `With an Industry already down, your action must match its colour (${this.turnColor})`;
+      return null;
+    }
+    if (this.turnInd) return 'Only 1 Industry per turn';
+    if (this.turnAct && ministry !== this.turnColor) return `With an action already played, your Industry must match its colour (${this.turnColor})`;
+    return null;
+  }
+
+  noteColorPlay(kind, ministry) {
+    if (kind === 'set') { this.turnSet = true; return; }
+    if (kind === 'act') this.turnAct = true; else this.turnInd = true;
+    if (!this.turnColor) this.turnColor = ministry;
+  }
+
+  legalPlayExists(i) {
+    const p = this.pl[i];
+    if (!p || !p.alive || p.hand.length < 2) return false;
+    const acts = {};
+    for (const c of new Set(p.hand)) {
+      const spec = CARDS[c];
+      if (!spec) continue;
+      const kind = spec.kind === 'biz' ? 'ind' : 'act';
+      if (!this.colorTurnError(kind, spec.ministry)) return true;
+    }
+    if (!this.turnAct && !this.turnInd && !this.turnSet) {
+      for (const c of p.hand) if (CARDS[c] && CARDS[c].kind === 'act') acts[CARDS[c].ministry] = (acts[CARDS[c].ministry] || 0) + 1;
+      if (Object.values(acts).some(n => n >= 3)) return true;
+    }
+    return false;
   }
 
   _handleAction(pid, req) {
@@ -914,6 +958,14 @@ class CardGame {
     if (p.id !== pid) return { ok: false, error: 'Not your turn' };
 
     const { eff, card, par = {} } = req;
+
+    if (this.cfg.color_turns && eff !== 'trap') {
+      const kind = eff === 'meld' ? 'set' : (eff === 'found' ? 'ind' : 'act');
+      const ministry = kind === 'set' ? (par.cards && CARDS[par.cards[0]] ? CARDS[par.cards[0]].ministry : null) : (CARDS[card] ? CARDS[card].ministry : null);
+      const err = this.colorTurnError(kind, ministry);
+      if (err) return { ok: false, error: err };
+      if (kind === 'set' && (par.cards || []).some(x => !CARDS[x] || CARDS[x].kind !== 'act')) return { ok: false, error: 'A set is made of 3 action cards of one colour' };
+    }
 
     // Combine 2 businesses
     if (eff === 'combine') {
@@ -1363,34 +1415,15 @@ class CardGame {
       if (k === 2) {
         this.addLog(`2-of-a-Kind! ${me.name} dumped 2 matching Ministry cards!`, 'good');
       } else if (k >= 3) {
+        // A 3-set always forges that Ministry's Industry for the setter (a second copy makes a pair).
         const min = cards[0] && CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
         const MINISTRY_BIZ = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
         const forged = min ? MINISTRY_BIZ[min] : null;
-        if (this.cfg.ministry_win && forged && !this.ownedMinistries(me).has(min)) {
-          removeOne(this.deck, forged) || removeOne(this.discard, forged);
+        if (forged && (removeOne(this.deck, forged) || removeOne(this.discard, forged))) {
           me.biz.push(forged);
           this.addLog(`${k}-of-a-Kind SET! ${me.name} FORGED the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
-        } else if (this.cfg.ministry_win && min) {
-          // Honor chosen par.target if they own that Ministry; otherwise smash the RICHEST rival who owns it!
-          const preferred = (par.target !== undefined && par.target !== null && par.target !== i && this.pl[par.target] && this.pl[par.target].alive && this.pl[par.target].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
-            ? par.target
-            : [...this.rivals(i)]
-                .filter(r => this.pl[r].biz.some(b => CARDS[b] && CARDS[b].ministry === min))
-                .sort((a, b) => this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size)[0];
-          if (preferred !== undefined) {
-            const bi = this.pl[preferred].biz.findIndex(b => CARDS[b] && CARDS[b].ministry === min);
-            const smashed = this.pl[preferred].biz.splice(bi, 1)[0];
-            this.discard.push(smashed);
-            this.addLog(`${k}-of-a-Kind SET! ${me.name} smashed ${this.pl[preferred].name}'s ${smashed}!`, 'danger');
-          } else {
-            this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} matching Ministry cards!`, 'good');
-          }
         } else {
-          const leader = this.rivals(i).sort((a, b) => this.pl[a].hand.length - this.pl[b].hand.length)[0];
-          if (leader !== undefined) {
-            this.drawCard(leader);
-            this.addLog(`${k}-of-a-Kind SET! ${me.name} dumped ${k} cards and forced leader ${this.pl[leader].name} to draw 1!`, 'good');
-          }
+          this.addLog(`${k}-of-a-Kind SET! No ${min} Industry is left to forge.`, 'good');
         }
       }
     }
@@ -1654,6 +1687,7 @@ class CardGame {
       struck: this.struck,
       playsLeft: this.playsLeft,
       foundedThisTurn: this.foundedThisTurn,
+      turnState: { act: this.turnAct, ind: this.turnInd, set: this.turnSet, color: this.turnColor },
       mediaUsedThisTurn: this.mediaUsedThisTurn,
       freeUsed: this.freeUsed,
       lastTag: this.lastTag,
