@@ -474,7 +474,7 @@ class Stage3D {
 
     // 3D Row of YOUR Owned Ministry Industries laid face-up on the wood table in front of you!
     this.myBizGroup = new THREE.Group();
-    this.myBizGroup.position.set(0, 0.04, 1.42);
+    this.myBizGroup.position.set(0, 0.04, 1.58);
     this.myBizKey = '';
     this.scene.add(this.myBizGroup);
   }
@@ -617,9 +617,9 @@ class Stage3D {
       Hedge:     0x1b6b7a,
       Vault:     0x1c9c5a,
     };
-    const w = isMe ? 1.02 : 0.78;
-    const h = isMe ? 1.38 : 1.06;
-    const gap = isMe ? 1.18 : 0.88;
+    const w = isMe ? 1.12 : 0.78;
+    const h = isMe ? 1.5 : 1.06;
+    const gap = isMe ? 1.28 : 0.88;
     const cardGeo = new THREE.BoxGeometry(w, 0.04, h);
     const rimGeo = new THREE.BoxGeometry(w + 0.1, 0.025, h + 0.1);
     const edgeMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.45 });

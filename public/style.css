@@ -1622,6 +1622,7 @@ body {
   min-height: 0 !important;
 }
 .my-zone.immersive-dock #myStatus,
+.my-zone.immersive-dock #myBoard,
 .my-zone.immersive-dock #selectionInfo,
 .my-zone.immersive-dock #inlineRulesBtn { display: none !important; }
 .my-zone.immersive-dock #myBoard:empty { display: none !important; }
