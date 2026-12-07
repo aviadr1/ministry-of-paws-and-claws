@@ -82,13 +82,17 @@ const MODE_OVERLAYS = {
   // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 2, ministry_win: true, start_industry: true,
-              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true,
-              copies: { Nope: 1, IllTakeThat: 1, LetsDistribute: 1, HostileBailout: 1, ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
-                        Buyout: 3, Nationalize: 3, Redistribute: 2, Lobby: 3, Takeover: 2, Purge: 3,
-                        Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
-                        Propaganda: 0, Strike: 0,
-                        Holding: 0, Hedge: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: false, deck_mult: 1, ministry_win: true, start_industry: true,
+              max_plays: 2, set_min: 3, set_max: 3, no_draw2: true, color_turns: true, takedowns: true, recycle_exile: true,
+              copies: {
+                // 52 cards: 12 Industries (3 per colour) + 8 Takedowns (2 per colour) + 32 actions (8 per colour)
+                ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
+                Nope: 2, IllTakeThat: 2, LetsDistribute: 2, HostileBailout: 2,
+                Bail: 4, Purge: 4,
+                Nationalize: 3, Redistribute: 2, Lobby: 3,
+                Bribe: 4, Gift: 4,
+                Takeover: 2, Layoff: 3, Buyout: 3,
+                Holding: 0, Hedge: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0, Strike: 0, Propaganda: 0 } },
   expert:   {},
 };
 const MODE_BLURB = {
@@ -292,7 +296,7 @@ class CardGame {
   seatLate(pid, name, deadSeat) {
     const alive = this.aliveIndices();
     const seatNo = deadSeat >= 0 ? deadSeat : -1;
-    if (alive.length >= 6) {
+    if (alive.length >= 5) {
       const busy = new Set([this.cur]);
       if (this.pending) {
         busy.add(this.pending.actorIdx);
@@ -300,7 +304,7 @@ class CardGame {
         for (const [v] of this.pending.vq) busy.add(v);
       }
       const i = alive.find(k => this.pl[k].isBot && !busy.has(k));
-      if (i === undefined) return { ok: false, error: 'The table is full (6 live players). Try again in a moment.' };
+      if (i === undefined) return { ok: false, error: 'The table is full (5 live players). Try again in a moment.' };
       const old = this.pl[i];
       this.discard.push(...old.hand, ...old.biz, ...old.gulag, ...old.traps);
       delete this.struck[i];
@@ -328,12 +332,12 @@ class CardGame {
       const here = this.connected ? this.connected(id) : false;
       if (!here && now - h.seen > 120000) this.humans.delete(id);
     }
-    const seats = [...this.humans.entries()].sort((x, y) => y[1].seen - x[1].seen).slice(0, 6)
+    const seats = [...this.humans.entries()].sort((x, y) => y[1].seen - x[1].seen).slice(0, 5)
       .map(([id, h]) => ({ id, name: h.name, isBot: false }));
     if (!seats.length) { this.phase = 'lobby'; this.cfg = modeCfg('beginner'); this.resetState(); this.emit(); return false; }
     const botNames = ['Comrade Whiskers', 'CEO Barkley', 'Inspector Purr', 'Senator Woof', 'Clerk Mittens', 'Baron Fido'];
     const used = new Set(seats.map(x => x.name));
-    while (seats.length < 3) {
+    while (seats.length < 2) {
       const name = botNames.find(n => !used.has(n)) || `Bot ${this.botCounter}`;
       used.add(name);
       seats.push({ id: `bot_${this.botCounter++}`, name, isBot: true });
@@ -646,7 +650,7 @@ class CardGame {
       let popped = 0;
       for (const j of al) {
         if (this.pl[j].biz.length) {
-          this.exile.push(popRand(this.pl[j].biz));
+          this.toExile(popRand(this.pl[j].biz));
           popped++;
         }
       }
@@ -924,6 +928,9 @@ class CardGame {
     return r;
   }
 
+  // Smashed Industries and other 'exiled' cards: gone for good in the big decks, recycled with the discard in the 52-card game.
+  toExile(...cards) { (this.cfg.recycle_exile ? this.discard : this.exile).push(...cards); }
+
   // ---- Takedowns ----
   // A Takedown is itself an action: while one is waiting for answers, any other player may answer it with their own Takedown.
   // this.tdStack holds Takedowns waiting for answers; the TOP item (else the pending action) is what an answer targets.
@@ -1183,7 +1190,7 @@ class CardGame {
       const b1 = par.b1 || p.biz[0];
       const b2 = par.b2 || p.biz[1];
       if (!removeOne(p.biz, b1) || !removeOne(p.biz, b2)) return { ok: false, error: 'Invalid businesses' };
-      this.exile.push(b1, b2);
+      this.toExile(b1, b2);
       p.mega += 1;
       this.playsLeft -= 1;
       this.recordPlay(p, [b1, b2], 'Merged → Conglomerate', 'good');
@@ -1283,7 +1290,7 @@ class CardGame {
       this.regs.push(card);
       if (this.regs.length > this.cfg.max_regs) {
         const old = this.regs.shift();
-        this.exile.push(old);
+        this.toExile(old);
         this.addLog(`Old regulation ${old} was pushed out!`, 'reg');
       }
       if (free) this.freeUsed += 1; else this.playsLeft -= 1;
@@ -1295,7 +1302,7 @@ class CardGame {
         for (const q of this.pl) {
           if (q.alive && q.biz.length > cap) {
             const lost = q.biz.pop();
-            this.exile.push(lost);
+            this.toExile(lost);
             this.addLog(`Antitrust forced ${q.name} to exile ${lost}!`, 'reg');
           }
         }
@@ -1548,18 +1555,18 @@ class CardGame {
       if (t) {
         if (t.biz.length) {
           const b = popRand(t.biz);
-          this.exile.push(b);
+          this.toExile(b);
           this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s ${b} — smashed it and forced them to draw 2 cards!`, 'danger');
           for (let k = 0; k < 2; k++) if (t.alive && this.phase === 'playing') this.drawCard(par.target);
         } else if (t.traps.length) {
-          this.exile.push(popRand(t.traps));
+          this.toExile(popRand(t.traps));
           this.addLog(`${me.name} slapped TARIFFS on ${t.name}'s Trap!`, 'info');
         }
       }
     } else if (eff === 'repeal') {
       if (this.regs.length) {
         const old = this.regs.shift();
-        this.exile.push(old);
+        this.toExile(old);
         this.addLog(`${me.name} REPEALED regulation ${old}!`, 'reg');
       }
     } else if (eff === 'strike') {
@@ -1636,7 +1643,7 @@ class CardGame {
     } else if (eff === 'dragnet') {
       const t = this.pl[par.target];
       if (t && t.traps.length) {
-        this.exile.push(...t.traps);
+        this.toExile(...t.traps);
         t.traps = [];
         this.addLog(`${me.name} ran a Dragnet, wiping ${t.name}'s Traps!`, 'info');
       }
