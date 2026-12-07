@@ -55,8 +55,9 @@
     if (id.startsWith('CRISIS:')) {
       const c = DATA.CRISES[id.slice(7)];
       if (!c) return null;
-      return { id, isCrisis: true, name: c.name, desc: c.desc, kind: 'crisis', kindLabel: 'CRISIS', faction: null,
-        factionLabel: 'CRISIS', ministry: null, affil: null, tag: null, combo: false,
+      return { id, isCrisis: true, cardType: 'crisis', isLeader: false, isIndustry: false, isTakedown: false,
+        name: c.name, desc: c.desc, kind: 'crisis', kindLabel: 'CRISIS', faction: null,
+        factionLabel: 'CRISIS', ministry: null, affil: null, tag: null, combo: false, takedown: null,
         counterText: '💣 Internal Clock Event', counterShort: 'Internal Clock Event', power: null,
         accent: '#d94a2b', bg: '#2a1715' };
     }
@@ -64,8 +65,14 @@
     if (!c) return null;
     const m = DATA.MINISTRIES[c.ministry] || null;
     const a = DATA.AFFILS[c.affil] || null;
-    return { id, isCrisis: false, name: c.name, desc: c.desc, kind: c.kind,
-      kindLabel: c.kind === 'biz' ? 'BIZ' : c.kind === 'reg' ? 'REG' : 'ACT',
+    const isTakedown = !!(c.takedown || c.act === 'takedown');
+    const isIndustry = c.kind === 'biz';
+    const isReg = c.kind === 'reg';
+    const isLeader = !isTakedown && !isIndustry && !isReg;
+    const cardType = isTakedown ? 'takedown' : isIndustry ? 'industry' : isReg ? 'reg' : 'leader';
+    const kindLabel = isTakedown ? 'TAKEDOWN' : isIndustry ? 'INDUSTRY' : isReg ? 'REGULATION' : 'LEADER';
+    return { id, isCrisis: false, cardType, isLeader, isIndustry, isTakedown,
+      name: c.name, desc: c.desc, kind: c.kind, kindLabel, takedown: c.takedown || null,
       faction: c.fac, factionLabel: c.fac === 'C' ? '🐱 CAT' : '🐶 DOG',
       ministry: m, affil: a, tag: c.tag, combo: !!c.combo,
       counterText: '🛡 ' + DATA.CTR_DESC[c.ctr], counterShort: DATA.CTR_DESC[c.ctr], power: c.power,
@@ -121,10 +128,14 @@
     const vm = describe(id), p = pick(slot);
     if (!vm || !p) return document.createElement('div');
     const el = document.createElement('div');
-    el.className = ['card', 'skin-' + p.skin, 'slot-' + slot,
+    el.className = ['card', 'skin-' + p.skin, 'slot-' + slot, 'type-' + vm.cardType,
+      vm.faction && ('fac-' + (vm.faction === 'C' ? 'cat' : 'dog')),
       ctx.selected && 'selected', ctx.freeCombo && 'free-combo', ctx.matchHint && 'match-hint', ctx.dimmed && 'dimmed']
       .filter(Boolean).join(' ');
+    el.style.setProperty('--accent', K.accent(vm));
+    el.style.setProperty('--card-bg', vm.bg);
     el.dataset.card = id;
+    el.dataset.type = vm.cardType;
     el.innerHTML = p.fn(vm, ctx, K);
     return el;
   }

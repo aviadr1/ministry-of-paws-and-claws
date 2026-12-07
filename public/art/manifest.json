@@ -100,6 +100,22 @@
    "src": "/art/Bribe.jpg",
    "focus": "50% 50%"
   },
+  "Nope": {
+   "src": "/art/Nope.jpg",
+   "focus": "50% 50%"
+  },
+  "IllTakeThat": {
+   "src": "/art/IllTakeThat.jpg",
+   "focus": "50% 50%"
+  },
+  "LetsDistribute": {
+   "src": "/art/LetsDistribute.jpg",
+   "focus": "50% 50%"
+  },
+  "HostileBailout": {
+   "src": "/art/HostileBailout.jpg",
+   "focus": "50% 50%"
+  },
   "Lobby": {
    "src": "/art/Lobby.jpg",
    "focus": "50% 50%"
