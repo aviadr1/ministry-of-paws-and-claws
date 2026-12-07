@@ -1,5 +1,5 @@
 'use strict';
-const { CARDS, CRISES } = require('./cards');
+const { CARDS, CRISES, setCard, makeSetToken } = require('./cards');
 
 const DEFAULT_CFG = {
   hand: 5,
@@ -560,7 +560,17 @@ class CardGame {
   }
 
   // ---- Drawing & Crises ----
+  // A smashed set sends every one of its cards to the discard pile (never a made-up Industry card).
+  flushSets() {
+    const out = [];
+    for (const c of this.discard) {
+      if (typeof c === 'string' && c.startsWith('SET:')) out.push(...c.split(':')[2].split('+')); else out.push(c);
+    }
+    this.discard.length = 0; this.discard.push(...out);
+  }
+
   refillDeckIfEmpty() {
+    this.flushSets();
     if (this.deck.length === 0 && this.discard.length > 0) {
       this.deck = shuffle(this.discard.splice(0));
       this.addLog(`Deck reshuffled from discard pile (${this.deck.length} cards)!`, 'phase');
@@ -1646,11 +1656,13 @@ class CardGame {
       if (k >= 2) {
         // A set forges that Ministry's Industry for the setter: 3 cards for any colour, 2 cards for a second copy (a pair).
         const min = cards[0] && CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
-        const MINISTRY_BIZ = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
-        const forged = min ? MINISTRY_BIZ[min] : null;
-        if (forged) {
-          me.biz.push(forged);   // the set's own cards stand in for the Industry; nothing is taken from the deck
-          this.addLog(`${k}-of-a-Kind SET! ${me.name} laid the cards down as the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
+        if (min) {
+          // The set's own cards stay on the table as the Industry: pull them back out of the discard pile.
+          for (const x of cards) removeOne(this.discard, x);
+          const token = makeSetToken(min, cards);
+          setCard(token);
+          me.biz.push(token);
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} laid ${cards.join(' + ')} on the table as the ${min.toUpperCase()} Industry!`, 'phase');
         }
       }
     }
@@ -1907,7 +1919,7 @@ class CardGame {
       cur: this.cur,
       turn: this.turn,
       deckCount: this.deck.length,
-      discardTop: this.discard.length ? this.discard[this.discard.length - 1] : null,
+      discardTop: (this.flushSets(), this.discard.length) ? this.discard[this.discard.length - 1] : null,
       discardCount: this.discard.length,
       crises: this.crises,
       regs: this.regs,

@@ -60,7 +60,7 @@
         counterText: '💣 Internal Clock Event', counterShort: 'Internal Clock Event', power: null,
         accent: '#d94a2b', bg: '#2a1715' };
     }
-    const c = DATA.CARDS[id];
+    const c = DATA.CARDS[id] || (DATA.setCard && DATA.setCard(id));
     if (!c) return null;
     const m = DATA.MINISTRIES[c.ministry] || null;
     const a = DATA.AFFILS[c.affil] || null;
@@ -74,8 +74,10 @@
 
   // ---- Artwork lookup: pack override > manifest entry > naming convention ----------------------------------
   function art(id, slot) {
-    const e = (pack.cards || {})[id] || (manifest.cards || {})[id] || {};
-    const file = String(id).replace(':', '_');
+    const aid = String(id).startsWith('SET:') ? ({ peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' })[String(id).split(':')[1]] : id;
+    const e = (pack.cards || {})[aid] || (manifest.cards || {})[aid] || {};
+    const IND = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
+    const file = String(id).startsWith('SET:') ? IND[String(id).split(':')[1]] : String(id).replace(':', '_');
     const src = (e.variants && e.variants[slot]) || e.src || (pack.default || manifest.default).replace('{file}', file);
     return { src, focus: e.focus || '50% 50%' };
   }

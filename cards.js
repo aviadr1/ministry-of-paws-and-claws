@@ -213,7 +213,27 @@
     },
   };
 
-  const api = { MINISTRIES, AFFILS, CTR_DESC, CARDS, CRISES };
+  // A SET on the table: its physical cards stay face up, and their colour says which Industry it is.
+  // The token 'SET:<ministry>:<card>+<card>+...' stands for that group; it has the Industry's power and
+  // goes to the discard pile as ALL of its cards when smashed (see CardGame.flushSets).
+  const IND = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
+  function setCard(token) {
+    if (typeof token !== 'string' || !token.startsWith('SET:')) return null;
+    if (CARDS[token]) return CARDS[token];
+    const [, ministry, list] = token.split(':');
+    const base = CARDS[IND[ministry]];
+    if (!base) return null;
+    const cards = list.split('+');
+    const titles = { peace: 'Peace', education: 'Education', love: 'Love', wealth: 'Wealth' };
+    CARDS[token] = Object.assign({}, base, {
+      name: `${titles[ministry]} Set (${cards.length} cards)`, isSet: true, setCards: cards, copies: 0, act: 'none',
+      desc: `${titles[ministry].toUpperCase()} INDUSTRY made of ${cards.length} laid-down cards: ${cards.join(', ')}. Counts as the ${base.name} Industry (pairs with another copy). Smashed: all ${cards.length} cards go to the discard pile.`,
+    });
+    return CARDS[token];
+  }
+  const makeSetToken = (ministry, cards) => `SET:${ministry}:${cards.join('+')}`;
+
+  const api = { MINISTRIES, AFFILS, CTR_DESC, CARDS, CRISES, setCard, makeSetToken };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CARD_DATA = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
