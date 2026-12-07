@@ -1197,10 +1197,6 @@ class CardGame {
       const cards = par.cards || [];
       const setMin = this.cfg.set_min || 2, setMax = this.cfg.set_max || 4;
       if (cards.length < setMin || cards.length > setMax) return { ok: false, error: setMin === setMax ? `A set is exactly ${setMin} cards` : `Sets must be ${setMin} to ${setMax} cards` };
-      if (this.cfg.ministry_win && CARDS[cards[0]]) {
-        const FORGE = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' }[CARDS[cards[0]].ministry];
-        if (FORGE && !this.deck.includes(FORGE) && !this.discard.includes(FORGE)) return { ok: false, error: `No ${FORGE} is left to forge right now` };
-      }
       if (this.cfg.ministry_win && cards.length === 2) {
         const m2 = CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
         if (!m2 || !this.ownedMinistries(p).has(m2)) return { ok: false, error: `A 2-card set only works for a colour whose Industry you already own (it forges your second copy: a pair). Otherwise use 3 cards.` };
@@ -1652,11 +1648,9 @@ class CardGame {
         const min = cards[0] && CARDS[cards[0]] ? CARDS[cards[0]].ministry : null;
         const MINISTRY_BIZ = { peace: 'ShieldCo', education: 'MediaCo', love: 'Lobbyists', wealth: 'Franchise' };
         const forged = min ? MINISTRY_BIZ[min] : null;
-        if (forged && (removeOne(this.deck, forged) || removeOne(this.discard, forged))) {
-          me.biz.push(forged);
-          this.addLog(`${k}-of-a-Kind SET! ${me.name} FORGED the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
-        } else {
-          this.addLog(`${k}-of-a-Kind SET! No ${min} Industry is left to forge.`, 'good');
+        if (forged) {
+          me.biz.push(forged);   // the set's own cards stand in for the Industry; nothing is taken from the deck
+          this.addLog(`${k}-of-a-Kind SET! ${me.name} laid the cards down as the ${min.toUpperCase()} Industry (${forged})!`, 'phase');
         }
       }
     }
