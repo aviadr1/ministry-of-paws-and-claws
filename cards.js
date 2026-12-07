@@ -98,17 +98,17 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'PEACE INDUSTRY: Blocks 1 Attack/Gift per turn! (1 of 4 Ministries needed to win.)',
+      desc: 'PEACE INDUSTRY: Blocks 1 Attack per round (each copy adds 1)! (1 of 4 Ministries needed to win.)',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EDUCATION INDUSTRY: Blocks 1 Gift per turn! (1 of 4 Ministries needed to win.)',
+      desc: 'EDUCATION INDUSTRY: Blocks 1 Gift per round (each copy adds 1)! (1 of 4 Ministries needed to win.)',
     },
     Franchise: {
       name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 3,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn! (1 of 4 Ministries needed to win.)',
+      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn (each copy adds 1, up to 3)! (1 of 4 Ministries needed to win.)',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
@@ -123,7 +123,7 @@
     Lobbyists: {
       name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_biz', copies: 3,
       ministry: 'love', affil: 'oligarchy',
-      desc: 'LOVE INDUSTRY: Blocks 1 Buyout/Nationalize per turn! (1 of 4 Ministries needed to win.)',
+      desc: 'LOVE INDUSTRY: Blocks 1 Buyout/Nationalize per round (each copy adds 1)! (1 of 4 Ministries needed to win.)',
     },
     Vault: {
       name: 'Vault', fac: 'D', kind: 'biz', tag: 'Money', combo: true, act: 'found', ctr: 'gift', power: 'trap_slot', copies: 1,
