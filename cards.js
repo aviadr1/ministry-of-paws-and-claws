@@ -101,14 +101,14 @@
       desc: 'PEACE INDUSTRY: Blocks 1 Attack/Gift per turn & sheds 1 card! (1 of 4 Ministries needed to win.)',
     },
     MediaCo: {
-      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
+      name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'media_cycle', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'EDUCATION INDUSTRY: Blocks 1 Gift per turn! (1 of 4 Ministries needed to win.)',
+      desc: 'EDUCATION INDUSTRY: Once per turn (free), cycle 1 card — discard 1 & draw 1 fresh card! (1 of 4 Ministries to win.)',
     },
     Franchise: {
       name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 3,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn! (1 of 4 Ministries needed to win.)',
+      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn (max 1 Business founded/turn)! (1 of 4 Ministries to win.)',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,

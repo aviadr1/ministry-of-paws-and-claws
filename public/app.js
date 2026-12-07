@@ -1204,6 +1204,13 @@
       }
     }
 
+    if (!state.mediaUsedThisTurn && me.biz && me.biz.includes('MediaCo') && me.hand && me.hand.length >= 2) {
+      addBtn('🔄 MediaCo Cycle (Free)', 'btn-warn', () => {
+        pickOtherCard('MediaCo Cycle', 'Pick 1 card from your hand to discard and draw 1 fresh card:', -1, null, dropCard => {
+          sendAction({ eff: 'media_cycle', par: { dropCard } });
+        });
+      });
+    }
     if (selCards.length > 0) {
       addBtn('Clear', 'btn-sm', () => { selectedIndices = []; render(); });
     }
