@@ -1340,7 +1340,7 @@ body {
 .ek-table-status {
   position: fixed;
   left: 50%;
-  top: 59%;
+  top: 51%;
   transform: translateX(-50%);
   z-index: 36;
   pointer-events: none;

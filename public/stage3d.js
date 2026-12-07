@@ -474,7 +474,7 @@ class Stage3D {
 
     // 3D Row of YOUR Owned Ministry Industries laid face-up on the wood table in front of you!
     this.myBizGroup = new THREE.Group();
-    this.myBizGroup.position.set(0, 0.03, 1.82);
+    this.myBizGroup.position.set(0, 0.04, 1.42);
     this.myBizKey = '';
     this.scene.add(this.myBizGroup);
   }
@@ -627,8 +627,8 @@ class Stage3D {
       const col = BIZ_COLOR[bName] || 0xffd15c;
       const tex = this.getTexture(`/art/${bName}.jpg`);
       const topMat = tex
-        ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38 })
-        : new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 });
+        ? new THREE.MeshBasicMaterial({ map: tex })
+        : new THREE.MeshBasicMaterial({ color: col });
       const rimMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.28, roughness: 0.4 });
       const slot = new THREE.Group();
       const x = (idx - (bizList.length - 1) / 2) * gap;
