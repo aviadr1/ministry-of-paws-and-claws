@@ -1494,7 +1494,11 @@
             $('meCutoutImg').src = avUrl;
           }
         }
-        $('meCornerName').innerHTML = `<span class="ek-name">${me.name.toUpperCase()}</span><span class="ek-meta"><span class="ek-count-pill${!me.alive ? ' dead' : ''}">${me.alive ? me.handCount : '💀'}</span>${me.handCount === 1 && me.alive ? ' 👑' : ''}</span>`;
+        const myOwn = new Set(me.ministries || []);
+        const myMinPips = state.cfg && state.cfg.ministry_win
+          ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth">${myOwn.has('peace') ? '🔵' : '⚪'}${myOwn.has('education') ? '🟡' : '⚪'}${myOwn.has('love') ? '🔴' : '⚪'}${myOwn.has('wealth') ? '🟢' : '⚪'}</span>`
+          : '';
+        $('meCornerName').innerHTML = `<span class="ek-name">${me.name.toUpperCase()}</span><span class="ek-meta"><span class="ek-count-pill${!me.alive ? ' dead' : ''}">${me.alive ? me.handCount : '💀'}</span>${myMinPips}${me.handCount === 1 && me.alive ? ' 👑' : ''}</span>`;
       }
 
       // Exploding Kittens 2 centered tabletop status ribbon ("WAITING FOR ..." / "YOUR TURN")

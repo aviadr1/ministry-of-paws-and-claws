@@ -78,20 +78,21 @@ const MODE_OVERLAYS = {
               // add cards to you (Propaganda, Lobby, Bail) are out: in a race to 1 they help the target or hurt you.
               copies: { Gift: 8, Layoff: 8, Redistribute: 4, Takeover: 3, Bribe: 3,
                         Jail: 0, Seize: 0, Purge: 0, Bail: 0, Propaganda: 0, Lobby: 0 } },
-  // Default mode: Coup / Exploding Kittens-sized Shed-to-1 Engine! ZERO bombs, ZERO dead cards, ZERO hidden caps.
-  // 2 Businesses (Franchise +1 play, ShieldCo blocks & sheds 1) + 2/3-of-a-kind Ministry Sets + dedicated VETO/REDIRECT counters (draw replacement so countering never accelerates a leader!).
+  // Default mode: 4-Ministry Total Control! Control all 4 Ministries (Peace, Education, Love, Wealth)
+  // either by owning all 4 Industries on the table, OR owning 3 Industries + your 1 last Tyrant card completing the 4th!
   normal:   { two_stage: false, biz_cards: true, reg: false, set_play: true, set_hold: false, biz_combine: false,
               combo_max: 0, trap_max: 0, crown_vuln: false, kill_bounty: 0, austerity_n: 0, other_crises: false,
-              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2,
-              copies: { Franchise: 3, ShieldCo: 4, Buyout: 3, Nationalize: 3,
-                        Lobby: 3, Takeover: 2, Purge: 3, Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
-                        MediaCo: 0, Propaganda: 0, Strike: 0, Redistribute: 0,
-                        Holding: 0, Hedge: 0, Lobbyists: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
+              found_cost: 0, shed_cap: 99, draw_n: 1, counter_draw: true, deck_mult: 2, ministry_win: true,
+              copies: { ShieldCo: 3, MediaCo: 3, Lobbyists: 3, Franchise: 3,
+                        Buyout: 3, Nationalize: 3, Lobby: 3, Takeover: 2, Purge: 3,
+                        Gift: 4, Layoff: 4, Bail: 4, Bribe: 3,
+                        Propaganda: 0, Strike: 0, Redistribute: 0,
+                        Holding: 0, Hedge: 0, Vault: 0, IPO: 0, Jail: 0, Seize: 0, Dragnet: 0 } },
   expert:   {},
 };
 const MODE_BLURB = {
   beginner: 'Simple race: draw 1, play 1, reach 1 card to win. No businesses or sets.',
-  normal: 'Pure Shed-to-1 Engine: build & steal Businesses, dump 2/3-of-a-kind Ministry Sets, and save VETO/REDIRECT counters to reach 1 card!',
+  normal: '4-Ministry Total Control: own all 4 Industries (Peace, Education, Love, Wealth) — OR own 3 Industries and shed down to 1 Tyrant card of the 4th Ministry!',
   expert: 'Hardcore chaos: adds Regulations, Conglomerates, Traps, Combos & 3 Austerity Bombs.',
 };
 
@@ -669,13 +670,10 @@ class CardGame {
     this.lastTag = null;
     this.lastCard = null;
 
-    // Lap victory check
-    if ((!this.cfg.two_stage || p.cleanout) && p.hand.length === 1) {
-      this.winner = i;
-      this.how = this.cfg.lap ? 'lap' : 'one';
-      this.phase = 'ended';
-      this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.cfg.lap ? 'Survived a full table lap on 1 card!' : `Started their turn on 1 card! ${this.factionEnding(p)}` };
-      this.addLog(this.cfg.lap ? `${p.name} survived the lap on 1 card and WINS!` : `${p.name} started their turn on 1 card and WINS!`, 'win');
+    // Victory check at turn start
+    const startWin = this.checkWinCondition(p);
+    if (startWin) {
+      this.triggerWin(i, startWin);
       return;
     }
 
@@ -729,16 +727,50 @@ class CardGame {
     return c.fac === 'D' ? 'MONOPOLY! The last card standing is a Dog.' : 'DEAREST LEADER! The last card standing is a Cat.';
   }
 
+  ownedMinistries(p) {
+    const s = new Set();
+    for (const b of (p.biz || [])) {
+      if (CARDS[b] && CARDS[b].ministry) s.add(CARDS[b].ministry);
+    }
+    return s;
+  }
+
+  checkWinCondition(p) {
+    if (!p || !p.alive) return null;
+    if (this.cfg.ministry_win) {
+      const mins = this.ownedMinistries(p);
+      if (mins.size >= 4) return 'monopoly4';
+      if (p.hand.length === 1 && CARDS[p.hand[0]]) {
+        mins.add(CARDS[p.hand[0]].ministry);
+        if (mins.size >= 4) return 'tyrant4';
+      }
+      return null;
+    }
+    if ((!this.cfg.two_stage || p.cleanout) && p.hand.length === 1) {
+      return this.cfg.lap ? 'lap' : 'one';
+    }
+    return null;
+  }
+
+  triggerWin(i, how) {
+    const p = this.pl[i];
+    this.winner = i;
+    this.how = how;
+    this.phase = 'ended';
+    let desc = this.factionEnding(p);
+    if (how === 'monopoly4') desc = 'TOTAL MONOPOLY! Controlled all 4 Ministry Industries (Peace, Education, Love, Wealth)!';
+    else if (how === 'tyrant4') desc = `SUPREME TYRANT! Last card (${p.hand[0]}) completed all 4 Ministries! ${this.factionEnding(p)}`;
+    else if (how === 'lap') desc = 'Survived a full table lap on 1 card!';
+    this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc };
+    this.addLog(`${p.name} WINS! ${desc}`, 'win');
+  }
+
   checkInstantWin() {
     if (this.phase !== 'playing' || this.cfg.lap || this.pending) return false;
     const p = this.pl[this.cur];
-    if (!p || !p.alive || p.hand.length !== 1) return false;
-    if (this.cfg.two_stage && !p.cleanout) return false;
-    this.winner = this.cur;
-    this.how = 'one';
-    this.phase = 'ended';
-    this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.factionEnding(p) };
-    this.addLog(`${p.name} reached 1 card and WINS! ${this.factionEnding(p)}`, 'win');
+    const how = this.checkWinCondition(p);
+    if (!how) return false;
+    this.triggerWin(this.cur, how);
     return true;
   }
 
@@ -746,16 +778,13 @@ class CardGame {
     if (this.phase !== 'playing') return;
     const p = this.pl[this.cur];
     this.checkCleanout(this.cur);
-    if (p.alive && p.hand.length === 1 && (!this.cfg.two_stage || p.cleanout)) {
+    const how = this.checkWinCondition(p);
+    if (how) {
       if (!this.cfg.lap) {
-        this.winner = this.cur;
-        this.how = 'one';
-        this.phase = 'ended';
-        this.lastEvent = { kind: 'win', title: `${p.name} WINS!`, desc: this.factionEnding(p) };
-        this.addLog(`${p.name} reached 1 card and WINS! ${this.factionEnding(p)}`, 'win');
+        this.triggerWin(this.cur, how);
         return;
       } else {
-        this.addLog(`${p.name} is CROWNED on 1 card! Survive 1 lap to win!`, 'phase');
+        this.addLog(`${p.name} is CROWNED! Survive 1 lap to win!`, 'phase');
       }
     }
     this.turn += 1;
@@ -1001,6 +1030,7 @@ class CardGame {
         this.drawCard(i);
       }
       this.checkCleanout(i);
+      this.checkInstantWin();
       this.emit(); this.autoEndTurnIfDone(); this.scheduleBotIfNeeded();
       return { ok: true };
     }
@@ -1207,9 +1237,12 @@ class CardGame {
     } else if (eff === 'buyout') {
       const t = this.pl[par.target];
       if (t && t.biz.length) {
-        const b = popRand(t.biz);
+        // Smartly steal a Ministry Industry the buyer doesn't own yet (if available)!
+        const myMins = this.ownedMinistries(me);
+        const wantIdx = t.biz.findIndex(b => CARDS[b] && !myMins.has(CARDS[b].ministry));
+        const b = wantIdx >= 0 ? t.biz.splice(wantIdx, 1)[0] : popRand(t.biz);
         me.biz.push(b);
-        this.addLog(`${me.name} bought out ${t.name}'s ${b}!`, 'good');
+        this.addLog(`${me.name} bought out ${t.name}'s ${b} (${CARDS[b]?.ministry || ''})!`, 'good');
       }
     } else if (eff === 'layoff') {
       if (removeOne(me.hand, par.dropCard)) {
@@ -1331,20 +1364,23 @@ class CardGame {
       }
     }
 
-    // 3b. Build a Business engine first (Franchise +1 play, ShieldCo/MediaCo shields!) & steal rival Businesses!
+    // 3b. Build missing Ministry Industries first & steal/smash rival Industries!
     if (this.cfg.biz_cards && p.hand.length >= 2 && this.playsLeft > 0) {
-      const bizCard = p.hand.find(c => CARDS[c].kind === 'biz');
-      if (bizCard && p.biz.length < 3 && (this.cfg.found_cost === 0 || p.hand.length >= 3)) {
+      const myMins = this.ownedMinistries(p);
+      const missingBiz = p.hand.find(c => CARDS[c].kind === 'biz' && !myMins.has(CARDS[c].ministry));
+      const anyBiz = p.hand.find(c => CARDS[c].kind === 'biz');
+      const bizCard = missingBiz || (p.biz.length < 4 ? anyBiz : null);
+      if (bizCard && (this.cfg.found_cost === 0 || p.hand.length >= 3)) {
         const other = p.hand.find(x => x !== bizCard);
         if (this.handleAction(p.id, { eff: 'found', card: bizCard, par: this.cfg.found_cost ? { costCard: other } : {} }).ok) return;
       }
       if (p.hand.includes('Buyout')) {
-        const bt = rv.find(r => this.pl[r].biz.length > 0);
+        const bt = rv.find(r => this.pl[r].biz.some(b => !myMins.has(CARDS[b].ministry))) ?? rv.find(r => this.pl[r].biz.length > 0);
         if (bt !== undefined && this.handleAction(p.id, { eff: 'buyout', card: 'Buyout', par: { target: bt } }).ok) return;
       }
       if (p.hand.includes('Nationalize')) {
-        const bt = rv.find(r => this.pl[r].biz.length > 0);
-        if (bt !== undefined && this.handleAction(p.id, { eff: 'nation', card: 'Nationalize', par: { target: bt } }).ok) return;
+        const threat = [...rv].sort((a, b) => this.ownedMinistries(this.pl[b]).size - this.ownedMinistries(this.pl[a]).size).find(r => this.pl[r].biz.length > 0);
+        if (threat !== undefined && this.handleAction(p.id, { eff: 'nation', card: 'Nationalize', par: { target: threat } }).ok) return;
       }
     }
 
@@ -1537,6 +1573,7 @@ class CardGame {
         handCount: p.hand.length,
         hand: idx === meIdx ? p.hand : null,
         biz: p.biz,
+        ministries: [...this.ownedMinistries(p)],
         mega: p.mega,
         gulagCount: p.gulag.length,
         trapCount: p.traps.length,

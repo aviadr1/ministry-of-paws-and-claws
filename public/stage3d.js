@@ -592,10 +592,14 @@ class Stage3D {
         av.ring.material.opacity = 0;
       }
 
-      const bizStr = p.biz && p.biz.length ? ` • 🏢 ${p.biz.join(', ')}` : '';
+      const owned = new Set(p.ministries || []);
+      const minPips = state.cfg && state.cfg.ministry_win
+        ? ` <span class="ek-min-pips" title="Ministries: Peace, Education, Love, Wealth">${owned.has('peace') ? '🔵' : '⚪'}${owned.has('education') ? '🟡' : '⚪'}${owned.has('love') ? '🔴' : '⚪'}${owned.has('wealth') ? '🟢' : '⚪'}</span>`
+        : '';
+      const bizStr = !minPips && p.biz && p.biz.length ? ` • 🏢 ${p.biz.join(', ')}` : '';
       av.labelEl.className = 'ek-nameplate' + (av.isMe ? ' me' : '') + (isCur ? ' active' : '') + (canPick ? ' targetable' : '') + (!p.alive ? ' dead' : '');
       const countBadge = `<span class="ek-count-pill${!p.alive ? ' dead' : ''}">${p.alive ? p.handCount : '💀'}</span>`;
-      av.labelEl.innerHTML = `<span class="ek-name">${p.name.toUpperCase()}${p.isBot ? ' 🤖' : ''}</span><span class="ek-meta">${countBadge}${p.trapCount ? ` 🪤${p.trapCount}` : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${bizStr}</span>`;
+      av.labelEl.innerHTML = `<span class="ek-name">${p.name.toUpperCase()}${p.isBot ? ' 🤖' : ''}</span><span class="ek-meta">${countBadge}${minPips}${p.trapCount ? ` 🪤${p.trapCount}` : ''}${p.alive && p.handCount === 1 ? ' 👑' : ''}${bizStr}</span>`;
     }
 
     const curAv = this.avatars.get(state.cur);

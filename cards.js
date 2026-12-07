@@ -98,17 +98,17 @@
     ShieldCo: {
       name: 'ShieldCo', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_all', copies: 3,
       ministry: 'peace', affil: 'oligarchy',
-      desc: 'BUSINESS: Once per turn, automatically block 1 rival Attack or Gift AND shed 1 card!',
+      desc: 'PEACE INDUSTRY: Blocks 1 Attack/Gift per turn & sheds 1 card! (1 of 4 Ministries needed to win.)',
     },
     MediaCo: {
       name: 'MediaCo', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'shield_gift', copies: 3,
       ministry: 'education', affil: 'idiocracy',
-      desc: 'BUSINESS (play onto table): Once per turn, automatically block 1 rival Gift!',
+      desc: 'EDUCATION INDUSTRY: Blocks 1 Gift per turn! (1 of 4 Ministries needed to win.)',
     },
     Franchise: {
-      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 4,
+      name: 'Franchise', fac: 'D', kind: 'biz', tag: 'Media', combo: true, act: 'found', ctr: 'none', power: 'extra_play', copies: 3,
       ministry: 'wealth', affil: 'idiocracy',
-      desc: 'BUSINESS (play onto table): +1 Play EVERY turn! Build an engine to chain plays!',
+      desc: 'WEALTH INDUSTRY: +1 Play EVERY turn! (1 of 4 Ministries needed to win.)',
     },
     Holding: {
       name: 'Holding', fac: 'D', kind: 'biz', tag: 'Money', combo: false, act: 'found', ctr: 'biz', power: 'combo_any', copies: 1,
@@ -121,9 +121,9 @@
       desc: 'BUSINESS (discard 1 to found): Defuse 1 Austerity Bomb (once per game) & reinsert it.',
     },
     Lobbyists: {
-      name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'biz', power: 'shield_biz', copies: 1,
-      ministry: 'education', affil: 'oligarchy',
-      desc: 'BUSINESS (discard 1 to found): Once per turn, block 1 attack on your Businesses.',
+      name: 'Lobbyists', fac: 'D', kind: 'biz', tag: 'Law', combo: true, act: 'found', ctr: 'none', power: 'shield_biz', copies: 3,
+      ministry: 'love', affil: 'oligarchy',
+      desc: 'LOVE INDUSTRY: Blocks 1 Buyout/Nationalize per turn! (1 of 4 Ministries needed to win.)',
     },
     Vault: {
       name: 'Vault', fac: 'D', kind: 'biz', tag: 'Money', combo: true, act: 'found', ctr: 'gift', power: 'trap_slot', copies: 1,
